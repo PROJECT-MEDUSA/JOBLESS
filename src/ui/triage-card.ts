@@ -355,6 +355,20 @@ export function mountAiTriage(host: HTMLElement, hooks: TriageHooks): TriageHand
       return;
     }
 
+    // The hosted proxy serves `shiftloss` + `agent` only; on the hosted demo the
+    // triage task is not available, so stay deterministic with no network call
+    // (no console 400 when a judge clicks the button).
+    if (typeof window !== 'undefined' && window.__PT_AI_ENDPOINT__ === '/api') {
+      if (destroyed || mySeq !== seq) return;
+      if (abortCtrl === ctrl) abortCtrl = null;
+      setBusy(false);
+      renderCards(deterministicPlan(cart), 'deterministic');
+      setStatus('Deterministic engine plan — AI triage is local-gateway only.', 'offline');
+      toast('Deterministic engine plan — AI triage runs on the local gateway only.', '');
+      audit('playbook', 'AI triage skipped on hosted', 'deterministic top-3');
+      return;
+    }
+
     let result: Awaited<ReturnType<typeof aiTriage>>;
     try {
       result = await aiTriage(input, { signal: ctrl.signal });

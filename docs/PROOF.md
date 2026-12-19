@@ -317,3 +317,9 @@ Note: the 5-sheet twin workbook's equivalent proof is already closed (§4, Excel
 ## 13. One-pager PDF regenerated (20 Dec 2026)
 
 `demo-kit/one-pager.pdf` re-rendered from the current `demo-kit/one-pager.html` (Chrome headless, A4, print backgrounds, 1 page, 194,037 bytes, SHA-256 `efe023f7f64b9ec9a10cad2ce38d20fbf9ced1cb805a014931d88655e978b879`). Text diff vs the 18 Dec render: `434/434 tests` → `461/461 tests`; the hosted-proxy sentence now cites `paper-twin.pages.dev` instead of "when deployed". No other changes.
+
+---
+
+## 14. Hosted triage skip (20 Dec 2026)
+
+`src/ui/triage-card.ts`: when the AI endpoint is the hosted proxy (`/api`, which serves `shiftloss` + `agent` only), **Run AI triage** renders the deterministic top-3 plan with no network call — removes the stray HTTP 400 console error when a judge clicks the button on the hosted demo. Local-gateway behaviour is unchanged. Gate: tsc 0 · functions tsc 0 · **461/461 tests** · build OK · ai-perf PASS · secrets PASS · **57/57** e2e · **39/39** e2e-detective.
