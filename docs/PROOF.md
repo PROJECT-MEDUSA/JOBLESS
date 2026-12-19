@@ -258,6 +258,8 @@ Note: the 5-sheet twin workbook's equivalent proof is already closed (§4, Excel
 
 **What was built.** A 6.5 s wall-clock rAF build-reveal timeline on the **existing** Three.js twin (not Blender GLBs): floor tiles sweep in staggered by grid distance (0–40 %), machines rise/drop with stagger (30–70 %), the AGV rail draws itself via tube `drawRange` + instanced counts (60–80 %), the camera eases from the hero pose to the bottleneck orbit of the affected machine with an orange halo pulse (70–100 %), and tiles cross-fade to the real slab/heatmap (82–100 %). It ends in the normal bottleneck orbit with the HUD showing the machine.
 
+**Motion polish + lag fixes (same night, `d0fe5ac`).** No hard cut: the camera eases out of the pre-reveal pose over the first 8 % into a high build view; floor tiles land from a small height; machines rise with a soft ~5 % overshoot that settles to exactly 1 while dropping into place; a glowing orange head leads the rail while it draws; the dolly keeps a low arc and aims at the machine first so the target stays centred and no roof truss crosses the view; tiles cross-fade to the real slab + heatmap over the last 18 % of the dolly; the halo pulse also breathes the affected machine's status strip and the beacon cone. **Lag fixes:** the reveal tiles + draw head are created and shader-compiled once at twin boot (no first-reveal compile hitch); the 16-sample GTAO pass is skipped while the reveal dolly is moving (`PostPipeline.setFast`, restored on finish/cancel); once every tile has landed (40 % of the timeline) the 256 instance matrices are no longer re-uploaded each frame. Measured in headless Chrome on the D3D11 GPU (RTX 5050, 1440×900, before vs after the lag fixes): reveal frame rate **41.6 → 58.3 fps**, p95 frame time **34.7 → 27.7 ms**. Software WebGL (SwiftShader) stays slow by nature (~1–8 fps) and is the low-power path; the timeline is wall-clock driven so it still completes in ~6.5 s.
+
 **API on `TwinHandle`.** `playBuildReveal(opts?: { assetId?, durationMs?, onDone? })` and `stopBuildReveal()`.
 
 **Wiring.** Triggered from `focusAsset()`, so `#det-show-twin` / **Show in 3D Twin** plays it. Replayable via the new `#btn-replay-build` (**Replay build**) button in the twin bottom railbar. Skippable by canvas click or Esc (existing Esc shortcuts untouched). `prefers-reduced-motion` jumps straight to the final focused state (`data-build-reveal="done"`). No-op without cartridge/assets.
@@ -270,10 +272,10 @@ Note: the 5-sheet twin workbook's equivalent proof is already closed (§4, Excel
 | `node scripts/e2e.mjs` | **57/57** browser checks (up from 54/54). +3 checks: `#det-show-twin` lands on Twin, plays the reveal and finishes within ~10 s; Replay build restarts the reveal and Esc skips it back to the focused orbit; reduced motion jumps straight to the final focused state. Observed reveal wall-clock in E2E: ~7.0–7.6 s on software WebGL (SwiftShader). |
 | `node scripts/e2e-detective.mjs` | **36/36** (unchanged). |
 | `npx tsc --noEmit` / `npx tsc --noEmit -p tsconfig.functions.json` | Clean / clean. `npm run build` = OK. |
-| `node scripts/ai-perf.mjs` | **PASS** — entry `index-*.js` **63.49 kB** gzip (limit 180 kB), total initial JS+CSS **210.81 kB** gzip (limit 360 kB); `three` 136.11 kB gzip; lazy `twin` chunk **68.19 kB** gzip (was 65.41; ~+2.8 kB gzip in the lazy chunk only). Limits unchanged (never raised). |
+| `node scripts/ai-perf.mjs` | **PASS** — entry `index-*.js` **63.49 kB** gzip (limit 180 kB), total initial JS+CSS **210.81 kB** gzip (limit 360 kB); `three` 136.11 kB gzip; lazy `twin` chunk **68.77 kB** gzip (was 65.41; ~+3.4 kB gzip in the lazy chunk only). Limits unchanged (never raised). |
 | `node scripts/check-ai-secrets.mjs` | **PASS**. |
 
-**Screenshots.** `out/e2e/16-reveal-mid.png`, `out/e2e/16-reveal-final.png`; frame capture in `out/verify-reveal2/`.
+**Screenshots.** `out/e2e/16-reveal-mid.png`, `out/e2e/16-reveal-final.png`; frame capture in `out/verify-reveal5/` (`ts-2000ms.jpg` machines + conveyors landing, `ts-5600ms.jpg` dolly with the machine centred, `final-bottleneck.png` end state).
 
 **Honest note.** The reveal runs on the real twin from the live cartridge — no Blender GLBs, no new assets, no new dependencies, no AI calls.
 
