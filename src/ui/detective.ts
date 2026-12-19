@@ -12,22 +12,39 @@
 import type {
   AnomalyResult,
   CostInputs,
+  FieldAuditEntry,
   MachineFieldKey,
+  QuoteTier,
   ShiftDraft,
   ShiftMachineRow,
   ShiftSnapshot,
+  StopReason,
 } from '../detective/types';
 import {
+  AVERAGE_TARIFF_LABEL,
+  STOP_REASONS,
+  STOP_REASON_LABELS,
+  averageTariffFromBill,
+  baselineKeyOf,
   computeCosts,
   detectAnomaly,
   draftFromSlip,
+  draftHasUnclassifiedStops,
   emptyDraft,
   fmtNum,
   fmtSigned,
+  matchesBaselineKey,
+  rollingBaseline,
   snapshotFromDraft,
+  stopTotals,
   suggestionFor,
 } from '../detective/engine';
-import { SHIFTLOSS_TIMEOUT_MS, aiReadShiftSlip, guardDetectiveSlip } from '../ai/shiftloss';
+import {
+  SHIFTLOSS_TIMEOUT_MS,
+  aiReadShiftSlipWithSecondLook,
+  guardDetectiveSlip,
+  type SecondLookShiftLossResult,
+} from '../ai/shiftloss';
 import { assetUrl, imageToRaster, loadImage } from '../samples';
 import { rasterToCanvas } from '../capture';
 
@@ -138,6 +155,53 @@ function saveSavedBaseline(snap: ShiftSnapshot): boolean {
   }
 }
 
+/** Map one synthetic demo baseline file to a ShiftSnapshot; null when invalid. */
+function snapshotFromSyntheticBaseline(
+  json: unknown,
+  fallbackMeta?: Record<string, unknown>,
+): ShiftSnapshot | null {
+  if (!isRecord(json) || json.source !== 'synthetic-sample' || !isRecord(json.snapshot)) return null;
+  const s = json.snapshot;
+  if (!Array.isArray(s.machines)) return null;
+  const meta = isRecord(json.meta) ? json.meta : {};
+  const fb = fallbackMeta ?? {};
+  const tag = (k: 'sku' | 'line' | 'dataset' | 'shiftName'): string | undefined => {
+    const sv = s[k];
+    if (typeof sv === 'string') return sv;
+    const mv = meta[k];
+    if (typeof mv === 'string') return mv;
+    const fv = fb[k];
+    if (typeof fv === 'string') return fv;
+    return undefined;
+  };
+  const sku = tag('sku');
+  const line = tag('line');
+  const dataset = tag('dataset');
+  const shiftName = tag('shiftName');
+  return {
+    label: typeof s.label === 'string' ? s.label : 'Synthetic baseline',
+    origin: 'synthetic-sample',
+    shiftLengthMin: typeof s.shiftLengthMin === 'number' ? s.shiftLengthMin : 480,
+    machines: s.machines.filter(isRecord).map((m) => ({
+      machine: typeof m.machine === 'string' ? m.machine : 'Machine',
+      runtimeMin: typeof m.runtimeMin === 'number' ? m.runtimeMin : null,
+      outputUnits: typeof m.outputUnits === 'number' ? m.outputUnits : null,
+      rejectedUnits: typeof m.rejectedUnits === 'number' ? m.rejectedUnits : null,
+      energyKwh: typeof m.energyKwh === 'number' ? m.energyKwh : null,
+    })),
+    ...(sku !== undefined ? { sku } : {}),
+    ...(line !== undefined ? { line } : {}),
+    ...(dataset !== undefined ? { dataset } : {}),
+    ...(shiftName !== undefined ? { shiftName } : {}),
+  };
+}
+
+function tierSpan(tier: QuoteTier): HTMLSpanElement {
+  const s = el('span', 'det-tier', tier);
+  s.dataset.tier = tier;
+  return s;
+}
+
 async function blobToDownscaledDataUrl(file: Blob): Promise<string> {
   if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
     throw new Error('Object URLs unavailable');
@@ -182,10 +246,13 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
   // --- State ---------------------------------------------------------------
   let draft: ShiftDraft | null = null;
   let inputs: CostInputs = { tariffNprKwh: null, unitMarginNpr: null, downtimeNprHr: null, shiftLengthMin: null };
-  let baselineMode: 'synthetic' | 'saved' | 'manual' = 'synthetic';
+  let baselineMode: 'synthetic' | 'saved' | 'manual' | 'rolling' = 'synthetic';
   let syntheticBaseline: ShiftSnapshot | null = null;
+  let syntheticPriors: ShiftSnapshot[] = [];
   let savedBaseline: ShiftSnapshot | null = loadSavedBaseline();
   let manualBaseline: ShiftSnapshot | null = null;
+  let tariffSource: 'manual' | 'example' | 'bill' = 'manual';
+  let supervisorQuestion: string | null = null;
   let inFlight: AbortController | null = null;
   let seq = 0;
   let destroyed = false;
@@ -311,8 +378,25 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
   const revHead = el('div', 'det-card-head');
   const revMeta = el('span', 'det-meta', 'NO DRAFT YET');
   revHead.append(el('h4', undefined, '2 · Review & approve'), revMeta);
+  const revNote = el('div', 'det-review-note', 'Output = good units; gross = output + rejected');
+  const supBanner = el('div', 'det-needs-supervisor');
+  supBanner.id = 'det-needs-supervisor';
+  supBanner.hidden = true;
+  const supBannerTitle = el(
+    'div',
+    'det-needs-supervisor-title',
+    'Two readings disagreed — confirm the flagged values before approving.',
+  );
+  const supQuestionEl = el('div', 'det-needs-supervisor-question');
+  const supConfirmBtn = el('button', 'det-btn', 'Supervisor confirmed the disputed values');
+  supConfirmBtn.id = 'det-confirm-supervisor';
+  supConfirmBtn.type = 'button';
+  supBanner.append(supBannerTitle, supQuestionEl, supConfirmBtn);
   const revTableWrap = el('div', 'det-review-table');
   revTableWrap.id = 'det-review-wrap';
+  const auditLog = el('div', 'det-audit-log');
+  auditLog.id = 'det-audit-log';
+  auditLog.hidden = true;
   const approveRow = el('div', 'det-approve-row');
   const approveBtn = el('button', 'det-btn primary', 'Approve values for calculation');
   approveBtn.id = 'det-approve';
@@ -321,8 +405,11 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
   const approvedNote = el('span', 'det-approved-note', 'Confirmed by the supervisor — only these approved numbers are used in the cost maths.');
   approvedNote.id = 'det-approved-note';
   approvedNote.hidden = true;
-  approveRow.append(approveBtn, approvedNote);
-  revCard.append(revHead, revTableWrap, approveRow);
+  const approveBlock = el('div', 'det-approve-block', 'Classify unclassified stop minutes before approving.');
+  approveBlock.id = 'det-approve-block';
+  approveBlock.hidden = true;
+  approveRow.append(approveBtn, approvedNote, approveBlock);
+  revCard.append(revHead, revNote, supBanner, revTableWrap, auditLog, approveRow);
 
   // --- Card 3: inputs & baseline ------------------------------------------
   const inpCard = el('div', 'det-card det-inputs');
@@ -336,6 +423,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     { id: 'det-shiftlen', label: 'Shift length (min)', key: 'shiftLengthMin', placeholder: 'unknown — e.g. 480', step: '1' },
   ];
   const inputEls: Array<{ input: HTMLInputElement; flag: HTMLElement; key: keyof CostInputs }> = [];
+  let tariffBillLabel: HTMLElement | null = null;
   for (const d of inputDefs) {
     const field = el('label', 'det-field');
     const lab = el('span', undefined, d.label);
@@ -348,6 +436,12 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     input.autocomplete = 'off';
     const flag = el('span', 'det-unknown-flag', 'unknown');
     field.append(lab, input, flag);
+    if (d.id === 'det-tariff') {
+      tariffBillLabel = el('span', 'det-tariff-bill-label', AVERAGE_TARIFF_LABEL);
+      tariffBillLabel.id = 'det-tariff-bill-label';
+      tariffBillLabel.hidden = true;
+      field.append(tariffBillLabel);
+    }
     fieldGrid.append(field);
     inputEls.push({ input, flag, key: d.key });
   }
@@ -357,6 +451,37 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
   exampleBtn.type = 'button';
   const exampleNote = el('span', 'det-source-note', EXAMPLE_NOTE);
   exampleRow.append(exampleBtn, exampleNote);
+
+  // NEA bill helper — computes an AVERAGE tariff from the last bill.
+  const billDetails = el('details', 'det-bill');
+  const billSummary = el('summary', 'det-bill-summary', 'Compute average tariff from last NEA bill');
+  billDetails.append(billSummary);
+  const billGrid = el('div', 'det-bill-grid');
+  const billDefs: Array<{ id: string; label: string; step: string }> = [
+    { id: 'det-bill-total', label: 'Bill total (NPR)', step: '0.01' },
+    { id: 'det-bill-demand', label: 'Demand charge (NPR)', step: '0.01' },
+    { id: 'det-bill-kwh', label: 'kWh billed', step: '1' },
+  ];
+  const billInputs: Record<string, HTMLInputElement> = {};
+  for (const bd of billDefs) {
+    const field = el('label', 'det-field');
+    const input = el('input', 'det-input');
+    input.id = bd.id;
+    input.type = 'number';
+    input.min = '0';
+    input.step = bd.step;
+    input.placeholder = 'unknown';
+    input.autocomplete = 'off';
+    field.append(el('span', undefined, bd.label), input);
+    billGrid.append(field);
+    billInputs[bd.id] = input;
+  }
+  const billApplyBtn = el('button', 'det-btn', 'Use average tariff from bill');
+  billApplyBtn.id = 'det-bill-apply';
+  billApplyBtn.type = 'button';
+  const billNote = el('div', 'det-bill-note');
+  billNote.id = 'det-bill-note';
+  billDetails.append(billGrid, billApplyBtn, billNote);
 
   const baselineWrap = el('div', 'det-baseline');
   const baseLabel = el('span', undefined, 'Baseline to compare against');
@@ -368,15 +493,21 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
   optSaved.value = 'saved';
   const optManual = el('option', undefined, 'Enter baseline values by hand');
   optManual.value = 'manual';
-  baseSelect.append(optSynthetic, optSaved, optManual);
+  const optRolling = el('option', undefined, 'Rolling median of last 3 synthetic night baselines (n=3 claim rule)');
+  optRolling.value = 'rolling';
+  optRolling.disabled = true;
+  baseSelect.append(optSynthetic, optSaved, optManual, optRolling);
+  const rollingHint = el('div', 'det-rolling-hint');
+  rollingHint.id = 'det-rolling-hint';
+  rollingHint.hidden = true;
   const baseNote = el('div', 'det-baseline-note', 'Synthetic baseline loading…');
   baseNote.id = 'det-baseline-note';
-  baselineWrap.append(baseLabel, baseSelect, baseNote);
+  baselineWrap.append(baseLabel, baseSelect, rollingHint, baseNote);
 
   const manualBox = el('div', 'det-manual-base');
   manualBox.id = 'det-manual-base';
   manualBox.hidden = true;
-  inpCard.append(inpHead, fieldGrid, exampleRow, baselineWrap, manualBox);
+  inpCard.append(inpHead, fieldGrid, exampleRow, billDetails, baselineWrap, manualBox);
 
   // --- Card 4: result ------------------------------------------------------
   const resCard = el('div', 'det-card det-result');
@@ -470,15 +601,47 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     loadingRow.hidden = true;
   };
 
+  const rollingForDraft = (): ShiftSnapshot | null => {
+    if (!draft) return null;
+    return rollingBaseline(syntheticPriors, baselineKeyOf(draft));
+  };
+
+  const rollingLabel = (): string => {
+    if (!draft) return 'Rolling median of last 3 matching synthetic night shifts (synthetic demo)';
+    const key = baselineKeyOf(draft);
+    const n = Math.min(syntheticPriors.filter((s) => matchesBaselineKey(s, key)).length, 7);
+    return `Rolling median of last ${n} matching synthetic night shifts (synthetic demo)`;
+  };
+
   const currentBaseline = (): ShiftSnapshot | null => {
     if (baselineMode === 'synthetic') return syntheticBaseline;
     if (baselineMode === 'saved') return savedBaseline;
+    if (baselineMode === 'rolling') return rollingForDraft();
     return manualBaseline;
   };
 
   const baselineLabelOf = (b: ShiftSnapshot | null): string | undefined => {
     if (!b) return undefined;
     return b.origin === 'synthetic-sample' ? `${b.label} (synthetic sample)` : b.label;
+  };
+
+  const currentBaselineLabel = (): string | undefined => {
+    if (baselineMode === 'rolling') {
+      return rollingForDraft() ? rollingLabel() : undefined;
+    }
+    return baselineLabelOf(currentBaseline());
+  };
+
+  const detectFor = (d: ShiftDraft, baseline: ShiftSnapshot | null): AnomalyResult => {
+    const key = baselineMode === 'rolling' ? baselineKeyOf(d) : undefined;
+    return detectAnomaly({
+      draft: d,
+      baseline,
+      inputs,
+      baselineLabel: currentBaselineLabel(),
+      resolveAssetId: (name) => hooks.resolveAssetId(name),
+      ...(key ? { prior: syntheticPriors, baselineKey: key } : {}),
+    });
   };
 
   // --- Rendering -----------------------------------------------------------
@@ -530,18 +693,94 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     if (!row.corrected.includes(field)) row.corrected.push(field);
   }
 
+  function syncAuditLog(): void {
+    const entries: FieldAuditEntry[] = [];
+    if (draft) {
+      for (const row of draft.machines) {
+        if (row.audit) for (const e of row.audit) entries.push(e);
+      }
+    }
+    const last = entries.slice(-6);
+    auditLog.replaceChildren();
+    auditLog.hidden = last.length === 0;
+    for (const e of last) {
+      const when = new Date(e.at);
+      const time = Number.isNaN(when.getTime()) ? e.at : when.toTimeString().slice(0, 8);
+      const from = e.from === null ? '—' : String(e.from);
+      const to = e.to === null ? '—' : String(e.to);
+      auditLog.append(el('div', 'det-audit-line', `${e.field}: ${from} → ${to} · by ${e.by} · ${time}`));
+    }
+  }
+
+  function logFieldEdit(
+    row: ShiftMachineRow,
+    field: string,
+    from: number | string | null,
+    to: number | string | null,
+  ): void {
+    if (!draft) return;
+    const entry: FieldAuditEntry = {
+      field,
+      by: draft.supervisor || 'Supervisor',
+      at: new Date().toISOString(),
+      from,
+      to,
+    };
+    if (!row.audit) row.audit = [];
+    row.audit.push(entry);
+    syncAuditLog();
+  }
+
+  function syncApproveUi(): void {
+    if (!draft) {
+      approveBtn.disabled = true;
+      approveBtn.textContent = 'Approve values for calculation';
+      approvedNote.hidden = true;
+      approveBlock.hidden = true;
+      return;
+    }
+    const blockedStops = draftHasUnclassifiedStops(draft);
+    const blockedSupervisor = draft.needs_supervisor === true;
+    approveBtn.disabled = draft.approved || draft.machines.length === 0 || blockedStops || blockedSupervisor;
+    approveBtn.textContent = draft.approved ? 'Approved — values confirmed' : 'Approve values for calculation';
+    approvedNote.hidden = !draft.approved;
+    approveBlock.hidden = !blockedStops;
+    approveBlock.textContent = 'Classify unclassified stop minutes before approving.';
+  }
+
+  function renderNeedsSupervisor(): void {
+    const show = !!draft && draft.needs_supervisor === true;
+    supBanner.hidden = !show;
+    if (!show) return;
+    supQuestionEl.textContent = supervisorQuestion ?? '';
+    supQuestionEl.hidden = !supervisorQuestion;
+  }
+
   function unapprove(): void {
     if (!draft) return;
     draft.approved = false;
     draft.approvedAt = null;
-    approvedNote.hidden = true;
-    approveBtn.disabled = false;
-    approveBtn.textContent = 'Approve values for calculation';
     renderHonestyChip();
+    syncApproveUi();
+  }
+
+  function updateStopTotals(row: ShiftMachineRow, elTotals: HTMLElement): void {
+    const t = stopTotals(row.stops);
+    elTotals.dataset.controllable = String(t.controllable);
+    elTotals.dataset.external = String(t.external);
+    elTotals.dataset.unclassified = String(t.unclassified);
+    const hasStops = Array.isArray(row.stops) && row.stops.length > 0;
+    const parts: string[] = [];
+    if (t.controllable > 0) parts.push(`controllable ${fmtNum(t.controllable)} min (priced)`);
+    if (t.external > 0) parts.push(`external ${fmtNum(t.external)} min (not priced)`);
+    if (t.unclassified > 0) parts.push(`unclassified ${fmtNum(t.unclassified)} min (blocked)`);
+    if (parts.length) elTotals.textContent = parts.join(' · ');
+    else elTotals.textContent = hasStops ? '0 stop minutes recorded' : 'no stops — downtime = shift length − runtime fallback';
   }
 
   function renderReview(): void {
     revTableWrap.replaceChildren();
+    renderNeedsSupervisor();
     if (!draft) {
       revMeta.textContent = 'NO DRAFT YET';
       revTableWrap.append(
@@ -551,21 +790,21 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
           'Load a slip or enter values by hand — extracted fields appear here with confidence and the quoted paper text.',
         ),
       );
-      approveBtn.disabled = true;
-      approveBtn.textContent = 'Approve values for calculation';
-      approvedNote.hidden = true;
+      syncApproveUi();
+      syncAuditLog();
       return;
     }
     const kindText =
       draft.source === 'synthetic-sample' ? 'SYNTHETIC SAMPLE' : draft.source === 'live-ai' ? 'LIVE AI READ' : 'MANUAL ENTRY';
+    const handwrittenNote = draft.slip_meta?.handwritten ? ' · handwritten slip' : '';
     revMeta.textContent = `${kindText} · ${draft.shiftName || 'Shift'} ${draft.date || ''} · SUPERVISOR ${draft.supervisor || '—'} · ${Math.round(
       draft.overallConfidence * 100,
-    )}% OVERALL`;
+    )}% OVERALL${handwrittenNote}`;
 
     const table = el('table', 'det-table');
     const thead = el('thead');
     const hrow = el('tr');
-    for (const h of ['Machine', 'Runtime (min)', 'Output (units)', 'Rejected (units)', 'Energy (kWh)', 'Paper evidence']) {
+    for (const h of ['Machine', 'Runtime (min)', 'Output (units)', 'Rejected (units)', 'Energy (kWh)', 'Paper evidence', 'Stops']) {
       hrow.append(el('th', undefined, h));
     }
     thead.append(hrow);
@@ -597,8 +836,10 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
       nameInput.value = row.machine;
       nameInput.setAttribute('aria-label', 'Machine name');
       on(nameInput, 'input', () => {
+        const prev = row.machine;
         row.machine = nameInput.value;
         markCorrected(row, 'machine');
+        if (prev !== row.machine) logFieldEdit(row, 'machine', prev, row.machine);
         syncEdited();
         unapprove();
         renderResult();
@@ -622,6 +863,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
         input.value = cur === null ? '' : String(cur);
         input.setAttribute('aria-label', `${spec.label} (${spec.unit}) for ${row.machine}`);
         on(input, 'input', () => {
+          const prev = row[spec.key];
           const raw = input.value;
           if (raw.trim() === '') {
             row[spec.key] = null;
@@ -639,6 +881,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
             row[spec.key] = n;
           }
           markCorrected(row, spec.key);
+          if (prev !== row[spec.key]) logFieldEdit(row, spec.key, prev, row[spec.key]);
           syncEdited();
           unapprove();
           renderResult();
@@ -653,6 +896,8 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
         }
         const q = row.quotes[spec.key];
         if (q) cell.append(el('span', 'det-quote', `“${q}”`));
+        const tier = row.quoteTiers?.[spec.key];
+        if (tier) cell.append(tierSpan(tier));
         td.append(cell);
         tr.append(td);
       }
@@ -662,8 +907,110 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
       tdEv.append(confBadge(row.confidence.machine));
       const qm = row.quotes.machine;
       if (qm) tdEv.append(el('span', 'det-quote', `“${qm}”`));
+      const tierM = row.quoteTiers?.machine;
+      if (tierM) tdEv.append(tierSpan(tierM));
       if (row.corrected.length) tdEv.append(el('span', 'det-corrected-flag', `edited: ${row.corrected.join(', ')}`));
       tr.append(tdEv);
+
+      // Stops column — per-segment reason + minutes; external shown, never priced.
+      const tdStops = el('td', 'det-stops-cell');
+      const stopsWrap = el('div', 'det-stops');
+      const stopsList = el('div', 'det-stops-list');
+      const totalsEl = el('div', 'det-stop-totals');
+      const addStopBtn = el('button', 'det-stop-add', '+ stop');
+      addStopBtn.type = 'button';
+      addStopBtn.setAttribute('aria-label', `Add stop segment for ${row.machine}`);
+
+      const renderStopsList = (): void => {
+        stopsList.replaceChildren();
+        const stops = row.stops ?? [];
+        stops.forEach((seg, i) => {
+          const line = el('div', 'det-stop-row');
+          const sel = el('select', 'det-stop-reason');
+          for (const r of STOP_REASONS) {
+            const opt = el('option', undefined, STOP_REASON_LABELS[r]);
+            opt.value = r;
+            sel.append(opt);
+          }
+          sel.value = seg.reason;
+          sel.setAttribute('aria-label', `Stop reason for ${row.machine} segment ${i + 1}`);
+          on(sel, 'change', () => {
+            const prev = seg.reason;
+            const next = sel.value as StopReason;
+            if (!STOP_REASONS.includes(next) || prev === next) return;
+            seg.reason = next;
+            logFieldEdit(row, `stops[${i}].reason`, prev, next);
+            updateStopTotals(row, totalsEl);
+            unapprove();
+            renderResult();
+          });
+          const min = el('input', 'det-stop-min');
+          min.type = 'number';
+          min.min = '0';
+          min.max = '1440';
+          min.step = '1';
+          min.placeholder = 'min';
+          min.value = String(seg.minutes);
+          min.setAttribute('aria-label', `Stop minutes for ${row.machine} segment ${i + 1}`);
+          on(min, 'input', () => {
+            const prev = seg.minutes;
+            if (min.value.trim() === '') {
+              seg.minutes = 0;
+              min.classList.remove('invalid');
+              min.removeAttribute('aria-invalid');
+            } else {
+              const n = parseNum(min.value);
+              if (n === null || n < 0 || n > 1440) {
+                min.classList.add('invalid');
+                min.setAttribute('aria-invalid', 'true');
+                return;
+              }
+              min.classList.remove('invalid');
+              min.removeAttribute('aria-invalid');
+              seg.minutes = n;
+            }
+            if (prev !== seg.minutes) logFieldEdit(row, `stops[${i}].minutes`, prev, seg.minutes);
+            updateStopTotals(row, totalsEl);
+            unapprove();
+            renderResult();
+          });
+          const rm = el('button', 'det-stop-remove', '×');
+          rm.type = 'button';
+          rm.setAttribute('aria-label', `Remove stop segment ${i + 1} for ${row.machine}`);
+          on(rm, 'click', () => {
+            if (!row.stops) return;
+            const removed = row.stops[i];
+            row.stops.splice(i, 1);
+            if (!row.stops.length) delete row.stops;
+            if (removed) logFieldEdit(row, `stops[${i}].reason`, removed.reason, null);
+            updateStopTotals(row, totalsEl);
+            syncApproveUi();
+            renderStopsList();
+            renderResult();
+          });
+          line.append(sel, min, rm);
+          stopsList.append(line);
+        });
+        if (!stops.length) {
+          stopsList.append(el('div', 'det-stop-empty', 'No stops recorded — fallback downtime = shift length − runtime.'));
+        }
+        updateStopTotals(row, totalsEl);
+      };
+
+      on(addStopBtn, 'click', () => {
+        if (!row.stops) row.stops = [];
+        row.stops.push({ reason: 'unclassified', minutes: 0 });
+        const idx = row.stops.length - 1;
+        logFieldEdit(row, `stops[${idx}].reason`, null, 'unclassified');
+        renderStopsList();
+        unapprove();
+        renderResult();
+      });
+
+      renderStopsList();
+      stopsWrap.append(stopsList, addStopBtn, totalsEl);
+      tdStops.append(stopsWrap);
+      tr.append(tdStops);
 
       tbody.append(tr);
     }
@@ -679,9 +1026,8 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
       revTableWrap.append(ul);
     }
 
-    approveBtn.disabled = draft.approved || draft.machines.length === 0;
-    approveBtn.textContent = draft.approved ? 'Approved — values confirmed' : 'Approve values for calculation';
-    approvedNote.hidden = !draft.approved;
+    syncApproveUi();
+    syncAuditLog();
   }
 
   function syncInputsUi(): void {
@@ -690,10 +1036,14 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
       if (document.activeElement !== input) input.value = v === null ? '' : String(v);
       flag.hidden = v !== null;
     }
+    if (tariffBillLabel) tariffBillLabel.hidden = tariffSource !== 'bill';
     optSaved.disabled = !savedBaseline;
     optSaved.textContent = savedBaseline
       ? `Previous confirmed shift — ${savedBaseline.label}`
       : 'Previous confirmed shift — none saved yet';
+    optRolling.disabled = syntheticPriors.length < 3;
+    rollingHint.hidden = syntheticPriors.length < 3;
+    rollingHint.textContent = `${syntheticPriors.length} matching night baselines loaded — choose the rolling median to apply the claim rule (n≥3).`;
     baseSelect.value = baselineMode;
     if (baselineMode === 'synthetic') {
       baseNote.textContent = baselineLoading
@@ -705,6 +1055,10 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
       baseNote.textContent = savedBaseline
         ? `Baseline: ${savedBaseline.label} — confirmed and saved on this device (${savedBaseline.machines.length} machines).`
         : 'No previous confirmed shift saved yet — approve a shift and save it as the baseline first.';
+    } else if (baselineMode === 'rolling') {
+      baseNote.textContent = rollingForDraft()
+        ? `Baseline: ${rollingLabel()} — synthetic demo, not a real factory log.`
+        : 'No matching synthetic night baselines for this slip — choose another baseline.';
     } else {
       baseNote.textContent = 'Enter baseline values below — blank fields stay unknown.';
     }
@@ -805,6 +1159,19 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     headEl.append(el('span', 'det-anomaly-kind', KIND_LABEL[a.kind]), el('h4', 'det-anomaly-headline', a.headline));
     box.append(headEl);
 
+    if (a.claim) {
+      const claimEl = el('div', 'det-claim');
+      const materialText =
+        a.claim.material === null ? 'unknown — cost inputs incomplete' : a.claim.material ? 'yes' : 'no';
+      claimEl.dataset.n = String(a.claim.n);
+      claimEl.dataset.crossing = a.claim.crossing ? 'yes' : 'no';
+      claimEl.dataset.material = a.claim.material === null ? 'unknown' : a.claim.material ? 'yes' : 'no';
+      claimEl.textContent = `Claim rule: n=${a.claim.n} matching priors · crossing: ${
+        a.claim.crossing ? 'yes' : 'no'
+      } · material: ${materialText}`;
+      box.append(claimEl);
+    }
+
     if (a.machine && (a.kind === 'reject_rate' || a.kind === 'downtime' || a.kind === 'output')) {
       const metrics = el('div', 'det-anomaly-metrics');
       const unitTxt = a.unit === '%' ? '%' : ` ${a.unit}`;
@@ -820,7 +1187,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
         a.costDeltaNpr === null ? 'zero' : a.costDeltaNpr > 0 ? 'pos' : a.costDeltaNpr < 0 ? 'neg' : 'zero';
       metrics.append(
         metricNode(
-          'Shift-loss cost change',
+          'Extra cost vs baseline',
           costVal,
           a.costDeltaFormula ?? a.costDeltaUnknownReason ?? undefined,
           costSign,
@@ -887,13 +1254,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
       return;
     }
     const baseline = currentBaseline();
-    const a = detectAnomaly({
-      draft,
-      baseline,
-      inputs,
-      baselineLabel: baselineLabelOf(baseline),
-      resolveAssetId: (name) => hooks.resolveAssetId(name),
-    });
+    const a = detectFor(draft, baseline);
     lastAnomaly = a;
     resultHost.append(buildAnomalyBlock(a), buildSuggestionBlock(suggestionFor(a)));
     renderSteps();
@@ -971,6 +1332,14 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
       toast('No machine rows to approve.', 'warn');
       return;
     }
+    if (draftHasUnclassifiedStops(draft)) {
+      toast('Classify unclassified stop minutes before approving.', 'warn');
+      return;
+    }
+    if (draft.needs_supervisor === true) {
+      toast('Two readings disagreed — confirm the flagged values before approving.', 'warn');
+      return;
+    }
     draft.approved = true;
     draft.approvedAt = new Date().toISOString();
     if (inputs.shiftLengthMin === null && draft.shiftLengthMin !== null) {
@@ -1016,9 +1385,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     };
     const breakdown = computeCosts(draft.machines, effInputs);
     const baselineBreakdown = baseline ? computeCosts(baseline.machines, effInputs) : null;
-    const a =
-      lastAnomaly ??
-      detectAnomaly({ draft, baseline, inputs, baselineLabel: baselineLabelOf(baseline), resolveAssetId: (n) => hooks.resolveAssetId(n) });
+    const a = lastAnomaly ?? detectFor(draft, baseline);
     try {
       const { buildDetectiveXlsx, detectiveXlsxFilename, downloadBytes } = await import('../detective/xlsx');
       const bytes = await buildDetectiveXlsx({
@@ -1026,7 +1393,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
         inputs: effInputs,
         breakdown,
         baseline,
-        baselineLabel: baselineLabelOf(baseline) ?? null,
+        baselineLabel: currentBaselineLabel() ?? null,
         baselineBreakdown,
         anomaly: a,
         suggestion: suggestionFor(a),
@@ -1089,6 +1456,41 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
       if (!wire) throw new Error('Sample rejected by guard');
       const imageUrl = typeof json.image === 'string' ? assetUrl(json.image) : null;
       draft = draftFromSlip(wire, { source: 'synthetic-sample', sourceLabel: SYNTHETIC_LABEL, imageUrl });
+      const metaRaw = isRecord(json.meta) ? json.meta : {};
+      const strTag = (k: 'sku' | 'line' | 'dataset'): string | undefined => {
+        const top = json[k];
+        if (typeof top === 'string') return top;
+        const mv = metaRaw[k];
+        return typeof mv === 'string' ? mv : undefined;
+      };
+      const sku = strTag('sku');
+      const line = strTag('line');
+      const dataset = strTag('dataset');
+      if (sku !== undefined) draft.sku = sku;
+      if (line !== undefined) draft.line = line;
+      if (dataset !== undefined) draft.dataset = dataset;
+      supervisorQuestion = null;
+
+      // Synthetic demo priors (rolling median / claim rule). Failures leave
+      // priors empty — never fail the sample load because of a baseline fetch.
+      if (Array.isArray(json.baselines)) {
+        const urls = json.baselines.filter((u): u is string => typeof u === 'string');
+        const loaded = await Promise.all(
+          urls.map(async (u) => {
+            try {
+              const r = await fetch(assetUrl(u), { cache: 'no-store' });
+              if (!r.ok) return null;
+              const bj: unknown = await r.json();
+              return snapshotFromSyntheticBaseline(bj, metaRaw);
+            } catch {
+              return null;
+            }
+          }),
+        );
+        if (destroyed || my !== seq) return;
+        syntheticPriors = loaded.filter((s): s is ShiftSnapshot => s !== null);
+      }
+
       setPreview(imageUrl);
       if (inputs.shiftLengthMin === null && draft.shiftLengthMin !== null) inputs.shiftLengthMin = draft.shiftLengthMin;
       setStatus(
@@ -1110,6 +1512,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     seq++;
     const names = hooks.getMachineNames();
     draft = emptyDraft(names);
+    supervisorQuestion = null;
     setPreview(null);
     setStatus('Manual entry — every field starts unknown. Type only what the supervisor confirms.', 'idle');
     toast('Manual entry started — type the confirmed values.');
@@ -1124,6 +1527,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     const ctrl = new AbortController();
     inFlight = ctrl;
     draft = null;
+    supervisorQuestion = null;
     setPreview(dataUrl);
     renderAll();
     setStatus('Reading the slip with AI… (18 s timeout)', 'working');
@@ -1145,15 +1549,22 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
       return;
     }
 
-    let result: Awaited<ReturnType<typeof aiReadShiftSlip>>;
+    let result: SecondLookShiftLossResult;
     try {
-      result = await aiReadShiftSlip(dataUrl, {
+      result = await aiReadShiftSlipWithSecondLook(dataUrl, {
         assetNames: hooks.getMachineNames(),
         signal: ctrl.signal,
         timeoutMs: SHIFTLOSS_TIMEOUT_MS,
       });
     } catch (err) {
-      result = { ok: false, response: null, error: err instanceof Error ? err.message : 'AI read failed', elapsedMs: 0 };
+      result = {
+        ok: false,
+        response: null,
+        error: err instanceof Error ? err.message : 'AI read failed',
+        elapsedMs: 0,
+        secondLookUsed: false,
+        reconciliation: null,
+      };
     }
     if (destroyed || my !== seq) return;
     if (inFlight === ctrl) inFlight = null;
@@ -1165,10 +1576,17 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
         sourceLabel: 'Live AI read of uploaded slip — draft, review before approving',
         imageUrl: dataUrl,
       });
+      if (result.reconciliation?.needsSupervisor) draft.needs_supervisor = true;
+      supervisorQuestion = result.reconciliation?.question ?? null;
+      const extraParts: string[] = [];
+      if (result.secondLookUsed) extraParts.push('second look ran');
+      if (result.secondLookError && !result.secondLookUsed) extraParts.push('second look unavailable — first pass only');
+      if (draft.slip_meta?.handwritten) extraParts.push('handwritten slip');
+      const extraTxt = extraParts.length ? ` · ${extraParts.join(' · ')}` : '';
       setStatus(
         `Live AI read — ${draft.machines.length} machines · ${Math.round(draft.overallConfidence * 100)}% overall confidence · ${Math.round(
           result.elapsedMs,
-        )} ms. Review before approving.`,
+        )} ms${extraTxt}. Review before approving.`,
         'ready',
       );
       toast('Slip read by AI — check the values and approve them.');
@@ -1204,6 +1622,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     abortInFlight();
     seq++;
     draft = null;
+    supervisorQuestion = null;
     setPreview(null);
     loadingRow.hidden = true;
     setStatus('No slip loaded — try the synthetic sample, or enter values by hand.', 'idle');
@@ -1256,6 +1675,24 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     const id = lastAnomaly?.assetId ?? null;
     if (id !== null) hooks.onShowInTwin?.(id);
   });
+  on(supConfirmBtn, 'click', () => {
+    if (!draft) return;
+    draft.needs_supervisor = false;
+    const by = draft.supervisor || 'Supervisor';
+    const at = new Date().toISOString();
+    const first = draft.machines[0];
+    if (first) {
+      if (!first.audit) first.audit = [];
+      first.audit.push({ field: 'supervisor-confirm', by, at, from: 'disputed', to: 'confirmed' });
+    }
+    audit('supervisor-confirm', 'Shift Loss Detective: supervisor confirmed disputed values', by);
+    supervisorQuestion = null;
+    syncAuditLog();
+    unapprove();
+    renderReview();
+    renderResult();
+    toast('Supervisor confirmed the disputed values — you can approve the draft now.');
+  });
 
   for (const { input, key } of inputEls) {
     on(input, 'input', () => {
@@ -1272,6 +1709,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
         input.classList.remove('invalid');
         inputs = { ...inputs, [key]: n };
       }
+      if (key === 'tariffNprKwh') tariffSource = 'manual';
       syncInputsUi();
       renderResult();
     });
@@ -1284,6 +1722,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
       downtimeNprHr: 900,
       shiftLengthMin: inputs.shiftLengthMin ?? draft?.shiftLengthMin ?? 480,
     };
+    tariffSource = 'example';
     exampleNote.textContent = `Example values loaded — ${EXAMPLE_NOTE}`;
     syncInputsUi();
     renderResult();
@@ -1291,9 +1730,30 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     audit('detective', 'Example cost inputs loaded', 'tariff 8.55 · margin 12 · downtime 900/hr');
   });
 
+  on(billApplyBtn, 'click', () => {
+    const total = parseNum(billInputs['det-bill-total'].value);
+    const demand = parseNum(billInputs['det-bill-demand'].value);
+    const kwh = parseNum(billInputs['det-bill-kwh'].value);
+    const avg = averageTariffFromBill(total, demand, kwh);
+    if (avg === null) {
+      billNote.dataset.state = 'error';
+      billNote.textContent = 'Enter bill total, demand charge and kWh (kWh must be > 0)';
+      return;
+    }
+    inputs = { ...inputs, tariffNprKwh: avg };
+    tariffSource = 'bill';
+    billNote.dataset.state = 'ok';
+    billNote.textContent = `NPR ${avg.toFixed(2)}/kWh — ${AVERAGE_TARIFF_LABEL}`;
+    syncInputsUi();
+    renderResult();
+    toast(`Average tariff from bill: NPR ${avg.toFixed(2)}/kWh (not marginal).`);
+    audit('detective', 'Average tariff computed from NEA bill', `NPR ${avg.toFixed(2)}/kWh · kWh ${kwh}`);
+  });
+
   on(baseSelect, 'change', () => {
     const v = baseSelect.value;
-    baselineMode = v === 'saved' ? 'saved' : v === 'manual' ? 'manual' : 'synthetic';
+    baselineMode =
+      v === 'saved' ? 'saved' : v === 'manual' ? 'manual' : v === 'rolling' ? (syntheticPriors.length >= 3 ? 'rolling' : 'synthetic') : 'synthetic';
     syncInputsUi();
     renderManualBaseline();
     renderResult();

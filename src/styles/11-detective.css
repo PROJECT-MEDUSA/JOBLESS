@@ -470,6 +470,121 @@
 .det-foot .det-btn { flex: 0 0 auto; }
 .det-foot-note { flex: 1 1 200px; min-width: 0; margin: 0; color: var(--faint); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
 
+/* ------------------------------------------------------------------ 10b P2 COST-MODEL TRUTH */
+.det-review-note {
+  margin: 0 0 8px; color: var(--faint); font-family: var(--mono); font-size: 10.5px;
+  letter-spacing: 0.02em; line-height: 1.4;
+}
+.det-field > span.det-tariff-bill-label {
+  color: var(--amber); font-family: var(--mono); font-size: 10px; font-weight: 600;
+  letter-spacing: 0.01em; line-height: 1.4; text-transform: none; overflow-wrap: anywhere;
+}
+
+#det-needs-supervisor {
+  display: flex; flex-direction: column; gap: 6px; margin: 0 0 10px; padding: 9px 11px;
+  background: rgba(169, 101, 0, 0.08); border: 1px solid rgba(169, 101, 0, 0.42);
+  border-left: 3px solid var(--amber); border-radius: 6px; color: var(--ink);
+  font-size: 12px; line-height: 1.45; overflow-wrap: anywhere;
+}
+.det-needs-supervisor-title { color: var(--amber); font-weight: 700; }
+.det-needs-supervisor-question { color: var(--ink); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+#det-needs-supervisor .det-btn { align-self: flex-start; white-space: normal; }
+
+#det-approve-block {
+  flex: 1 1 100%; margin: 0; padding: 6px 9px;
+  background: rgba(169, 101, 0, 0.1); border: 1px solid rgba(169, 101, 0, 0.42);
+  border-left: 3px solid var(--amber); border-radius: 5px; color: var(--amber);
+  font-size: 11.5px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere;
+}
+
+#det-audit-log {
+  display: flex; flex-direction: column; gap: 2px; margin: 8px 0 0; padding: 6px 8px;
+  max-width: 100%; background: var(--console); border: 1px solid var(--line);
+  border-radius: 6px; overflow-wrap: anywhere;
+}
+.det-audit-line {
+  color: var(--muted); font-family: var(--mono); font-size: 10px; line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.det-stops-cell { min-width: 210px; max-width: 260px; vertical-align: top; }
+.det-stops { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.det-stops-list { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.det-stop-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.det-stop-reason {
+  flex: 1 1 130px; min-width: 0; max-width: 100%; min-height: 28px; padding: 2px 4px;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 4px;
+  color: var(--ink); font-family: var(--mono); font-size: 10.5px; line-height: 1.25;
+}
+.det-stop-reason:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
+.det-stop-min {
+  flex: 0 0 58px; width: 58px; min-height: 28px; padding: 2px 5px;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 4px;
+  color: var(--ink); font-family: var(--mono); font-size: 11px; text-align: right;
+}
+.det-stop-min.invalid { border-color: var(--danger); background: rgba(201, 50, 26, 0.06); color: var(--danger-text); }
+.det-stop-add, .det-stop-remove {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 28px;
+  padding: 0 7px; appearance: none; cursor: pointer; background: var(--paper);
+  border: 1px solid var(--line-strong); border-radius: 4px; color: var(--ink);
+  font-family: var(--mono); font-size: 10.5px; font-weight: 600; line-height: 1.2; white-space: nowrap;
+}
+.det-stop-add { align-self: flex-start; }
+.det-stop-remove { flex: 0 0 auto; width: 28px; padding: 0; color: var(--muted); font-size: 14px; }
+.det-stop-add:hover, .det-stop-remove:hover { border-color: var(--ink); background: var(--surface); }
+.det-stop-add:focus-visible, .det-stop-remove:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
+.det-stop-empty { color: var(--faint); font-size: 10.5px; font-style: italic; line-height: 1.4; }
+.det-stop-totals {
+  color: var(--muted); font-family: var(--mono); font-size: 10px; line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.det-bill { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line-strong); }
+.det-bill-summary {
+  cursor: pointer; color: var(--ink); font-family: var(--mono); font-size: 11px;
+  font-weight: 600; letter-spacing: 0.04em; line-height: 1.4;
+}
+.det-bill-summary:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.det-bill-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; margin-top: 8px; }
+.det-bill .det-input { width: 100%; }
+.det-bill .det-btn { margin-top: 8px; }
+.det-bill-note {
+  margin-top: 6px; color: var(--muted); font-family: var(--mono); font-size: 10.5px;
+  line-height: 1.45; overflow-wrap: anywhere;
+}
+.det-bill-note:empty { display: none; }
+.det-bill-note[data-state="ok"] { color: var(--ok-text); }
+.det-bill-note[data-state="error"] { color: var(--danger-text); }
+
+.det-claim {
+  display: block; margin: 0 0 8px; padding: 3px 8px; border: 1px solid var(--line-strong);
+  border-radius: 4px; background: var(--surface); color: var(--muted);
+  font-family: var(--mono); font-size: 10.5px; line-height: 1.45; overflow-wrap: anywhere;
+}
+.det-claim[data-crossing="yes"][data-material="yes"] {
+  color: var(--signal-hover); border-color: rgba(232, 69, 12, 0.4); background: var(--signal-soft);
+}
+.det-claim[data-material="unknown"] {
+  color: var(--amber); border-color: rgba(169, 101, 0, 0.4); background: rgba(169, 101, 0, 0.08);
+}
+
+.det-tier {
+  display: inline-flex; align-items: center; margin-left: 4px; padding: 1px 5px;
+  border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-2);
+  color: var(--muted); font-family: var(--mono); font-size: 9px; font-weight: 700;
+  letter-spacing: 0.04em; line-height: 1.4; text-transform: uppercase; vertical-align: middle;
+  white-space: nowrap;
+}
+.det-tier[data-tier="verified"] { color: var(--ok-text); border-color: rgba(16, 128, 79, 0.4); background: rgba(16, 128, 79, 0.08); }
+.det-tier[data-tier="two-pass agreed"] { color: var(--ok-text); border-color: rgba(16, 128, 79, 0.3); background: rgba(16, 128, 79, 0.05); }
+.det-tier[data-tier="pass-1 only"] { color: var(--amber); border-color: rgba(169, 101, 0, 0.36); background: rgba(169, 101, 0, 0.08); }
+.det-tier[data-tier="unverified"] { color: var(--danger-text); border-color: rgba(201, 50, 26, 0.35); background: rgba(201, 50, 26, 0.06); }
+
+#det-rolling-hint {
+  margin: 0; color: var(--amber); font-size: 11px; font-weight: 600; line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
 /* ------------------------------------------------------------------ 11 MOTION */
 @keyframes det-spin { to { transform: rotate(360deg); } }
 @keyframes det-dot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
@@ -503,6 +618,17 @@
   .det-foot-note { flex: 1 1 100%; }
 }
 
+@media (max-width: 640px) {
+  .det-bill-grid { grid-template-columns: minmax(0, 1fr); }
+  .det-bill-summary { display: flex; align-items: center; min-height: 44px; }
+  .det-stop-reason, .det-stop-min, .det-stop-add, .det-stop-remove { min-height: 44px; }
+  .det-stop-remove { width: 44px; }
+  .det-stop-min { flex: 1 1 72px; width: 72px; }
+  .det-stops-cell { min-width: 190px; max-width: 220px; }
+  #det-confirm-supervisor { min-height: 44px; }
+  #det-approve-block { font-size: 12px; }
+}
+
 /* Reduced motion — kill decorative loops and hover lifts (tokens floor durations). */
 @media (prefers-reduced-motion: reduce) {
   .det-spinner { animation: none; border-color: rgba(232, 69, 12, 0.45); border-top-color: var(--signal); }
@@ -511,4 +637,5 @@
   .det-btn:hover:not([disabled]):not(:disabled),
   .det-drop:hover, .det-drop:focus-visible, .det-drop.dragover { transform: none; }
   .det-drop:hover::before, .det-drop:focus-visible::before, .det-drop.dragover::before { transform: none; }
+  .det-stop-add, .det-stop-remove, .det-stop-reason, .det-stop-min, .det-bill-summary { transition: none; }
 }

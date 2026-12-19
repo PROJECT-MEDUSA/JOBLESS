@@ -297,6 +297,204 @@ try {
     liveFail.status.slice(0, 80),
   );
 
+  // --- P2 cost-model truth checks (fresh sample reload resets draft state) ---
+  const waitFreshSample = () =>
+    page.waitForFunction(
+      () => {
+        const r1 = document.querySelector('#det-review-wrap table tbody tr:nth-child(1)');
+        const rej = r1?.querySelector('td:nth-child(4) input');
+        return (
+          !!r1 &&
+          rej?.value === '372' &&
+          r1.querySelectorAll('.det-stop-row').length === 0 &&
+          document.querySelector('#det-status')?.dataset.state === 'offline'
+        );
+      },
+      null,
+      { timeout: 30000 },
+    );
+
+  await page.click('#det-slip-sample');
+  await waitFreshSample();
+  await page.selectOption('#det-baseline-src', 'synthetic');
+  await page.click('#det-example-inputs');
+  await page.waitForTimeout(150);
+  await page.click('#det-approve');
+  await page.waitForSelector('#det-anomaly[data-kind="reject_rate"]', { timeout: 15000 });
+
+  // 13 — stop segments: unclassified blocks approval, breakdown unblocks, external shown not priced
+  const row1 = '#det-review-wrap table tbody tr:nth-child(1)';
+  await page.click(`${row1} .det-stop-add`);
+  await page.fill(`${row1} .det-stop-min`, '10');
+  await page.waitForTimeout(120);
+  const stopBlocked = await page.evaluate(() => {
+    const t = document.querySelector('#det-review-wrap table tbody tr:nth-child(1) .det-stop-totals');
+    return {
+      disabled: document.querySelector('#det-approve')?.disabled,
+      blockHidden: document.querySelector('#det-approve-block')?.hasAttribute('hidden'),
+      blockText: document.querySelector('#det-approve-block')?.textContent ?? '',
+      totals: t?.textContent ?? '',
+      unclassified: t?.getAttribute('data-unclassified') ?? '',
+    };
+  });
+  check(
+    'unclassified stop minutes disable approval with a visible block',
+    stopBlocked.disabled === true &&
+      stopBlocked.blockHidden === false &&
+      /Classify unclassified stop minutes before approving/.test(stopBlocked.blockText) &&
+      stopBlocked.unclassified === '10' &&
+      /unclassified 10 min \(blocked\)/.test(stopBlocked.totals),
+    `disabled=${stopBlocked.disabled} unclassified=${stopBlocked.unclassified}`,
+  );
+
+  await page.selectOption(`${row1} .det-stop-reason`, 'breakdown');
+  await page.waitForTimeout(120);
+  const stopClassified = await page.evaluate(() => {
+    const t = document.querySelector('#det-review-wrap table tbody tr:nth-child(1) .det-stop-totals');
+    return {
+      disabled: document.querySelector('#det-approve')?.disabled,
+      blockHidden: document.querySelector('#det-approve-block')?.hasAttribute('hidden'),
+      totals: t?.textContent ?? '',
+      controllable: t?.getAttribute('data-controllable') ?? '',
+    };
+  });
+  check(
+    'classifying the unclassified stop to breakdown clears the approval block',
+    stopClassified.disabled === false &&
+      stopClassified.blockHidden === true &&
+      stopClassified.controllable === '10' &&
+      /controllable 10 min \(priced\)/.test(stopClassified.totals),
+    `disabled=${stopClassified.disabled} controllable=${stopClassified.controllable}`,
+  );
+
+  await page.click(`${row1} .det-stop-add`);
+  const stopRows = page.locator(`${row1} .det-stop-row`);
+  await stopRows.nth(1).locator('.det-stop-reason').selectOption('power_cut');
+  await stopRows.nth(1).locator('.det-stop-min').fill('15');
+  await page.waitForTimeout(120);
+  const stopExternal = await page.evaluate(() => {
+    const t = document.querySelector('#det-review-wrap table tbody tr:nth-child(1) .det-stop-totals');
+    return {
+      text: t?.textContent ?? '',
+      controllable: t?.getAttribute('data-controllable') ?? '',
+      external: t?.getAttribute('data-external') ?? '',
+      unclassified: t?.getAttribute('data-unclassified') ?? '',
+      disabled: document.querySelector('#det-approve')?.disabled,
+    };
+  });
+  check(
+    'external power-cut stops are shown in totals but marked not priced',
+    stopExternal.controllable === '10' &&
+      stopExternal.external === '15' &&
+      stopExternal.unclassified === '0' &&
+      stopExternal.disabled === false &&
+      /external 15 min \(not priced\)/.test(stopExternal.text),
+    stopExternal.text,
+  );
+
+  await page.click('#det-approve');
+  await page.waitForSelector('#det-anomaly[data-kind="reject_rate"]', { timeout: 15000 });
+  const stopCost = await page.evaluate(() => ({
+    cost: document.querySelector('.det-anomaly-metrics .det-metric:last-child .det-metric-val')?.textContent ?? '',
+    costSub: document.querySelector('.det-anomaly-metrics .det-metric:last-child .det-metric-baseline')?.textContent ?? '',
+  }));
+  check(
+    'downtime loss prices only controllable stop minutes (10 min), never external 15 min',
+    stopCost.cost.trim() === 'NPR +3,619.8' &&
+      /8,444\.4/.test(stopCost.costSub) &&
+      /4,824\.6/.test(stopCost.costSub),
+    `${stopCost.cost} | ${stopCost.costSub.slice(0, 80)}`,
+  );
+
+  // 14 — NEA bill helper -> average tariff inputs
+  await page.click('.det-bill summary');
+  await page.fill('#det-bill-total', '43000');
+  await page.fill('#det-bill-demand', '1200');
+  await page.fill('#det-bill-kwh', '4888');
+  await page.click('#det-bill-apply');
+  await page.waitForTimeout(150);
+  const bill = await page.evaluate(() => ({
+    tariff: document.querySelector('#det-tariff')?.value ?? '',
+    note: document.querySelector('#det-bill-note')?.textContent ?? '',
+    billLabelHidden: document.querySelector('#det-tariff-bill-label')?.hasAttribute('hidden'),
+    billLabel: document.querySelector('#det-tariff-bill-label')?.textContent ?? '',
+  }));
+  check(
+    'NEA bill helper computes average tariff 8.55 and labels it as not marginal',
+    Math.abs(Number(bill.tariff) - 8.55) < 0.005 &&
+      /average tariff from last NEA bill/.test(bill.note) &&
+      /not marginal/.test(bill.note) &&
+      bill.billLabelHidden === false &&
+      /average tariff from last NEA bill/.test(bill.billLabel),
+    `tariff=${bill.tariff} note="${bill.note.slice(0, 64)}"`,
+  );
+
+  // 15 — audit trail of OCR edits
+  await page.fill(rejectInput, '500');
+  await page.waitForTimeout(150);
+  const auditInfo = await page.evaluate(() => {
+    const log = document.querySelector('#det-audit-log');
+    return {
+      hidden: log?.hasAttribute('hidden'),
+      text: log?.textContent ?? '',
+      lines: log?.querySelectorAll('.det-audit-line').length ?? 0,
+    };
+  });
+  check(
+    'audit log records the OCR edit from → to with supervisor and time',
+    auditInfo.hidden === false &&
+      auditInfo.lines > 0 &&
+      /rejectedUnits:\s*372\s*→\s*500/.test(auditInfo.text) &&
+      /R\. Thapa/.test(auditInfo.text),
+    auditInfo.text.slice(0, 100),
+  );
+
+  // 16 — rolling median of synthetic night baselines + claim rule
+  await page.click('#det-slip-sample');
+  await waitFreshSample();
+  await page.click('#det-example-inputs');
+  await page.waitForTimeout(150);
+  const rollingAvail = await page.evaluate(() => ({
+    disabled: document.querySelector('#det-baseline-src option[value="rolling"]')?.disabled,
+    hintHidden: document.querySelector('#det-rolling-hint')?.hasAttribute('hidden'),
+    hint: document.querySelector('#det-rolling-hint')?.textContent ?? '',
+  }));
+  check(
+    '3 synthetic night baselines load as priors and enable the rolling-median option',
+    rollingAvail.disabled === false &&
+      rollingAvail.hintHidden === false &&
+      /3 matching night baselines/.test(rollingAvail.hint),
+    rollingAvail.hint,
+  );
+
+  await page.selectOption('#det-baseline-src', 'rolling');
+  await page.waitForTimeout(150);
+  await page.click('#det-approve');
+  await page.waitForSelector('#det-anomaly[data-kind="reject_rate"]', { timeout: 15000 });
+  const rolling = await page.evaluate(() => {
+    const claim = document.querySelector('.det-claim');
+    return {
+      n: claim?.getAttribute('data-n') ?? '',
+      crossing: claim?.getAttribute('data-crossing') ?? '',
+      material: claim?.getAttribute('data-material') ?? '',
+      claimText: claim?.textContent ?? '',
+      headline: document.querySelector('.det-anomaly-headline')?.textContent ?? '',
+      cost: document.querySelector('.det-anomaly-metrics .det-metric:last-child .det-metric-val')?.textContent ?? '',
+      source: document.querySelector('#det-anomaly .det-source-line')?.textContent ?? '',
+    };
+  });
+  check(
+    'rolling median of 3 priors applies the claim rule: 7.93% vs 1.96%, NPR +4,249.8',
+    rolling.n === '3' &&
+      rolling.crossing === 'yes' &&
+      rolling.material === 'yes' &&
+      /7\.93%/.test(rolling.headline) &&
+      /1\.96%/.test(rolling.headline) &&
+      rolling.cost.trim() === 'NPR +4,249.8' &&
+      /Rolling median of last 3/.test(rolling.source),
+    `${rolling.headline} | ${rolling.cost}`,
+  );
+
   await page.screenshot({ path: path.join(outDir, 'detective-desktop.png'), timeout: 120000 });
 
   // 12 — mobile layout: no overflow, tap targets
