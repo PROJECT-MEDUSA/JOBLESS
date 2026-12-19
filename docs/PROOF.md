@@ -311,3 +311,9 @@ Note: the 5-sheet twin workbook's equivalent proof is already closed (§4, Excel
 **Files.** `src/detective/textparse.ts` (parser), `src/ui/detective.ts` (`#det-text-input` / `#det-text-read` + handler), `src/styles/11-detective.css` ("13 TYPED INTAKE"), `tests/textparse.test.ts` (18 tests), `scripts/e2e-detective.mjs` (+3 checks: unparseable text loads nothing; labelled lines become the same unapproved draft; approving runs the deterministic anomaly path).
 
 **Gate on the merged tree.** tsc 0 · functions tsc 0 · **461/461 tests in 26 files** · build OK · ai-perf PASS (entry 63.49 kB / total 211.23 kB gzip) · check-ai-secrets PASS · **57/57** e2e · **39/39** e2e-detective.
+
+---
+
+## 13. One-pager PDF regenerated (20 Dec 2026)
+
+`demo-kit/one-pager.pdf` re-rendered from the current `demo-kit/one-pager.html` (Chrome headless, A4, print backgrounds, 1 page, 194,037 bytes, SHA-256 `efe023f7f64b9ec9a10cad2ce38d20fbf9ced1cb805a014931d88655e978b879`). Text diff vs the 18 Dec render: `434/434 tests` → `461/461 tests`; the hosted-proxy sentence now cites `paper-twin.pages.dev` instead of "when deployed". No other changes.
