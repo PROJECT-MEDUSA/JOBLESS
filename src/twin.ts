@@ -270,6 +270,12 @@ function easeInOutCubic(p: number): number {
   return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
 }
 
+/** Gentle "settle" ease: rises past 1 by ~5% at p≈0.64, then relaxes to exactly 1. */
+function easeOutBackSoft(p: number): number {
+  const q = p - 1;
+  return 1 + 2.2 * q * q * q + 1.2 * q * q;
+}
+
 /**
  * Pure timeline math for the P3.7 build reveal — no WebGL/DOM, unit-testable.
  * Segment weights are linear progress clamped to 0..1:
@@ -825,6 +831,7 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
     tiles: null as THREE.InstancedMesh | null,
     tileOrder: null as Float32Array | null,
     tilePos: null as Float32Array | null,
+    tilesDone: false,
     floorSlab: null as THREE.Mesh | null,
     floorSlabVisible: true,
     heatmap: null as THREE.Mesh | null,
@@ -842,6 +849,9 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
     heroPose: null as OrbitPose | null,
     targetPose: null as OrbitPose | null,
     snap: null as { orb: OrbitPose; shot: CameraShot; focusId: number | null } | null,
+    head: null as THREE.Mesh | null,
+    coneBase: 0.055,
+    prodLineScaleY: null as number | null,
   };
   let floorSlabMesh: THREE.Mesh | null = null;
   let heatmapMesh: THREE.Mesh | null = null;
@@ -850,6 +860,7 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
   const revealPos = new THREE.Vector3();
   const revealQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
   const revealScale = new THREE.Vector3();
+  const revealPose: OrbitPose = { theta: 0, elev: 0.3, radius: 15, cx: 9, cz: 9, ty: 1, fov: FOV_DIORAMA };
 
   // Smoothed per-machine thermal state so Apply Fix cools visibly over ~1s.
   const visMap = new Map<number, VisState>();
@@ -1393,6 +1404,29 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
     }
   }
 
+  /** Lazily build the glowing "draw head" that leads the rail path while it draws itself. */
+  function ensureRevealHead(): THREE.Mesh | null {
+    if (reveal.head) return reveal.head;
+    try {
+      const mat = new THREE.MeshStandardMaterial({
+        color: '#FF5A1F',
+        emissive: new THREE.Color('#FF5A1F'),
+        emissiveIntensity: 3.4,
+        roughness: 0.35,
+        metalness: 0.15,
+      });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.14), mat);
+      mesh.name = 'build-reveal-rail-head';
+      mesh.visible = false;
+      mesh.userData.noPick = true;
+      scene.add(mesh);
+      reveal.head = mesh;
+      return mesh;
+    } catch {
+      return null;
+    }
+  }
+
   function snapshotRevealRail(): void {
     reveal.rail = [];
     if (!railVis) return;
@@ -1437,6 +1471,8 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
 
   /** Restore every transform/opacity/draw-range touched by the reveal to its pre-reveal value. */
   function restoreRevealScene(): void {
+    if (post) post.setFast(false);
+    reveal.tilesDone = false;
     if (reveal.tiles) {
       reveal.tiles.visible = false;
       (reveal.tiles.material as THREE.MeshStandardMaterial).opacity = 1;
@@ -1461,6 +1497,13 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
       beaconVis.octaMat.emissiveIntensity = focusId != null ? 1.15 : 0.95;
       beaconVis.ringAMat.emissiveIntensity = 0.7;
       if (beaconVis.group.children[1]) beaconVis.group.children[1].scale.setScalar(1);
+      beaconVis.coneUniforms.uIntensity.value = reveal.coneBase;
+      placeBeacon();
+    }
+    if (reveal.head) reveal.head.visible = false;
+    if (prodLine && reveal.prodLineScaleY != null) {
+      prodLine.group.scale.y = reveal.prodLineScaleY;
+      reveal.prodLineScaleY = null;
     }
     reveal.machines = [];
     reveal.rail = [];
@@ -1483,26 +1526,36 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
       const mat = tiles.material as THREE.MeshStandardMaterial;
       mat.opacity = clamp(w.tiles * 1.25, 0, 1) * tileFade;
       tiles.visible = w.tiles > 0 && tileFade > 0.001;
-      for (let i = 0; i < order.length; i++) {
-        const local = buildRevealStagger(w.tiles, order[i], 0.55);
-        const s = local <= 0 ? 0.0001 : easeOutCubic(local);
-        revealMat.compose(
-          revealPos.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]),
-          revealQuat,
-          revealScale.set(s, s, s),
-        );
-        tiles.setMatrixAt(i, revealMat);
+      // Once every tile has landed (w.tiles = 1 at 40% of the timeline) the instance
+      // matrices never change again — skip the 256-matrix update for the rest of the run.
+      if (!reveal.tilesDone) {
+        for (let i = 0; i < order.length; i++) {
+          const local = buildRevealStagger(w.tiles, order[i], 0.55);
+          const s = local <= 0 ? 0.0001 : easeOutCubic(local);
+          revealMat.compose(
+            // Tiles land onto the slab from a small height instead of only growing in place.
+            revealPos.set(pos[i * 3], pos[i * 3 + 1] + (1 - s) * 0.42, pos[i * 3 + 2]),
+            revealQuat,
+            revealScale.set(s, s, s),
+          );
+          tiles.setMatrixAt(i, revealMat);
+        }
+        tiles.instanceMatrix.needsUpdate = true;
+        if (w.tiles >= 1) reveal.tilesDone = true;
       }
-      tiles.instanceMatrix.needsUpdate = true;
     }
     const slabOn = w.camera >= 0.82;
     if (reveal.floorSlab) reveal.floorSlab.visible = reveal.floorSlabVisible && slabOn;
     if (reveal.heatmap) reveal.heatmap.visible = reveal.heatmapVisible && slabOn;
     for (const ms of reveal.machines) {
       const local = buildRevealStagger(w.machines, ms.order, 0.5);
-      const e = easeOutCubic(local);
-      ms.rec.group.scale.y = 0.04 + 0.96 * e;
-      ms.rec.group.position.y = ms.posY + (1 - e) * 0.85;
+      // Rise with a small overshoot that settles to exactly 1, while dropping into place.
+      ms.rec.group.scale.y = Math.max(0.04, easeOutBackSoft(local));
+      ms.rec.group.position.y = ms.posY + (1 - easeOutCubic(local)) * 0.7;
+    }
+    // The inter-machine production line grows with the machines instead of bridging nothing.
+    if (prodLine && reveal.prodLineScaleY != null) {
+      prodLine.group.scale.y = Math.max(0.04, easeOutBackSoft(buildRevealStagger(w.machines, 0.35, 0.5)));
     }
     if (reveal.rail.length) {
       const e = easeOutCubic(w.rail);
@@ -1519,6 +1572,17 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
         }
       }
     }
+    const head = reveal.head;
+    if (head) {
+      const show = railVisible && !!cartridge && cartridge.rail.length >= 2 && w.rail > 0.004 && w.rail < 0.996;
+      head.visible = show;
+      if (show) {
+        const rp = railPointAt(w.rail * 100);
+        head.position.set(rp.x, 0.06, rp.y);
+        head.rotation.y = -rp.yaw;
+        head.scale.setScalar(1 + 0.35 * Math.sin(clock * 26));
+      }
+    }
   }
 
   /** Per-frame camera path: build view → hero pose (0–70%) → dolly to affected machine (70–100%). */
@@ -1527,24 +1591,42 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
     const h = reveal.heroPose;
     const t = reveal.targetPose;
     if (!s || !h || !t) return;
+    const pose = revealPose;
     const e0 = easeInOutCubic(clamp(w.progress / 0.7, 0, 1));
-    orb.theta = s.theta + (h.theta - s.theta) * e0;
-    orb.elev = s.elev + (h.elev - s.elev) * e0;
-    orb.radius = s.radius + (h.radius - s.radius) * e0;
-    orb.cx = h.cx;
-    orb.cz = h.cz;
-    orb.ty = s.ty + (h.ty - s.ty) * e0;
-    orb.fov = h.fov;
+    pose.theta = s.theta + (h.theta - s.theta) * e0;
+    pose.elev = s.elev + (h.elev - s.elev) * e0;
+    pose.radius = s.radius + (h.radius - s.radius) * e0;
+    pose.cx = h.cx;
+    pose.cz = h.cz;
+    pose.ty = s.ty + (h.ty - s.ty) * e0;
+    pose.fov = h.fov;
     if (w.camera > 0) {
       const e1 = easeInOutCubic(w.camera);
-      const dTheta = wrapPi(t.theta - h.theta);
-      orb.theta = h.theta + dTheta * e1;
-      orb.elev = h.elev + (t.elev - h.elev) * e1;
-      orb.radius = h.radius + (t.radius - h.radius) * e1;
-      orb.cx = h.cx + (t.cx - h.cx) * e1;
-      orb.cz = h.cz + (t.cz - h.cz) * e1;
-      orb.ty = h.ty + (t.ty - h.ty) * e1 + 0.7 * 4 * w.camera * (1 - w.camera);
-      orb.fov = h.fov + (t.fov - h.fov) * e1;
+      // Aim at the machine ahead of the move so it stays framed (never at the bottom edge).
+      const eLead = easeInOutCubic(clamp(w.camera * 1.45, 0, 1));
+      const bump = 4 * w.camera * (1 - w.camera);
+      pose.theta = h.theta + wrapPi(t.theta - h.theta) * e1;
+      // Lift the camera mid-dolly so it clears the roof trusses before settling on the machine.
+      pose.elev = clamp(h.elev + (t.elev - h.elev) * e1 + 0.05 * bump, ELEV_MIN, ELEV_MAX);
+      pose.radius = h.radius + (t.radius - h.radius) * easeInOutCubic(clamp(w.camera * 1.3, 0, 1));
+      pose.cx = h.cx + (t.cx - h.cx) * eLead;
+      pose.cz = h.cz + (t.cz - h.cz) * eLead;
+      pose.ty = h.ty + (t.ty - h.ty) * eLead + 0.3 * bump;
+      pose.fov = h.fov + (t.fov - h.fov) * e1;
+    }
+    // Ease out of the pose the twin had before the reveal (no hard cut), over the first 8%.
+    const en = reveal.snap ? reveal.snap.orb : null;
+    const eIn = easeInOutCubic(clamp(w.progress / 0.08, 0, 1));
+    if (en && eIn < 1) {
+      orb.theta = en.theta + wrapPi(pose.theta - en.theta) * eIn;
+      orb.elev = en.elev + (pose.elev - en.elev) * eIn;
+      orb.radius = en.radius + (pose.radius - en.radius) * eIn;
+      orb.cx = en.cx + (pose.cx - en.cx) * eIn;
+      orb.cz = en.cz + (pose.cz - en.cz) * eIn;
+      orb.ty = en.ty + (pose.ty - en.ty) * eIn;
+      orb.fov = en.fov + (pose.fov - en.fov) * eIn;
+    } else {
+      copyPose(orb, pose);
     }
   }
 
@@ -1732,11 +1814,16 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
         reveal.machines.push({ rec, scaleY: baseScaleY, posY: rec.group.position.y, order });
         rec.born = undefined;
         rec.group.scale.y = 0.04;
-        rec.group.position.y = rec.group.position.y + 0.85;
+        rec.group.position.y = rec.group.position.y + 0.7;
       }
 
-      // Rail: snapshot tube draw ranges / instance counts / visibilities.
+      // Rail: snapshot tube draw ranges / instance counts / visibilities (+ glowing draw head).
       snapshotRevealRail();
+      reveal.prodLineScaleY = prodLine ? prodLine.group.scale.y : null;
+      if (prodLine) prodLine.group.scale.y = 0.04;
+      ensureRevealHead();
+      if (reveal.head) reveal.head.visible = false;
+      reveal.coneBase = beaconVis ? beaconVis.coneUniforms.uIntensity.value : 0.055;
 
       // Halo target + starting state.
       focusId = targetId;
@@ -1751,6 +1838,8 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
       reveal.onDone = opts.onDone ?? null;
       reveal.w = buildRevealWeights(0, durMs);
       reveal.active = true;
+      reveal.tilesDone = false;
+      if (post) post.setFast(true);
       copyPose(orb, startPose);
       applyRevealScene(reveal.w);
       revealDataset('playing');
@@ -2597,6 +2686,28 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
   let height = 360;
   let post: PostPipeline | null = renderer && !lowPower ? createPostPipeline(renderer, scene, camera, width, height) : null;
 
+  // Pre-create + pre-compile the P3.7 reveal meshes once at boot (hidden) so the first
+  // reveal does not hitch on a shader compile / geometry upload while the camera moves.
+  try {
+    if (renderer) {
+      const warmTiles = ensureRevealTiles();
+      const warmHead = ensureRevealHead();
+      if (warmTiles) {
+        warmTiles.visible = true;
+        (warmTiles.material as THREE.MeshStandardMaterial).opacity = 0.0001;
+      }
+      if (warmHead) warmHead.visible = true;
+      renderer.compile(scene, camera);
+      if (warmTiles) {
+        warmTiles.visible = false;
+        (warmTiles.material as THREE.MeshStandardMaterial).opacity = 1;
+      }
+      if (warmHead) warmHead.visible = false;
+    }
+  } catch {
+    /* pre-warm is best-effort */
+  }
+
   const resize = (): void => {
     const parent = canvas.parentElement;
     const w = Math.max(240, Math.floor(parent?.clientWidth ?? canvas.clientWidth ?? 640));
@@ -2930,7 +3041,11 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
       const hw = reveal.w.halo;
       beaconVis.octaMat.emissiveIntensity = 1.15 * (0.65 + 1.15 * pulse * hw);
       beaconVis.ringAMat.emissiveIntensity = 0.7 * (0.6 + 1.4 * pulse * hw);
+      beaconVis.coneUniforms.uIntensity.value = reveal.coneBase * (1 + 0.55 * pulse * hw);
       if (beaconVis.group.children[1]) beaconVis.group.children[1].scale.setScalar(1 + 0.24 * pulse * hw);
+      // The affected machine's own status strip breathes with the halo (reset every frame by updateMachineColors).
+      const hRec = reveal.targetId != null ? recs.get(reveal.targetId) : null;
+      if (hRec) hRec.statusMat.emissiveIntensity *= 1 + 0.9 * pulse * hw;
     }
 
     // ---- HTML labels (non-overlapping, stage-clamped, max 4 visible) ----
@@ -3038,6 +3153,12 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
       reveal.tiles = null;
       reveal.tileOrder = null;
       reveal.tilePos = null;
+    }
+    if (reveal.head) {
+      scene.remove(reveal.head);
+      reveal.head.geometry.dispose();
+      (reveal.head.material as THREE.Material).dispose();
+      reveal.head = null;
     }
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keydown', onRevealKeyDown);
