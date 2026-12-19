@@ -31,7 +31,7 @@ Environment variables with defaults:
 
 The script **fails** (exit 1) only on a size breach. A static `from './ai/'` import in `src/main.ts` is a **warning**, not a failure, because a small UI wrapper may legitimately be imported eagerly.
 
-> Current `dist/` (19 Dec 2026 evening build, P4): entry JS **63.42 kB** gzip (limit 180 kB) and total initial JS+CSS **210.66 kB** gzip (limit 360 kB) — **PASS** (`node scripts/ai-perf.mjs`). `three` (136.11 kB gzip), the `twin` module (65.41 kB gzip), AI discovery, the AI modules, the Excel bridge client (`src/excel-bridge.ts`) and the Excel panel (`src/ui/excel-panel.ts`) are lazy chunks and are not on the initial path; `three`/`twin` are loaded by `initTwin()` on demand. Historical (18 Dec, before lazy-loading): entry 175.33 kB / total 357.34 kB. The total limit moved 350 → 360 kB for the Excel bridge feature and was not raised again. Re-run the script after any UI/CSS growth.
+> Current `dist/` (19 Dec 2026 post-fix follow-up): entry JS **63.42 kB** gzip (limit 180 kB) and total initial JS+CSS **210.65 kB** gzip (limit 360 kB) — **PASS** (`node scripts/ai-perf.mjs`). `three` (136.11 kB gzip), the `twin` module (65.41 kB gzip), AI discovery, the AI modules, the Excel bridge client (`src/excel-bridge.ts`) and the Excel panel (`src/ui/excel-panel.ts`) are lazy chunks and are not on the initial path; `three`/`twin` are loaded by `initTwin()` on demand. Historical (18 Dec, before lazy-loading): entry 175.33 kB / total 357.34 kB. The total limit moved 350 → 360 kB for the Excel bridge feature and was not raised again. Re-run the script after any UI/CSS growth.
 
 ## Run
 
@@ -50,4 +50,4 @@ The script does not build or serve — it only inspects an existing `dist/`.
 
 ## Why a separate gateway keeps the browser bundle small
 
-`npm run ai` runs `server/ai-proxy.mjs` as its own Node process. It owns the OpenAI key, HTTP plumbing and JSON shaping. The browser bundle holds only a thin `src/ai/client.ts` wrapper that POSTs to loopback. SDKs, credential handling and prompt text therefore never enter `dist/assets/`, which is why the initial budget can stay near the pre-wave baseline even with AI enabled.
+`npm run ai` runs `server/ai-proxy.mjs` as its own Node process. It owns the configured OpenAI, Gemini or Groq key, HTTP plumbing and JSON shaping. The browser bundle holds only a thin `src/ai/client.ts` wrapper that POSTs to loopback. SDKs, credential handling and prompt text therefore never enter `dist/assets/`, which is why the initial budget can stay near the pre-wave baseline even with AI enabled.

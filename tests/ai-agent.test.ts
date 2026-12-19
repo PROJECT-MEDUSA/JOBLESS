@@ -307,6 +307,15 @@ describe('plant_sources corpus and search_sources', () => {
     expect(r1.trace.step).toBe('sources');
     expect(r1.trace.evidence_ids).toEqual(r1.evidence.map((e) => e.id));
 
+    const recommended = toolSearchSources(input, [
+      { name: 'search_sources', arguments: { query: 'reject-rate definition rejected-units good-output' } },
+    ]);
+    expect(recommended.trace.evidence_ids).toContain('E-SRC-src-reject-rate-definition');
+    const claimRule = toolSearchSources(input, [
+      { name: 'search_sources', arguments: { query: 'claim-rule baseline thresholds materiality' } },
+    ]);
+    expect(claimRule.trace.evidence_ids).toContain('E-SRC-src-claim-rule');
+
     const external = toolSearchSources(input, [
       { name: 'search_sources', arguments: { query: 'power cut external' } },
     ]);
@@ -504,6 +513,36 @@ describe('guardAgentFinal', () => {
     expect(r2.ok).toBe(true);
   });
 
+  it('rejects live-shaped plain-string brief items with exact indexed reasons', () => {
+    const liveShaped = validFinal({
+      brief_en: [
+        'Blow Moulder 1 showed a reject rate of 7.93 percent compared to a baseline of 1.96 percent.',
+        'The output reached 4320 units against the baseline of 4800 units, creating a shortfall of 480 units.',
+        'All recorded runtimes remained within the 480 minute shift limit.',
+        'No unclassified stop minutes were logged for the run.',
+      ],
+      brief_ne: [
+        'ब्लो मोल्डर १ मा अस्वीकृत दर १.९६ प्रतिशत आधाररेखाको तुलनामा ७.९३ प्रतिशत रेकर्ड गरिएको थियो।',
+        'उत्पादन ४८०० आधाररेखाको तुलनामा ४३२० युकाइ पुग्यो, जसले ४८० युनिटको कमी देखायो।',
+        'सबै रेकर्ड गरिएका चालु समयहरू ४८० मिनेटको सिफ्ट अवधिभित्रै रहेका छन्।',
+        'कुनै पनि अज्ञात रोकिएका मिनेटहरू रेकर्ड गरिएका छैनन्।',
+      ],
+    });
+
+    const res = guardAgentFinal(liveShaped, IDS, NUMS);
+    expect(res.ok).toBe(false);
+    expect(res.reasons).toEqual([
+      'brief_en[0] is not an object',
+      'brief_en[1] is not an object',
+      'brief_en[2] is not an object',
+      'brief_en[3] is not an object',
+      'brief_ne[0] is not an object',
+      'brief_ne[1] is not an object',
+      'brief_ne[2] is not an object',
+      'brief_ne[3] is not an object',
+    ]);
+  });
+
   it('accepts Devanagari digits ४,२४९.८ when 4249.8 is grounded and rejects when not', () => {
     const dev = validFinal({
       claims: [{ text: 'The engine extra cost was ४,२४९.८ in its own figures.', evidence_ids: IDS }],
@@ -636,7 +675,15 @@ describe('runInvestigation orchestration', () => {
     // Prompts stay within the gateway limits and carry facts/evidence JSON.
     expect(record[0][0].content).toContain('"tool_calls"');
     expect(record[0][1].content).toContain('Deterministic facts (JSON):');
+    expect(record[0][0].content).toContain('reject-rate definition rejected-units good-output');
+    expect(record[0][0].content).toContain('claim-rule baseline thresholds materiality');
     expect(record[1][0].content).toContain('claims, hypothesis, alternatives');
+    expect(record[1][0].content).toContain('Required JSON skeleton (every section is an array of object items): {"claims":');
+    expect(record[1][0].content).toContain('"brief_en":[{"text":"...","evidence_ids":["..."]}]');
+    expect(record[1][0].content).toContain('"brief_ne":[{"text":"...","evidence_ids":["..."]}]');
+    expect(record[1][0].content).toContain(
+      'brief_en and brief_ne are arrays of {"text","evidence_ids"} objects, NEVER plain strings',
+    );
     expect(record[1][1].content).toContain('Evidence (JSON):');
     for (const call of record) {
       for (const m of call) expect(m.content.length).toBeLessThanOrEqual(20_000);
@@ -772,8 +819,10 @@ describe('runInvestigation orchestration', () => {
       claims: [{ text: 'Extra cost was 999999.', evidence_ids: ['E-COMPARE-1'] }],
     });
     let n = 0;
+    const record: AgentMessage[][] = [];
     const result = await runInvestigation(mainInput(), {
       callModel: async (messages) => {
+        record.push(messages);
         n += 1;
         const system = messages[0]?.content ?? '';
         if (system.includes('"tool_calls"')) {
@@ -786,6 +835,18 @@ describe('runInvestigation orchestration', () => {
     expect(result.modelCalls).toBe(3);
     expect(result.usedFallback).toBe(true);
     expect(result.reasons.join(' ')).toMatch(/ungrounded number/i);
+    expect(record).toHaveLength(3);
+    expect(record[2][2]).toEqual({ role: 'assistant', content: JSON.stringify(bad) });
+    const retryUser = record[2][record[2].length - 1];
+    expect(retryUser.role).toBe('user');
+    const guardReason = 'claims[0] contains an ungrounded number "999999"';
+    expect(retryUser.content).toContain(`Turn 2 reply rejected by guard: ${guardReason}`);
+    expect(retryUser.content).toContain('Fix that specific failure in the raw previous reply above.');
+    expect(retryUser.content).toContain('"brief_en":[{"text":"...","evidence_ids":["..."]}]');
+    expect(retryUser.content).toContain('"brief_ne":[{"text":"...","evidence_ids":["..."]}]');
+    expect(retryUser.content).toContain(
+      'brief_en and brief_ne are arrays of {"text","evidence_ids"} objects, NEVER plain strings',
+    );
     const ids = result.evidence.map((e) => e.id);
     expect(guardAgentFinal(result.final, ids, numbersFromEvidence(result.evidence)).ok).toBe(true);
   });

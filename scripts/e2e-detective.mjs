@@ -21,6 +21,9 @@ function check(name, ok, detail = '') {
 
 const browser = await chromium.launch({
   executablePath: chrome,
+  // Chrome 156 cancels Playwright downloads when its implicit temporary
+  // directory is unavailable. Keep the download target inside this worktree.
+  downloadsPath: outDir,
   headless: true,
   args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-gpu-sandbox', '--hide-scrollbars'],
 });
@@ -528,6 +531,11 @@ try {
   );
   await mpage.screenshot({ path: path.join(outDir, 'detective-mobile.png'), timeout: 120000 });
   await mobCtx.close();
+
+  // The completed desktop context is no longer used. Close its active WebGL
+  // scene before the fresh cold-boot context so software rendering cannot
+  // starve the next page's sample/fixture loads.
+  await context.close();
 
   // --- P1.5 + P3 checks in a fresh context (clean ledger, offline AI) ---
   const p2Ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, acceptDownloads: true });

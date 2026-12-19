@@ -45,7 +45,7 @@ or depend on any AI module.
 | Task | What it can do | Guardrail | If the guard rejects it |
 | --- | --- | --- | --- |
 | `shiftloss` | Read a Shift Loss Detective slip photo into a draft (header + per-machine rows) with per-field confidence and a verbatim quote; `input.mode: 'secondlook'` re-reads the same image independently | Strict schema + ranges + quote tiers (`guardDetectiveSlip`); the result is an **editable draft** that the supervisor must approve before any calculation; a second look that disagrees blanks the value, sets `needs_supervisor` and asks one Nepali question; a failed live read says the photo was not read and never substitutes a sample (the synthetic sample is a separate, clearly labelled button) | "AI gateway is off — photo not read. Nothing was invented." |
-| `agent` | One model call per turn for the 2-turn evidence-bound investigation (`runInvestigation`; ≤ 4 pure tools, max 2 calls + 1 retry) | `guardAgentFinal`: every claim, hypothesis, alternative, brief line and check must cite ≥ 1 valid evidence ID; the numeric guard normalises Devanagari digits, commas, `%`, `NPR`, `रु`, `Rs` and rejects any rupee/currency token, any ungrounded number and maintenance imperatives | Deterministic evidence-bound brief built from engine facts (trace + evidence chips + EN/NE), **no network call** |
+| `agent` | One model call per turn for the 2-turn evidence-bound investigation (`runInvestigation`; ≤ 4 pure tools, max 2 calls + 1 corrective retry = 3 calls) | `guardAgentFinal`: all six sections (`claims`, `hypothesis`, `alternatives`, `brief_en`, `brief_ne`, `checks`) must be arrays of `{text, evidence_ids}` objects—plain-string EN/NE items are rejected; every item must cite ≥ 1 valid evidence ID; the numeric guard normalises Devanagari digits, commas, `%`, `NPR`, `रु`, `Rs` and rejects any rupee/currency token, any ungrounded number and maintenance imperatives | The single turn-2 corrective retry carries the exact `turn2.failure` (including exact guard reasons), raw prior reply and full JSON skeleton; if it still fails, a deterministic evidence-bound brief is built from engine facts (trace + evidence chips + EN/NE), with no additional network call and no public contract change |
 | `logvision` | Legacy twin-side paper-slip reader helper (guard + 14 tests kept); the stage slip flow now uses `shiftloss` in the Shift Loss Detective | Strict schema + ranges + confidence clamp (`guardLogVision`); returns a diff table only; a failed live read says so and never substitutes a sample | "AI offline — photo not read. Use a sample slip." |
 | `triage` | Propose 2–3 parameter patches from the engine's candidate list | Allowlist of 5 fields (`load`, `temp`, `scrap`, `kw`, `active`) + legal ranges (`guardTriage`); every proposal is priced by the deterministic engine (`verifyPatch`); a saving is shown only if the engine confirms a strictly lower burn, otherwise Apply is disabled | Deterministic top-3 plan labelled "Deterministic engine plan — AI offline" |
 | `sketch` | Propose a 16×16 grid from the captured raster | **Validated grid:** rows/cols must be integers in 0–15, kind in `{floor, wall, machine, cold}`, no duplicate cells; reject if fewer than 4 valid cells or >25 % of entries are junk | Whole proposal rejected; deterministic capture stays authoritative |
@@ -111,8 +111,10 @@ gateway beyond loopback or loosen the origin allowlist.
   its deterministic result with `aiUsed: false` and an `error` string.
 - **Bad model output** (invalid JSON, missing fields, ungrounded number,
   disallowed action/header/ref): rejected by the guards; deterministic result
-  substituted. The gateway itself retries **once** on malformed JSON before
-  returning `502`.
+  substituted. The agent's turn-2 corrective retry receives the exact failure,
+  raw prior reply and six-section object skeleton before the strict guard is
+  applied again. Separately, each gateway request retries **once** on malformed
+  JSON before returning `502`.
 - **Net effect:** there is no code path where an AI failure breaks capture,
   twin, shift model, workbook or export. The demo spine never depends on AI.
 
@@ -127,7 +129,10 @@ From `AI_SETUP.md` (check current OpenAI pricing before enabling for a team):
   runs used `AI_PROVIDER=gemini` → **gemini-3.5-flash-lite**; `groq` is also
   supported. Override with the `*_MODEL` env vars. The hosted proxy uses
   **gemini-3.5-flash-lite**.
-- All chat calls use JSON mode at `temperature: 0.2`. A malformed first reply
+- Local OpenAI and Groq chat calls set `response_format: { type: 'json_object' }`;
+  the local Gemini compatibility layer and hosted Gemini Function instead use
+  explicit JSON-only prompts plus parse-and-retry (no `response_format`). Chat
+  temperature is `0.2` (slip second look uses `0`). A malformed first reply
   triggers a second call, so worst case is about 2× the tokens of one call.
 - Vision and audio cost more and are slower than text. `sketch` sends the image
   with `detail: 'low'` to bound image-token usage; `voice` is capped to a short
@@ -141,8 +146,9 @@ From `AI_SETUP.md` (check current OpenAI pricing before enabling for a team):
 
 ## 6. Exactly what data leaves the laptop
 
-Only when a user explicitly invokes an AI task, and only to the local gateway
-and then OpenAI:
+Only when a user explicitly invokes an AI task, data goes to the selected transport
+and configured provider: the local gateway and then **OpenAI, Gemini or Groq**
+(`AI_PROVIDER`), or the hosted Function (when deployed) and then **Gemini**:
 
 - **sketch:** a base64 PNG data URL of the current capture raster (the 16×16
   photo), sent as an image with `detail: 'low'`; plus the literal facts

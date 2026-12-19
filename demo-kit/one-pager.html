@@ -241,7 +241,7 @@
       <section>
         <h2><i>02</i> What Paper Twin does <small>THREE STEPS</small></h2>
         <ol class="flow">
-          <li><span class="n">1</span><div><b>Photo of a paper slip <span>capture</span></b><p>Photograph the 16×16 floor sketch and the shift's handwritten slip. The slip is read into typed fields — load, temp, scrap, kW, downtime — each with a confidence score and a quote from the page. You review the diff before anything changes.</p></div></li>
+          <li><span class="n">1</span><div><b>Photo of a paper slip <span>capture</span></b><p>Photograph the 16×16 floor sketch and a shift slip. The slip is read into runtime, good output, rejected units and energy kWh fields — each with confidence and a quote from the page. A supervisor reviews and approves the draft before the deterministic engine calculates.</p></div></li>
           <li><span class="n">2</span><div><b>Verified AI triage <span>propose → verify</span></b><p>AI proposes fixes as parameter patches. Every proposal must pass the deterministic engine, which prices it in NPR/hr and NPR/yr — or rejects it and disables Apply. No LLM in the arithmetic.</p></div></li>
           <li><span class="n">3</span><div><b>Synced macro-free .xlsx <span>export</span></b><p>One click exports a real workbook: Read Me · Dashboard · Data · Map · Path — live formulas, native charts, no macros. Same rupee as the twin; edit <code>Data!T7</code> and Excel recalculates.</p></div></li>
         </ol>
@@ -252,7 +252,7 @@
         <h3>Burn per hour = <em>energy + scrap loss + risk cost</em></h3>
         <div class="formula"><b>RISK</b> = ROUND(100 × (0.4·load + 0.3·scrap + 0.3·thermal), 1)<br><b>BURN</b> = ROUND(kW × tariff) + ROUND(scrap% × units/hr × margin) + ROUND(risk% × downtime)</div>
         <p>Shift Loss Detective (synthetic sample): Blow Moulder 1 reject rate <b>7.93% vs 1.96%</b> baseline (+5.97 pp); with the labelled example inputs, extra cost vs baseline <b>NPR +4,249.8</b>. Next night's shift returns <b>Recurred</b> — 8.12% vs 1.98% (n=4), <b>NPR +4,395.3</b> extra. Every rupee comes from the deterministic engine, written as live formulas.</p>
-        <div class="proof"><span>5 sheets</span> · 956 live formulas · 31/31 checks <span>(12 pre-flight + 19 post-build)</span> · 433/433 tests</div>
+        <div class="proof"><span>5 sheets</span> · 956 live formulas · 31/31 checks <span>(12 pre-flight + 19 post-build)</span> · 434/434 tests</div>
       </section>
     </div>
 
@@ -280,7 +280,7 @@
 
       <section class="card honest">
         <h3><i>05</i> Honest status</h3>
-        <p><b>Real:</b> the Excel engine, 433/433 tests, deterministic workbook, offline-first PWA.</p>
+        <p><b>Real:</b> the Excel engine, 434/434 tests, deterministic workbook, offline-first PWA.</p>
         <p><b>Modelled:</b> every plant is a sample. "Biratnagar Works" is an illustrative composite from published Nepali industrial data and typical plastics-extrusion parameters; the burn model is a transparent heuristic. No customer, no signed pilot, no measured savings yet.</p>
       </section>
     </div>
