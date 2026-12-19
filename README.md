@@ -4,6 +4,14 @@
 
 Catalyst 2026 · Biratnagar · Track: AI Agents and Workflow Automation · Niche 2C (Research & decision assistants) · Team **JOBLESS**
 
+## For judges — 60 seconds
+
+- **Live demo:** https://paper-twin.pages.dev — opens on **01 Capture**. Works offline after first load; live AI is optional (pill reads "Live AI · hosted proxy").
+- **Shortest path:** **Use synthetic sample slip (night shift)** → **Approve values for calculation** → **Load example inputs (labelled)** → **Investigate with AI** → **04 Workbook** → **Download .xlsx workbook** → open in Excel, edit `Data!T7` (tariff), watch it recalculate.
+- **What is real:** offline PWA, deterministic engine, 5-sheet workbook (956 live formulas, 31/31 checks, Excel 16.0 parity 4/4), 461 unit tests, 57 + 39 browser checks, optional AI slip reader + evidence-bound agent.
+- **What is modelled:** every plant and NPR figure is a sample; no customer and no signed pilot. "Biratnagar Works" is an illustrative composite.
+- **Deeper proof:** [docs/PROOF.md](docs/PROOF.md) · **claims:** [docs/CLAIMS.md](docs/CLAIMS.md) · **AI use:** [docs/AI_DISCLOSURE.md](docs/AI_DISCLOSURE.md).
+
 ## What it does
 
 - **01 Capture — Shift loss check (hero flow).** Photo of a shift log (or the labelled synthetic sample), or **typed / pasted shift figures** (`#det-text-input` → `#det-text-read`: deterministic offline parser in `src/detective/textparse.ts`, no model call, unknown fields stay unknown, same unapproved draft) → editable draft with per-field confidence + verbatim quotes → **Approve values for calculation** → deterministic engine computes reject rate, downtime and losses, prints the formulas line by line, and surfaces one supported anomaly against an explicit baseline under the claim rule (n≥3 rolling-median priors + crossing + materiality) → one cautious investigation step → affected machine on the 16×16 factory map → confirmed-shift `.xlsx` with live Excel formulas. Cost-model truth: per-machine stops (controllable priced; power cut / planned shown never priced; unclassified unpriced and blocks approval), an NEA bill helper labelled "average tariff from last NEA bill (not marginal; excludes ToD bands + demand charge)", an edit audit trail, a claim-rule line (n / crossing / material), quote-tier badges (`verified` / `two-pass agreed` / `pass-1 only` / `unverified`) and a second look when the slip looks handwritten or degraded (agree → accept; disagree → value blanked + `needs_supervisor` + one Nepali question). A floor-sketch scanner (photo → 16×16 grid → 3D twin) lives on a second tab.
