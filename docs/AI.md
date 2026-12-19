@@ -23,7 +23,7 @@ two differ, `AI_SETUP.md` is the contract.
        loopback-only; Origin allowlist; key never echoed/logged
        -> provider API (OpenAI default; AI_PROVIDER=gemini|groq)
    (b) hosted proxy: same-origin Cloudflare Pages Function functions/api/ai.ts
-       (GET /api/ai/health, POST /api/ai; code in the repo, NOT deployed yet)
+       (GET /api/ai/health, POST /api/ai; deployed at https://paper-twin.pages.dev)
        holds GEMINI_API_KEY as a host secret; model gemini-3.5-flash-lite
    (c) neither reachable -> offline deterministic mode (no model call)
 ```
@@ -148,7 +148,7 @@ From `AI_SETUP.md` (check current OpenAI pricing before enabling for a team):
 
 Only when a user explicitly invokes an AI task, data goes to the selected transport
 and configured provider: the local gateway and then **OpenAI, Gemini or Groq**
-(`AI_PROVIDER`), or the hosted Function (when deployed) and then **Gemini**:
+(`AI_PROVIDER`), or the hosted Function deployed at https://paper-twin.pages.dev and then **Gemini**:
 
 - **sketch:** a base64 PNG data URL of the current capture raster (the 16×16
   photo), sent as an image with `detail: 'low'`; plus the literal facts

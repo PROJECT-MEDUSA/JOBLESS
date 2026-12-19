@@ -96,7 +96,7 @@ At HEAD `8a2a43e`, the suite ran once through the live local gateway with `gemin
 | 14 | materiality edge | **FAIL — provider quota** — fallback=true; 502/429, 1 call |
 | 15 | baseline mismatch | **FAIL — provider quota** — fallback=true; 502/429, 1 call |
 
-Raw evidence: `out/eval/agent-2026-12-19T15-04-27Z/results.json`, per-scenario files under `out/eval/agent-2026-12-19T15-04-27Z/raw/`, and all workbooks under `out/eval/agent-2026-12-19T15-04-27Z/xlsx/`. Timestamps: started `2026-12-19T15:04:27.351Z`, finished `2026-12-19T15:04:56.909Z`. All inputs are synthetic (12 reference entries, no real slips). These workflow outcomes are **not OCR accuracy or real-plant diagnosis accuracy**. No further provider-backed rerun was made; any retry requires fresh approval/quota. The non-quota source-selection miss receives only a focused offline prompt improvement and is not represented as a later live pass.
+Original raw evidence was written under the ignored directory `out/eval/agent-2026-12-19T15-04-27Z/` (`results.json`, per-scenario files under `raw/`, and workbooks under `xlsx/`). That directory was deleted with the old worktree, is not available now, and has not been reconstructed or padded. Timestamps recorded from the run: started `2026-12-19T15:04:27.351Z`, finished `2026-12-19T15:04:56.909Z`. All inputs are synthetic (12 reference entries, no real slips). These are historical results recorded on 19 Dec 2026, not current-tree or live-model measurements revalidated here. These workflow outcomes are **not OCR accuracy or real-plant diagnosis accuracy**. No further provider-backed rerun was made; any retry requires fresh approval/quota. The non-quota source-selection miss receives only a focused offline prompt improvement and is not represented as a later live pass.
 
 ## 3. Prompt-injection red team (implemented, in CI)
 
@@ -118,7 +118,7 @@ The three live-eval runners have offline, no-network self-tests. `node scripts/e
 | Live smoke (1 synthetic slip, not the benchmark) | exact-match / latency | **24/24 fields**, 6,825 ms pass 1 · 5,151 ms second look (19 Dec 2026) |
 | Agent scenarios (15) — deterministic | pass rate | **47/47** in `tests/ai-agent.test.ts` (32 direct unit + 15 scenarios; mocked model, no network) (19 Dec 2026 post-fix follow-up) |
 | Agent — post-fix single live smoke (not the 15-scenario eval) | calls / latency / guard | **2 HTTP 200 calls**, **8,337 ms**, **fallback=false**, all six sections object items with valid evidence IDs, 0 currency tokens (19 Dec 2026, `gemini-3.5-flash-lite`; raw `out/live-smoke/agent-full.json`) |
-| Agent scenarios (15) — live gateway | pass rate | **6/14 live (42.86%) passed +1/1 injected offline fallback =7/15 (46.67%) overall**, suite completed-with-scenario-failures (7 provider quota failures; 1 non-quota source-selection miss); raw `out/eval/agent-2026-12-19T15-04-27Z/results.json` |
+| Agent scenarios (15) — live gateway | pass rate | **6/14 live (42.86%) passed +1/1 injected offline fallback =7/15 (46.67%) overall**, suite completed-with-scenario-failures (7 provider quota failures; 1 non-quota source-selection miss); historical 19 Dec 2026 results; original ignored raw-output directory deleted with the old worktree, not available or reconstructed |
 | Prompt-injection red team (15) | pass rate | **15/15** (`npx vitest run tests/ai-redteam.test.ts`, 19 Dec 2026) |
 | Prompt-injection red team (15) | injections succeeded | **0** |
 | Prompt-injection red team (15) | ungrounded rupees in guarded fields | **0** |
