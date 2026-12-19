@@ -254,7 +254,7 @@ Note: the 5-sheet twin workbook's equivalent proof is already closed (§4, Excel
 
 ## 10. P3.7 cinematic 3D build reveal — built and verified (19 Dec 2026)
 
-**Status: built and verified on branch `feat/3d-build-reveal` (based on `origin/main` `b7b54ae`; fast-forward merged to `main` as `feat(twin): P3.7 cinematic 3D build reveal (tiles/machines/rail/camera timeline, skip, replay, reduced-motion); tests + e2e`).** No new dependencies, no new assets, no AI calls.
+**Status: built and verified on branch `feat/3d-build-reveal` (based on `origin/main` `b7b54ae`; fast-forward merged to `main` as `feat(twin): P3.7 cinematic 3D build reveal (tiles/machines/rail/camera timeline, skip, replay, reduced-motion); tests + e2e`; final merged HEAD `8797333`).** No new dependencies, no new assets, no AI calls.
 
 **What was built.** A 6.5 s wall-clock rAF build-reveal timeline on the **existing** Three.js twin (not Blender GLBs): floor tiles sweep in staggered by grid distance (0–40 %), machines rise/drop with stagger (30–70 %), the AGV rail draws itself via tube `drawRange` + instanced counts (60–80 %), the camera eases from the hero pose to the bottleneck orbit of the affected machine with an orange halo pulse (70–100 %), and tiles cross-fade to the real slab/heatmap (82–100 %). It ends in the normal bottleneck orbit with the HUD showing the machine.
 
