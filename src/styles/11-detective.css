@@ -1,0 +1,514 @@
+/* ============================================================================
+   PAPER TWIN — 11 DETECTIVE REFINEMENT LAYER
+   Loaded AFTER src/styles.css, src/ui/ai-styles.css and 01…10 stylesheets.
+   Scope: the "Detective" panel mounted in #detective-root (under the capture
+   theatre). Warm-paper family: paper cards, hairlines, mono instrument labels,
+   ONE signal orange, amber for uncertainty, ok-green for confirmed.
+   Additive only: never redefines tokens, never touches [hidden] nodes.
+   ----------------------------------------------------------------------------
+   01 Root + panel shell            07 Inputs card
+   02 Header + honesty chip         08 Result card
+   03 4-step tracker                09 Map card
+   04 Layout grid + cards           10 Footer
+   05 Source card                   11 Motion
+   06 Review card                   12 Responsive + reduced motion
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ 01 ROOT + SHELL */
+#detective-root {
+  --pt-det-paper: var(--paper);
+  --pt-det-lift: 0 10px 22px -16px rgba(27, 25, 21, 0.45);
+  --pt-det-inset: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  margin-top: 16px; min-width: 0; max-width: 100%;
+}
+.det-panel {
+  position: relative; min-width: 0; max-width: 100%; padding: 16px 18px 14px;
+  background: var(--surface); background-image: var(--pt-grain); background-repeat: repeat;
+  border: 1px solid var(--line-strong); border-radius: 10px;
+  box-shadow: var(--pt-shadow-1), var(--pt-det-inset);
+  color: var(--ink); font-family: var(--sans); overflow-wrap: break-word;
+}
+
+/* ------------------------------------------------------------------ 02 HEADER */
+.det-head {
+  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+  gap: 10px 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line-strong);
+}
+.det-title-wrap { flex: 1 1 260px; min-width: 0; }
+.det-kicker {
+  display: inline-flex; align-items: center; gap: 7px; color: var(--signal-hover);
+  font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
+  line-height: 1.3; text-transform: uppercase;
+}
+.det-kicker::before {
+  content: ''; flex: none; width: 7px; height: 7px; border-radius: 1px;
+  background: var(--signal); box-shadow: 0 0 0 3px var(--signal-soft);
+}
+.det-title {
+  margin: 3px 0 4px; color: var(--ink); font-size: 21px; font-weight: 700;
+  letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance;
+}
+.det-sub { margin: 0; max-width: 64ch; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+.det-honesty-chip {
+  flex: 0 1 auto; min-width: 0; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+  padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 999px;
+  background: var(--surface-2); color: var(--muted); font-family: var(--mono);
+  font-size: 10px; font-weight: 700; letter-spacing: 0.07em; line-height: 1.3;
+  text-transform: uppercase; white-space: nowrap;
+}
+.det-honesty-chip::before {
+  content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+}
+.det-honesty-chip[data-kind="synthetic"] { color: var(--amber); background: rgba(169, 101, 0, 0.1); border-color: rgba(169, 101, 0, 0.42); }
+.det-honesty-chip[data-kind="live"] { color: var(--signal-hover); background: var(--signal-soft); border-color: rgba(232, 69, 12, 0.42); }
+.det-honesty-chip[data-kind="live"]::before { background: var(--signal); }
+.det-honesty-chip[data-kind="manual"] { color: var(--ink); background: transparent; border-color: var(--ink); }
+.det-honesty-chip[data-kind="confirmed"] { color: var(--ok-text); background: rgba(16, 128, 79, 0.1); border-color: rgba(16, 128, 79, 0.42); }
+
+/* ------------------------------------------------------------------ 03 STEP TRACKER */
+.det-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+.det-step {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 3px 10px 3px 4px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px;
+  color: var(--faint); font-family: var(--mono); font-size: 10px; font-weight: 600;
+  letter-spacing: 0.05em; line-height: 1.25; text-transform: uppercase; white-space: nowrap;
+  transition: background 180ms var(--pt-ease), border-color 180ms var(--pt-ease), color 180ms var(--pt-ease);
+}
+.det-step-n {
+  flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px;
+  border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface);
+  color: var(--muted); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums;
+  transition: background 180ms var(--pt-ease), border-color 180ms var(--pt-ease), color 180ms var(--pt-ease);
+}
+.det-step[data-done="1"] { color: var(--ok-text); background: rgba(16, 128, 79, 0.08); border-color: rgba(16, 128, 79, 0.36); }
+.det-step[data-done="1"] .det-step-n { color: var(--surface); background: var(--ok); border-color: var(--ok); }
+.det-step[data-active="1"] { color: var(--ink); background: var(--signal-soft); border-color: var(--signal); box-shadow: 0 0 0 2px rgba(232, 69, 12, 0.12); }
+.det-step[data-active="1"] .det-step-n { color: var(--pt-on-signal); background: var(--signal); border-color: var(--signal); }
+
+/* ------------------------------------------------------------------ 04 GRID + CARDS */
+.det-grid {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: start; gap: 16px; margin-top: 14px;
+}
+.det-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.det-card {
+  min-width: 0; padding: 14px 14px 12px; background: var(--surface);
+  border: 1px solid var(--line-strong); border-radius: 8px;
+  box-shadow: var(--pt-shadow-1), var(--pt-det-inset);
+}
+.det-card-head {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 4px 10px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line);
+}
+.det-card-head h4 {
+  display: inline-flex; align-items: center; gap: 7px; margin: 0; color: var(--ink);
+  font-size: 13px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.3;
+}
+.det-card-head h4::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 1px; background: var(--signal); }
+.det-meta {
+  color: var(--faint); font-family: var(--mono); font-size: 10px; font-weight: 500;
+  letter-spacing: 0.06em; line-height: 1.4; text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------ 05 SOURCE CARD */
+.det-drop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  min-height: 104px; padding: 16px 14px; text-align: center; cursor: pointer;
+  background: linear-gradient(180deg, var(--surface-2), var(--console));
+  border: 1px dashed var(--line-strong); border-radius: 8px; color: var(--muted);
+  font-size: 12px; line-height: 1.4;
+  transition: transform 200ms var(--pt-ease), box-shadow 200ms var(--pt-ease),
+    background 200ms var(--pt-ease), border-color 200ms var(--pt-ease), color 200ms var(--pt-ease);
+}
+.det-drop::before {
+  content: ''; flex: none; width: 28px; height: 28px; margin-bottom: 2px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E8450C' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V4'/%3E%3Cpath d='M7 9l5-5 5 5'/%3E%3Cpath d='M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 200ms var(--pt-ease);
+}
+.det-drop:hover, .det-drop:focus-visible { color: var(--ink); background: var(--surface-2); border-color: var(--signal); transform: translateY(-1px); box-shadow: var(--pt-det-lift); }
+.det-drop:hover::before, .det-drop:focus-visible::before { transform: translateY(-2px); }
+.det-drop:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.det-drop:active { transform: translateY(0); box-shadow: none; }
+.det-drop.dragover {
+  color: var(--ink); background: var(--signal-soft); border-color: var(--signal); transform: translateY(-1px) scale(1.005);
+  box-shadow: 0 0 0 3px rgba(232, 69, 12, 0.18), 0 14px 24px -18px rgba(232, 69, 12, 0.6);
+}
+.det-drop.dragover::before { transform: translateY(-3px) scale(1.08); }
+
+/* Preview frame: overflow:hidden clips the crop's 9999px dim shadow to the frame. */
+.det-preview-wrap {
+  position: relative; max-width: 100%; overflow: hidden; isolation: isolate;
+  background: var(--paper); border: 1px solid var(--line-strong); border-radius: 8px;
+  box-shadow: 0 12px 24px -20px rgba(27, 25, 21, 0.5);
+}
+.det-preview {
+  display: block; width: 100%; max-height: 220px; padding: 6px; object-fit: contain;
+  background: var(--paper); border-radius: 8px;
+}
+.det-crop {
+  position: absolute; z-index: 2; box-sizing: border-box; pointer-events: none;
+  border: 2px solid var(--signal); border-radius: 2px; background: rgba(232, 69, 12, 0.12);
+  box-shadow: 0 0 0 9999px rgba(27, 25, 21, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+.det-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+
+/* Buttons — paper surface default, solid ink primary, signal-outline cancel. */
+.det-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 36px; padding: 0 12px; margin: 0; appearance: none; cursor: pointer;
+  background: var(--paper); border: 1px solid var(--line-strong); border-radius: 6px;
+  color: var(--ink); font-family: var(--sans); font-size: 12px; font-weight: 600;
+  letter-spacing: 0.02em; line-height: 1.2; text-decoration: none; white-space: nowrap;
+  box-shadow: var(--pt-det-inset);
+  transition: transform 180ms var(--pt-ease), box-shadow 180ms var(--pt-ease),
+    background 180ms var(--pt-ease), border-color 180ms var(--pt-ease), color 180ms var(--pt-ease);
+}
+.det-btn:hover:not([disabled]):not(:disabled) { background: var(--surface); border-color: var(--ink); transform: translateY(-1px); box-shadow: 0 8px 16px -12px rgba(27, 25, 21, 0.5); }
+.det-btn:active:not([disabled]):not(:disabled) { transform: translateY(0); box-shadow: none; }
+.det-btn:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.det-btn.primary { background: var(--ink); border-color: var(--ink); color: var(--surface); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18); }
+.det-btn.primary:hover:not([disabled]):not(:disabled) { background: var(--signal); border-color: var(--signal); color: var(--pt-on-signal); box-shadow: 0 10px 18px -12px rgba(232, 69, 12, 0.7); }
+.det-btn.ghost { background: transparent; border-color: transparent; color: var(--muted); box-shadow: none; }
+.det-btn.ghost:hover:not([disabled]):not(:disabled) { background: var(--surface-2); border-color: var(--line-strong); color: var(--ink); box-shadow: none; }
+.det-btn.cancel { background: var(--surface); border-color: var(--signal); color: var(--signal-hover); font-weight: 700; }
+.det-btn.cancel:hover:not([disabled]):not(:disabled) { background: var(--signal-soft); border-color: var(--signal-hover); color: var(--signal-hover); }
+.det-btn[disabled], .det-btn:disabled { opacity: 0.5; pointer-events: none; cursor: not-allowed; box-shadow: none; transform: none; }
+
+/* Status strip — left dot, state-keyed tone. */
+.det-status {
+  display: flex; align-items: center; gap: 7px; margin-top: 10px; padding: 6px 10px;
+  background: var(--console); border: 1px solid var(--line-strong); border-radius: 6px;
+  color: var(--muted); font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+  letter-spacing: 0.04em; line-height: 1.4; overflow-wrap: anywhere;
+  transition: background 200ms var(--pt-ease), border-color 200ms var(--pt-ease), color 200ms var(--pt-ease);
+}
+.det-status::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.det-status[data-state="working"] { color: var(--signal-hover); background: var(--signal-soft); border-color: rgba(232, 69, 12, 0.4); }
+.det-status[data-state="working"]::before { animation: det-dot-pulse 1s ease-in-out infinite; }
+.det-status[data-state="ready"] { color: var(--ok-text); background: rgba(16, 128, 79, 0.09); border-color: rgba(16, 128, 79, 0.4); }
+.det-status[data-state="error"] { color: var(--danger-text); background: rgba(201, 50, 26, 0.09); border-color: rgba(201, 50, 26, 0.45); }
+.det-status[data-state="offline"] { color: var(--muted); background: var(--console); border-style: dashed; border-color: var(--line-strong); }
+
+.det-loading {
+  display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 9px 10px;
+  background: var(--console); border: 1px solid var(--line-strong); border-left: 3px solid var(--signal);
+  border-radius: 8px;
+}
+.det-spinner {
+  flex: none; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid rgba(232, 69, 12, 0.25); border-top-color: var(--signal);
+  animation: det-spin 700ms linear infinite;
+}
+.det-loading-text {
+  flex: 1 1 auto; min-width: 0; color: var(--ink); font-family: var(--mono);
+  font-size: 11px; letter-spacing: 0.04em; line-height: 1.35; overflow-wrap: anywhere;
+}
+.det-loading .det-btn { flex: none; margin-left: auto; }
+.det-source-note { margin: 8px 0 0; color: var(--faint); font-size: 11px; font-style: italic; line-height: 1.45; overflow-wrap: anywhere; }
+
+/* ------------------------------------------------------------------ 06 REVIEW CARD */
+/* .det-review-table is the horizontal scroll container (table or wrapper). */
+.det-review-table {
+  display: block; width: 100%; max-width: 100%; overflow-x: auto;
+  -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px;
+  border-collapse: collapse; font-size: 12px;
+}
+.det-review-table > table { width: 100%; min-width: 100%; border-collapse: collapse; }
+.det-review-table thead th {
+  padding: 7px 8px; text-align: left; white-space: nowrap; background: var(--surface-2);
+  border-bottom: 1px solid var(--line-strong); color: var(--muted); font-family: var(--mono);
+  font-size: 11px; font-weight: 700; letter-spacing: 0.08em; line-height: 1.3; text-transform: uppercase;
+}
+.det-review-table tr.det-row { transition: background 160ms var(--pt-ease); }
+.det-review-table tr.det-row:hover { background: var(--surface-2); }
+.det-review-table td {
+  padding: 7px 8px; border-bottom: 1px solid var(--line); color: var(--ink);
+  line-height: 1.4; vertical-align: middle;
+}
+.det-review-table tr.det-row:last-child td { border-bottom: 0; }
+.det-review-table .conf-badge { vertical-align: middle; }
+
+.det-input {
+  width: 80px; min-height: 32px; padding: 4px 7px; background: var(--surface);
+  border: 1px solid var(--line-strong); border-radius: 5px; color: var(--ink);
+  font-family: var(--mono); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
+  line-height: 1.25; text-align: right;
+  transition: border-color 160ms var(--pt-ease), box-shadow 160ms var(--pt-ease),
+    background 160ms var(--pt-ease), color 160ms var(--pt-ease);
+}
+.det-input::placeholder { color: var(--faint); font-weight: 500; }
+.det-input:hover { border-color: var(--ink); }
+.det-input:focus { border-color: var(--signal); background: var(--surface); box-shadow: 0 0 0 3px var(--signal-soft); }
+.det-input:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
+.det-input.invalid { border-color: var(--danger); background: rgba(201, 50, 26, 0.06); color: var(--danger-text); box-shadow: 0 0 0 3px rgba(201, 50, 26, 0.14); }
+.det-input:disabled, .det-input[readonly] { background: var(--paper); color: var(--muted); border-color: var(--line); }
+
+.det-quote {
+  max-width: 160px; color: var(--muted); font-size: 11px; font-style: italic;
+  line-height: 1.4; white-space: normal; overflow-wrap: anywhere;
+}
+.det-corrected-flag {
+  display: inline-flex; align-items: center; margin-left: 4px; padding: 1px 6px;
+  border: 1px solid rgba(169, 101, 0, 0.4); border-radius: 999px;
+  background: rgba(169, 101, 0, 0.1); color: var(--amber); font-family: var(--mono);
+  font-size: 9px; font-weight: 700; letter-spacing: 0.06em; line-height: 1.4;
+  text-transform: uppercase; vertical-align: middle; white-space: nowrap;
+}
+.det-approve-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line-strong);
+}
+.det-approved-note { display: inline-flex; align-items: center; gap: 6px; color: var(--ok-text); font-size: 12px; font-weight: 600; line-height: 1.4; }
+.det-approved-note::before { content: '\2713'; flex: none; color: var(--ok); font-weight: 700; }
+.det-empty { margin: 0; padding: 10px 2px; color: var(--muted); font-size: 12px; font-style: italic; line-height: 1.5; }
+
+/* ------------------------------------------------------------------ 07 INPUTS CARD */
+.det-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.det-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.det-field > span:not(.det-unknown-flag) {
+  color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 600;
+  letter-spacing: 0.07em; line-height: 1.3; text-transform: uppercase;
+}
+.det-field .det-input { width: 100%; }
+.det-unknown-flag {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px;
+  border: 1px solid rgba(169, 101, 0, 0.36); border-radius: 999px;
+  background: rgba(169, 101, 0, 0.09); color: var(--amber); font-family: var(--mono);
+  font-size: 10px; font-weight: 600; letter-spacing: 0.05em; line-height: 1.4; text-transform: uppercase;
+}
+.det-unknown-flag::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--amber); }
+
+.det-example-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line-strong);
+}
+.det-example-row > :not(.det-btn) {
+  flex: 1 1 160px; min-width: 0; margin: 0; color: var(--faint); font-size: 11px;
+  font-style: italic; line-height: 1.45;
+}
+
+.det-baseline {
+  display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding-top: 10px;
+  border-top: 1px dashed var(--line-strong);
+}
+.det-baseline > :first-child:not(.det-select):not(.det-baseline-note) {
+  color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 600;
+  letter-spacing: 0.07em; line-height: 1.3; text-transform: uppercase;
+}
+.det-select {
+  width: 100%; min-height: 36px; padding: 6px 30px 6px 10px; cursor: pointer;
+  appearance: none; -webkit-appearance: none;
+  background-color: var(--surface); color: var(--ink); font-family: var(--mono);
+  font-size: 12px; font-weight: 600; line-height: 1.3;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%231B1915' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; background-size: 10px 7px;
+  border: 1px solid var(--line-strong); border-radius: 5px;
+  transition: border-color 160ms var(--pt-ease), box-shadow 160ms var(--pt-ease), background-color 160ms var(--pt-ease);
+}
+.det-select:hover { border-color: var(--ink); }
+.det-select:focus { border-color: var(--signal); box-shadow: 0 0 0 3px var(--signal-soft); }
+.det-select:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.det-baseline-note { margin: 0; color: var(--faint); font-size: 11px; font-style: italic; line-height: 1.45; }
+
+.det-manual-base { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 12px; }
+.det-manual-base th {
+  padding: 4px 6px; text-align: left; color: var(--muted); font-family: var(--mono);
+  font-size: 10px; font-weight: 700; letter-spacing: 0.07em; line-height: 1.3;
+  text-transform: uppercase; border-bottom: 1px solid var(--line-strong); white-space: nowrap;
+}
+.det-manual-base td { padding: 5px 6px; border-bottom: 1px solid var(--line); color: var(--ink); vertical-align: middle; }
+.det-manual-base tr:last-child td { border-bottom: 0; }
+.det-manual-base .det-input { width: 80px; }
+.det-manual-base td:first-child .det-input { width: 118px; text-align: left; }
+.det-review-table td:first-child .det-input { width: 132px; text-align: left; }
+
+/* ------------------------------------------------------------------ 08 RESULT CARD */
+.det-result-empty {
+  margin: 0; padding: 20px 14px; text-align: center; color: var(--muted); font-size: 12px;
+  font-style: italic; line-height: 1.5;
+  background: linear-gradient(180deg, var(--surface-2), var(--paper));
+  border: 1px dashed var(--line-strong); border-radius: 8px;
+}
+
+/* Anomaly verdict card — accent bar tone keyed on data-kind. */
+.det-anomaly {
+  padding: 12px 14px 14px 15px; background: var(--paper);
+  background-image: var(--pt-grain); background-repeat: repeat;
+  border: 1px solid var(--line-strong); border-left: 4px solid var(--signal); border-radius: 8px;
+  box-shadow: var(--pt-det-inset), 0 10px 20px -18px rgba(27, 25, 21, 0.45);
+}
+.det-anomaly[data-kind="none"] { border-left-color: var(--ok); background-color: var(--surface); }
+.det-anomaly[data-kind="needs-approval"],
+.det-anomaly[data-kind="needs-baseline"],
+.det-anomaly[data-kind="insufficient-data"] { border-left-color: var(--amber); background-color: var(--surface-2); border-style: dashed; border-left-style: solid; box-shadow: none; }
+.det-anomaly-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.det-anomaly-kind {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px;
+  border: 1px solid rgba(232, 69, 12, 0.35); border-radius: 3px; background: var(--signal-soft);
+  color: var(--signal-hover); font-family: var(--mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; line-height: 1.4; text-transform: uppercase;
+}
+.det-anomaly[data-kind="none"] .det-anomaly-kind { color: var(--ok-text); background: rgba(16, 128, 79, 0.1); border-color: rgba(16, 128, 79, 0.4); }
+.det-anomaly[data-kind="needs-approval"] .det-anomaly-kind,
+.det-anomaly[data-kind="needs-baseline"] .det-anomaly-kind,
+.det-anomaly[data-kind="insufficient-data"] .det-anomaly-kind { color: var(--amber); background: rgba(169, 101, 0, 0.1); border-color: rgba(169, 101, 0, 0.42); }
+.det-anomaly-headline {
+  margin: 0; color: var(--ink); font-size: 20px; font-weight: 700; letter-spacing: -0.015em;
+  line-height: 1.18; text-wrap: balance;
+}
+.det-anomaly[data-kind="needs-approval"] .det-anomaly-headline,
+.det-anomaly[data-kind="needs-baseline"] .det-anomaly-headline,
+.det-anomaly[data-kind="insufficient-data"] .det-anomaly-headline { color: var(--muted); }
+
+.det-anomaly-metrics {
+  display: flex; flex-wrap: wrap; gap: 12px 22px; margin: 10px 0 12px; padding: 10px 0;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.det-metric { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.det-metric-label {
+  color: var(--muted); font-family: var(--mono); font-size: 10px; font-weight: 600;
+  letter-spacing: 0.07em; line-height: 1.35; text-transform: uppercase;
+}
+.det-metric-val {
+  color: var(--ink); font-family: var(--mono); font-size: 22px; font-weight: 700;
+  font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.15;
+}
+.det-metric-baseline { color: var(--muted); font-family: var(--mono); font-size: 11px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.det-metric-delta { color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.4; }
+.det-metric-delta[data-sign="pos"], .det-metric-delta.pos { color: var(--danger); }
+.det-metric-delta[data-sign="neg"], .det-metric-delta.neg { color: var(--ok); }
+
+.det-formula { margin-top: 10px; }
+.det-formula-title {
+  margin-bottom: 5px; color: var(--muted); font-family: var(--mono); font-size: 10px;
+  font-weight: 700; letter-spacing: 0.09em; line-height: 1.4; text-transform: uppercase;
+}
+.det-formula-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.det-formula-list li {
+  padding: 5px 8px 5px 10px; background: var(--paper); border: 1px solid var(--line);
+  border-left: 2px solid var(--line-strong); border-radius: 4px; color: var(--ink);
+  font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums;
+  line-height: 1.5; overflow-wrap: anywhere;
+}
+.det-source-line {
+  margin: 8px 0 0; color: var(--faint); font-family: var(--mono); font-size: 10.5px;
+  letter-spacing: 0.01em; line-height: 1.45; overflow-wrap: anywhere;
+}
+
+.det-conf { display: flex; flex-direction: column; gap: 5px; margin-top: 12px; }
+.det-conf-bar {
+  position: relative; height: 6px; overflow: hidden; border-radius: 999px;
+  background: var(--surface-3); box-shadow: inset 0 1px 1px rgba(27, 25, 21, 0.1);
+}
+.det-conf-fill {
+  height: 100%; border-radius: 999px; background: var(--muted);
+  transition: width 420ms var(--pt-ease), background-color 220ms var(--pt-ease);
+}
+.det-conf[data-band="high"] .det-conf-fill { background: var(--ok); }
+.det-conf[data-band="medium"] .det-conf-fill { background: var(--amber); }
+.det-conf[data-band="low"] .det-conf-fill { background: var(--danger); }
+.det-conf-text { color: var(--muted); font-family: var(--mono); font-size: 11px; line-height: 1.45; }
+
+.det-unknowns {
+  display: flex; flex-direction: column; gap: 4px; margin: 10px 0 0; padding: 8px 10px;
+  list-style: none; background: rgba(169, 101, 0, 0.06);
+  border: 1px solid rgba(169, 101, 0, 0.28); border-radius: 6px;
+}
+.det-unknowns > li { position: relative; padding-left: 13px; color: var(--amber); font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.det-unknowns > li::before { content: ''; position: absolute; left: 1px; top: 0.5em; width: 5px; height: 5px; border-radius: 1px; background: var(--amber); }
+
+/* Advice block — reads as a note for a human, never as a button. */
+.det-suggestion {
+  margin-top: 12px; padding: 10px 12px; background: var(--paper);
+  border: 1px solid var(--line); border-left: 3px solid var(--signal); border-radius: 0 6px 6px 0;
+  box-shadow: var(--pt-det-inset); cursor: default;
+}
+.det-suggestion-label {
+  display: inline-flex; align-items: center; gap: 6px; color: var(--signal-hover);
+  font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.09em;
+  line-height: 1.4; text-transform: uppercase;
+}
+.det-suggestion p { margin: 4px 0 0; color: var(--ink); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.det-safety { display: flex; align-items: flex-start; gap: 6px; margin-top: 8px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.01em; line-height: 1.4; }
+.det-safety::before {
+  content: ''; flex: none; width: 12px; height: 12px; margin-top: 2px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23554F45' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='1.5'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ------------------------------------------------------------------ 09 MAP CARD */
+.det-map { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.det-map-grid {
+  display: grid; grid-template-columns: repeat(16, minmax(0, 1fr));
+  grid-template-rows: repeat(16, minmax(0, 1fr)); gap: 1px;
+  aspect-ratio: 1 / 1; width: min(100%, 260px); max-width: 100%;
+  background: var(--line); border: 1px solid var(--line-strong); border-radius: 6px;
+  overflow: hidden; box-shadow: var(--pt-shadow-1);
+}
+/* Cell backgrounds are set inline by JS — never override background here. */
+.det-map-cell { min-width: 0; min-height: 0; border-radius: 1px; transition: filter 160ms var(--pt-ease), box-shadow 160ms var(--pt-ease); }
+.det-map-cell[data-asset] { cursor: pointer; }
+.det-map-cell[data-asset]:hover { position: relative; z-index: 2; filter: brightness(1.08) saturate(1.1); box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 3px var(--surface); }
+.det-map-cell[data-asset]:focus-visible { position: relative; z-index: 3; outline: 2px solid var(--signal); outline-offset: 1px; }
+.det-map-cell.is-affected { position: relative; z-index: 1; animation: det-map-pulse 1.5s var(--pt-ease) infinite; }
+.det-map-legend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--muted);
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.03em; line-height: 1.4;
+}
+.det-map-sw {
+  display: inline-block; flex: none; width: 10px; height: 10px; margin-right: 4px;
+  border: 1px solid var(--line-strong); border-radius: 2px; vertical-align: middle;
+}
+.det-map-caption { margin: 0; color: var(--faint); font-family: var(--mono); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+
+/* ------------------------------------------------------------------ 10 FOOTER */
+.det-foot {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px;
+  padding-top: 12px; border-top: 1px solid var(--line-strong);
+}
+.det-foot .det-btn { flex: 0 0 auto; }
+.det-foot-note { flex: 1 1 200px; min-width: 0; margin: 0; color: var(--faint); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+
+/* ------------------------------------------------------------------ 11 MOTION */
+@keyframes det-spin { to { transform: rotate(360deg); } }
+@keyframes det-dot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes det-map-pulse {
+  0%, 100% { box-shadow: inset 0 0 0 1.5px var(--signal); filter: brightness(1); }
+  50% { box-shadow: inset 0 0 0 2.5px var(--signal), inset 0 0 0 4px rgba(255, 255, 255, 0.45); filter: brightness(1.12); }
+}
+
+/* ------------------------------------------------------------------ 12 RESPONSIVE */
+@media (max-width: 1100px) {
+  .det-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .det-panel { padding: 12px 12px 10px; }
+  .det-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .det-col { gap: 12px; }
+  .det-field-grid { grid-template-columns: minmax(0, 1fr); }
+  .det-title { font-size: 18px; }
+  .det-anomaly-headline { font-size: 18px; }
+  .det-honesty-chip { white-space: normal; }
+  .det-btn { min-height: 44px; padding: 0 14px; }
+  .det-input, .det-select { min-height: 44px; }
+  .det-step { min-height: 36px; }
+  .det-drop { min-height: 116px; }
+  .det-loading { flex-wrap: wrap; }
+  .det-loading .det-btn { flex: 1 1 100%; margin-left: 0; }
+  .det-review-table { max-width: 100%; }
+  .det-approve-row { align-items: flex-start; }
+  .det-map-grid { width: min(100%, 240px); }
+  .det-foot .det-btn { flex: 1 1 auto; }
+  .det-foot-note { flex: 1 1 100%; }
+}
+
+/* Reduced motion — kill decorative loops and hover lifts (tokens floor durations). */
+@media (prefers-reduced-motion: reduce) {
+  .det-spinner { animation: none; border-color: rgba(232, 69, 12, 0.45); border-top-color: var(--signal); }
+  .det-status[data-state="working"]::before { animation: none; }
+  .det-map-cell.is-affected { animation: none; box-shadow: inset 0 0 0 2px var(--signal); filter: none; }
+  .det-btn:hover:not([disabled]):not(:disabled),
+  .det-drop:hover, .det-drop:focus-visible, .det-drop.dragover { transform: none; }
+  .det-drop:hover::before, .det-drop:focus-visible::before, .det-drop.dragover::before { transform: none; }
+}
