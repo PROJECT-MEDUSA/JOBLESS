@@ -683,6 +683,65 @@ try {
   );
   await p2Ctx.close();
 
+  // 22 — P3.5 typed slip intake: unparseable text loads nothing, labelled lines become the
+  // same unapproved draft, and approving runs the deterministic anomaly path. Isolated context.
+  const p3Ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  const p3 = await openPage(p3Ctx);
+  await p3.waitForSelector('#det-text-input', { timeout: 30000 });
+  await p3.fill('#det-text-input', 'hello world, everything fine');
+  await p3.click('#det-text-read');
+  await p3.waitForTimeout(250);
+  const typedJunk = await p3.evaluate(() => ({
+    status: document.querySelector('#det-status')?.textContent ?? '',
+    state: document.querySelector('#det-status')?.dataset.state ?? '',
+    rows: document.querySelectorAll('#det-review-wrap table tbody tr').length,
+    approveDisabled: document.querySelector('#det-approve')?.disabled,
+  }));
+  check(
+    'typed slip: unparseable text loads nothing and says so',
+    /Could not parse/i.test(typedJunk.status) && typedJunk.state === 'error' && typedJunk.rows === 0 && typedJunk.approveDisabled === true,
+    `${typedJunk.state} rows=${typedJunk.rows} "${typedJunk.status.slice(0, 56)}"`,
+  );
+  await p3.fill(
+    '#det-text-input',
+    'Blow Moulder 1: runtime 428 min, output 4320, rejected 372, energy 310 kWh\nCapsule Press: runtime 440, output 5100, rejected 120, energy 280 kWh',
+  );
+  await p3.click('#det-text-read');
+  await p3.waitForSelector('#det-review-wrap table tbody tr', { timeout: 30000 });
+  await p3.waitForTimeout(200);
+  const typedDraft = await p3.evaluate(() => ({
+    status: document.querySelector('#det-status')?.textContent ?? '',
+    rows: document.querySelectorAll('#det-review-wrap table tbody tr').length,
+    first: Array.from(document.querySelectorAll('#det-review-wrap table tbody tr')[0]?.querySelectorAll('input') ?? []).map((i) => i.value),
+    meta: document.querySelector('.det-review .det-meta')?.textContent ?? '',
+    chip: document.querySelector('#det-honesty-chip')?.textContent ?? '',
+    kind: document.querySelector('#det-anomaly')?.dataset.kind ?? '',
+    approveDisabled: document.querySelector('#det-approve')?.disabled,
+  }));
+  check(
+    'typed slip: labelled lines become an unapproved draft with the typed values',
+    typedDraft.rows === 2 &&
+      typedDraft.first[0] === 'Blow Moulder 1' && typedDraft.first[1] === '428' && typedDraft.first[2] === '4320' &&
+      typedDraft.first[3] === '372' && typedDraft.first[4] === '310' &&
+      /Typed text parsed/i.test(typedDraft.status) && /MANUAL ENTRY/.test(typedDraft.meta) &&
+      /not yet approved/i.test(typedDraft.chip) && typedDraft.kind === 'needs-approval' && typedDraft.approveDisabled === false,
+    `rows=${typedDraft.rows} first=[${typedDraft.first.join(', ')}] kind=${typedDraft.kind}`,
+  );
+  await p3.click('#det-approve');
+  await p3.waitForSelector('#det-anomaly[data-kind="reject_rate"]', { timeout: 15000 });
+  const typedApproved = await p3.evaluate(() => ({
+    headline: document.querySelector('.det-anomaly-headline')?.textContent ?? '',
+    chip: document.querySelector('#det-honesty-chip')?.textContent ?? '',
+    showTwinDisabled: document.querySelector('#det-show-twin')?.disabled ?? null,
+  }));
+  check(
+    'typed slip: approving runs the same deterministic anomaly path',
+    /Blow Moulder 1/.test(typedApproved.headline) && /\+5\.97 pp/.test(typedApproved.headline) &&
+      /Confirmed by supervisor/.test(typedApproved.chip) && typedApproved.showTwinDisabled === false,
+    typedApproved.headline,
+  );
+  await p3Ctx.close();
+
   check('no console errors', consoleErrors.length === 0, consoleErrors.slice(0, 2).join(' | '));
   check('no page errors', pageErrors.length === 0, pageErrors.slice(0, 2).join(' | '));
 } catch (err) {
