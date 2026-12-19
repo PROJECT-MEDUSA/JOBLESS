@@ -46,9 +46,9 @@ export GROQ_API_KEY='...'
 
 | `AI_PROVIDER` | API key env var | Text model (env var → default) | Vision model (env var → default) | Notes |
 | --- | --- | --- | --- | --- |
-| `openai` (default) | `OPENAI_API_KEY` | `OPENAI_TEXT_MODEL` → `gpt-4o-mini` | `OPENAI_VISION_MODEL` → `gpt-4o` | Native OpenAI API. **Voice (`voice` task) is supported only with `openai`** (`OPENAI_AUDIO_MODEL` → `gpt-4o-mini-transcribe`). |
-| `gemini` | `GEMINI_API_KEY` | `GEMINI_TEXT_MODEL` → `gemini-3.5-flash-lite` | `GEMINI_VISION_MODEL` → `gemini-3.5-flash-lite` | Uses Gemini's OpenAI-compatible endpoint (`generativelanguage.googleapis.com/v1beta/openai`); `response_format` is omitted. No voice (`400`). |
-| `groq` | `GROQ_API_KEY` | `GROQ_TEXT_MODEL` → `llama-3.3-70b-versatile` | `GROQ_VISION_MODEL` → `meta-llama/llama-4-scout-17b-16e-instruct` | Uses Groq's OpenAI-compatible endpoint (`api.groq.com/openai/v1`). No voice (`400`). |
+| `openai` (default) | `OPENAI_API_KEY` | `OPENAI_TEXT_MODEL` → `gpt-4o-mini` | `OPENAI_VISION_MODEL` → `gpt-4o` | Native OpenAI API. Chat calls set `response_format: { type: 'json_object' }`. **Voice (`voice` task) is supported only with `openai`** (`OPENAI_AUDIO_MODEL` → `gpt-4o-mini-transcribe`). |
+| `gemini` | `GEMINI_API_KEY` | `GEMINI_TEXT_MODEL` → `gemini-3.5-flash-lite` | `GEMINI_VISION_MODEL` → `gemini-3.5-flash-lite` | Uses Gemini's OpenAI-compatible endpoint (`generativelanguage.googleapis.com/v1beta/openai`); `response_format` is omitted, so explicit JSON-only prompts plus parse-and-retry enforce the JSON contract. No voice (`400`). |
+| `groq` | `GROQ_API_KEY` | `GROQ_TEXT_MODEL` → `llama-3.3-70b-versatile` | `GROQ_VISION_MODEL` → `meta-llama/llama-4-scout-17b-16e-instruct` | Uses Groq's OpenAI-compatible endpoint (`api.groq.com/openai/v1`). Chat calls set `response_format: { type: 'json_object' }`. No voice (`400`). |
 
 `AI_API_KEY` is accepted as a provider-agnostic fallback for the key.
 Generic overrides `AI_TEXT_MODEL`, `AI_VISION_MODEL` and `AI_BASE_URL` take
@@ -186,8 +186,18 @@ Error envelope (`elapsedMs` included on errors after parsing):
 
 If the model's first reply is not valid JSON, the gateway retries **once** with
 a "return JSON only" follow-up, then returns `502` if it is still malformed.
-All upstream calls are JSON-mode (`response_format: { type: 'json_object' }`,
-`temperature: 0.2`).
+Local OpenAI and Groq chat calls set `response_format: { type: 'json_object' }`;
+the local Gemini compatibility layer omits it and relies on explicit JSON-only
+prompts plus parse-and-retry. Chat calls use `temperature: 0.2` (slip second
+look uses `0`).
+
+The client-side investigation agent has a separate, single corrective turn-2
+retry. Turn 2 requires `claims`, `hypothesis`, `alternatives`, `brief_en`,
+`brief_ne` and `checks` as arrays of `{text, evidence_ids}` objects (never
+plain-string EN/NE brief items). The retry includes the exact `turn2.failure`
+(including `guardAgentFinal` reasons), raw prior reply and full JSON skeleton;
+the strict guard remains fail-closed, with at most 3 orchestrator model calls
+and no public response-contract change.
 
 ---
 
@@ -233,7 +243,9 @@ in `input.facts`; absent numbers are returned as `null` rather than invented.
 - Defaults: `gpt-4o-mini` (text), `gpt-4o` (vision), `gpt-4o-mini-transcribe`
   (audio). These are inexpensive, widely available models; check current
   OpenAI pricing before enabling for a team.
-- Each chat request uses JSON mode at `temperature: 0.2`. A malformed first
+- Local chat requests use `temperature: 0.2` (slip second look uses `0`).
+  OpenAI/Groq set `response_format: { type: 'json_object' }`; local Gemini uses
+  explicit JSON-only prompts plus parse-and-retry instead. A malformed first
   reply triggers a **second** request, so worst case is roughly 2× the tokens
   of one call.
 - Vision (`sketch`) and audio (`voice`) cost more and are slower than text;
@@ -261,7 +273,7 @@ The same optional AI layer can run as a same-origin Cloudflare Pages Function so
 - **Routes:**
   - `POST /api/ai` — body `{ task, input }`; tasks `shiftloss` (including `input.mode: 'secondlook'`, which uses a separate second-look prompt at temperature 0) and `agent` (one model call per request; the client orchestrator drives the two turns). Other tasks are rejected (`400`).
   - `GET /api/ai/health` — served by `functions/api/ai/health.ts`, which re-exports the same handler from `functions/api/ai.ts`; returns `{ ok, hasKey, provider, models }` and never the key.
-- **Model and secret:** **Gemini 3.5 Flash Lite** (`gemini-3.5-flash-lite`) through Gemini's OpenAI-compatible endpoint. The key lives only in the `GEMINI_API_KEY` Cloudflare Pages secret (`env.GEMINI_API_KEY`); it is never returned, logged, or included in error strings. With no key, `POST /api/ai` returns `503` and `/api/ai/health` reports `hasKey: false`.
+- **Model, secret and JSON constraint:** **Gemini 3.5 Flash Lite** (`gemini-3.5-flash-lite`) through Gemini's OpenAI-compatible endpoint. The key lives only in the `GEMINI_API_KEY` Cloudflare Pages secret (`env.GEMINI_API_KEY`); it is never returned, logged, or included in error strings. With no key, `POST /api/ai` returns `503` and `/api/ai/health` reports `hasKey: false`. The Function omits `response_format` and uses explicit JSON-only prompts plus parse + one malformed-JSON retry; chat temperature is `0.2` (second look `0`).
 - **Limits and guards:** origin allowlist (the hosted origin itself plus the local preview origins `http://127.0.0.1:4173` / `http://localhost:4173`; requests without an `Origin` header are allowed for non-browser clients); JSON `POST` only; request body capped at **6 MB**; upstream timeout **25 s** per attempt; **one retry** on `429` / `502` / `503` (400 ms delay); `maxOutputTokens` 4096; per-IP rate limit **30 requests / 60 s** as an in-memory `Map` — **best-effort only**, scoped to a single isolate, resets on cold start and is not shared across isolates or regions (not a global quota).
 - **Client discovery:** at boot `discoverAiEndpoint()` (`src/ai/discovery.ts`) probes the local gateway first if `window.__PT_AI_ENDPOINT__` is set (`?ai=1`), then the same-origin `GET /api/ai/health`; on success the endpoint is `/api` and the pill `#det-ai-mode` reads **"Live AI · hosted proxy"** (with the banner "Demo data — not a real plant"). Local gateway shows "Live AI · local gateway"; no healthy endpoint shows "AI offline · deterministic mode". `?ai=1` still selects the local gateway at `http://127.0.0.1:8787`.
 - **Offline behaviour:** with no reachable endpoint the agent falls back to a deterministic brief with no network call, the Detective synthetic sample works offline, and an uploaded slip photo is not read (the UI says so).

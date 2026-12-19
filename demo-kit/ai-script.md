@@ -11,11 +11,11 @@ skip them — the demo is stronger for it.
 > judged 3-minute demo uses only the paper-slip reader and AI triage (and only
 > when live AI is configured). The deterministic path already gives you the
 > Shift brief (.md), the printable Shift receipt and the Excel workbook with no
-> gateway at all. Proof that the core does not depend on it: **433/433** unit
-> tests pass with no gateway running (24 files, including 46 `ai-agent`, 37
+> gateway at all. Proof that the core does not depend on it: **434/434** unit
+> tests pass with no gateway running (24 files, including 47 `ai-agent`, 37
 > `ai-shiftloss`, 33 `functions-ai`, 35 `detective-history`, 28
 > `detective-followup`, 29 `ai`, 21 `ai-triage`, 14 `ai-logvision` and 14
-> `ai-guard` tests), and the E2E runs are 54/54 + 36/36 with no gateway.
+> `ai-guard` tests), and the fresh post-fix E2E results are 54/54 general checks + 36/36 Detective checks; one live-agent smoke also passed with 2 model calls · 8,337 ms, fallback=false and evidence-cited object items. The full 15-scenario live eval remains pending.
 
 **Setup:** `npm run ai` in one terminal (health shows `hasKey: true`), `npm run
 preview` in another, open `http://127.0.0.1:4173`, PET preset (`1`). Keep

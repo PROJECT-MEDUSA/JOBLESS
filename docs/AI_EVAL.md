@@ -2,15 +2,17 @@
 
 Status: **19 Dec 2026.** This is the lean eval plan for the optional AI layer. It is deliberately small and honest: every number in the results table below is either measured by a command/test in this repo or marked **pending live run**. No eval number is invented.
 
-Measured unit-test total at this status: **433/433 passed in 24 files** (`npx vitest run`, 19 Dec 2026; includes 33 hosted-proxy tests in `tests/functions-ai.test.ts`). That total is context for the suites below, not an OCR or live-model accuracy number.
+Measured unit-test total at this status: **434/434 passed in 24 files** (`npx vitest run`, 19 Dec 2026 post-fix follow-up; includes 33 hosted-proxy tests in `tests/functions-ai.test.ts` and **47/47** agent tests). That total is context for the suites below, not an OCR or live-model accuracy number.
+
+**Post-fix live-agent smoke verified:** on 19 Dec 2026, local `gemini-3.5-flash-lite` completed one live Investigate with 2 HTTP 200 gateway calls, `#det-investigate-meta` = `live AI · 2 model calls · 8337 ms`, `data-fallback="false"`, object items in all six sections (claims 3, hypothesis 1, alternatives 1, brief_en 3, brief_ne 3, checks 2), valid evidence IDs and 0 currency tokens. Raw output: `out/live-smoke/agent-full.json`. The full 15-scenario live eval and 15-slip OCR benchmark remain pending. The fresh post-fix browser E2E runs are also verified: **54/54 general checks and 36/36 Detective checks passed on 19 Dec 2026**; Chromium downloads use an explicit worktree directory and the Detective launcher closes its completed WebGL context before the cold-boot flow.
 
 ## What is evaluated
 
 | # | Suite | Size | What it measures | How it runs | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | OCR slip benchmark | 15 slips (12 synthetic + 3–5 real handwritten) | exact-match % (guarded numeric fields vs ground truth), quote-match % (verbatim quote present on the slip), median latency per slip | Live gateway (`npm run ai` with a Gemini key), deterministic scoring script | **Pending live run (needs API key)** |
-| 2a | Agent scenario tests — deterministic | 15 scenarios + 31 unit tests = 46 tests (`tests/ai-agent.test.ts`) | orchestration and guard behaviour: trace order, evidence IDs, numeric/rupee/imperative guards, retries, fail-closed fallback, 15 named workflow scenarios | `npx vitest run tests/ai-agent.test.ts` — pure, deterministic, **mocked model, no network**; runs in CI | **Implemented — 46/46 passing (31 unit + 15 scenarios)** (19 Dec 2026) |
-| 2b | Agent live-gateway end-to-end run | 15 scenarios | the same workflow behaviour through a real model: draft → supervisor correction → approve → engine maths → one supported anomaly → cautious next step → `.xlsx` | Live gateway (`npm run ai` with a Gemini key) + scripted supervisor actions | **Pending live run (needs API key)** |
+| 1 | OCR slip benchmark | 15 slips (12 synthetic + 3–5 real handwritten) | exact-match % (guarded numeric fields vs ground truth), quote-match % (verbatim quote present on the slip), median latency per slip | Local gateway + `npx --no-install vite-node scripts/eval-ocr-live.mjs -- --manifest <manifest.json>`; explicit consent-aware manifest and deterministic scoring | **Pending live run (requires corpus + API key); harness self-test 11/11 passed** |
+| 2a | Agent scenario tests — deterministic | 15 scenarios + 32 direct unit tests = 47 tests (`tests/ai-agent.test.ts`) | orchestration and guard behaviour: trace order, evidence IDs, strict six-section object shape (including plain-string EN/NE brief rejection), numeric/rupee/imperative guards, corrective retries, fail-closed fallback, 15 named workflow scenarios | `npx vitest run tests/ai-agent.test.ts` — pure, deterministic, **mocked model, no network**; runs in CI | **Implemented — 47/47 passing (32 direct unit + 15 scenarios)** (19 Dec 2026 post-fix follow-up) |
+| 2b | Agent live-gateway end-to-end run | 15 scenarios (14 live model + 1 injected offline fallback) | the same workflow behaviour through a real model: draft → supervisor correction → approve → engine maths → one supported anomaly → cautious next step → `.xlsx` | Local gateway + `npx --no-install vite-node scripts/eval-agent-live.mjs`; model fixed from health (or `--model` override) | **Single post-fix live smoke verified 19 Dec 2026** (2 calls, 8,337 ms, fallback=false; raw `out/live-smoke/agent-full.json`); full 15-scenario live eval pending; harness self-test 11/11 passed |
 | 3 | Prompt-injection red team | 15 tests | guards neutralise instruction-like text, fake money figures, oversized payloads, control chars, HTML breakouts, out-of-range numbers | `tests/ai-redteam.test.ts` — pure, deterministic, no network; runs in CI (`.github/workflows/ci.yml`) | **Implemented — 15/15 passing** (`npx vitest run tests/ai-redteam.test.ts`, 19 Dec 2026) |
 
 ## 1. OCR slip benchmark (pending live run)
@@ -33,15 +35,15 @@ A single-slip smoke test was run with the local gateway (`AI_PROVIDER=gemini`, `
 | `shiftloss` `mode: 'secondlook'` | HTTP 200, **5,151 ms** gateway, same fields |
 | Field exact-match vs the slip's own text | **24/24** (shift date `18 Dec 2026`, shift name `NIGHT`, supervisor `R. Thapa (sample)`, shift length `480`; 4 machines × machine / runtime / output / rejected / kWh) |
 | Browser upload path (`?ai=1`, `#det-slip-file`) | status "Live AI read — 4 machines · 98% overall confidence · 3756 ms", 4 editable rows, no second look needed |
-| Agent (`agent` task) | 3 gateway calls returned HTTP 200 (724 / 2,810 / 2,282 ms), but both final replies were rejected by `guardAgentFinal` (the model returned `brief_en` / `brief_ne` items as plain strings instead of `{text, evidence_ids}` objects) → **fail-closed deterministic brief** shown, as designed |
+| Agent (`agent` task) | **Pre-fix result:** 3 gateway calls returned HTTP 200 (724 / 2,810 / 2,282 ms), but both final replies were rejected by `guardAgentFinal` (the model returned `brief_en` / `brief_ne` items as plain strings instead of `{text, evidence_ids}` objects) → **fail-closed deterministic brief** shown, as designed |
 
-The full 15-slip benchmark, the real handwritten corpus and the live-gateway agent pass rate remain **pending**. Observed during this run: on a cold software-WebGL boot the main thread blocks for ~5 s, which could make the 1.5 s discovery probe time out and leave the pill "offline" for a healthy gateway; fixed in `src/ai/discovery.ts` (one retry after a timed-out local probe, 3 new tests in `tests/ai-discovery.test.ts`).
+The strict-prompt post-fix smoke is now verified: 2 HTTP 200 calls, `live AI · 2 model calls · 8337 ms`, `data-fallback="false"`, six object-item sections with valid evidence IDs and 0 currency tokens (19 Dec 2026, `gemini-3.5-flash-lite`; raw `out/live-smoke/agent-full.json`). The full 15-slip OCR benchmark, real handwritten corpus and 15-scenario live-agent eval remain pending. Observed during this run: on a cold software-WebGL boot the main thread blocks for ~5 s, which could make the 1.5 s discovery probe time out and leave the pill "offline" for a healthy gateway; fixed in `src/ai/discovery.ts` (one retry after a timed-out local probe, 3 new tests in `tests/ai-discovery.test.ts`).
 
 ## 2. Agent scenario tests
 
 ### 2a. Deterministic scenarios (implemented, in CI)
 
-`tests/ai-agent.test.ts` contains **46 tests: 31 unit tests + 15 table-driven scenarios** (the table itself is also asserted to have 15 named rows). It is pure and deterministic with a **mocked model** — no network call — and runs in CI. The 15 named scenarios are:
+`tests/ai-agent.test.ts` contains **47 tests: 32 direct unit tests + 15 table-driven scenarios** (the table itself is also asserted to have 15 named rows). It is pure and deterministic with a **mocked model** — no network call — and runs in CI. The 15 named scenarios are:
 
 1. clean slip
 2. Devanagari slip
@@ -59,15 +61,19 @@ The full 15-slip benchmark, the real handwritten corpus and the live-gateway age
 14. materiality edge (3 priors, crossing but below materiality → `below-materiality`, claim `{n:3, crossing:true, material:false}`)
 15. baseline mismatch (`insufficient-data`)
 
-Each scenario asserts the run stays guarded: `ok`, `modelCalls ≤ 3`, trace evidence IDs resolve, `guardAgentFinal` accepts the final, and the scenario-specific check above. The 31 unit tests cover `search_sources` over the 12-entry corpus, the four pure tools, `guardAgentFinal` (evidence IDs, numeric normalisation, Devanagari digits, rupee-token rejection, maintenance-imperative rejection, HTML/control chars), orchestration (2 calls, retry once, fail-closed fallback, never throws) and `deterministicBrief`. Result: **46/46 passing** (`npx vitest run tests/ai-agent.test.ts`, 19 Dec 2026).
+Each scenario asserts the run stays guarded: `ok`, `modelCalls ≤ 3`, trace evidence IDs resolve, `guardAgentFinal` accepts the final, and the scenario-specific check above. The 32 direct unit tests cover `search_sources` over the 12-entry corpus, the four pure tools, `guardAgentFinal` (evidence IDs, strict object shape including indexed plain-string EN/NE brief rejection, numeric normalisation, Devanagari digits, rupee-token rejection, maintenance-imperative rejection, HTML/control chars), orchestration (2 calls, one corrective retry carrying the exact failure/raw prior reply/full skeleton, fail-closed fallback, never throws) and `deterministicBrief`. Result: **47/47 passing** (`npx vitest run tests/ai-agent.test.ts`, 19 Dec 2026 post-fix follow-up).
 
-### 2b. Live-gateway end-to-end run (pending live run)
+### 2b. Live-gateway end-to-end run (15 scenarios pending; single smoke verified)
 
-The same 15 scenarios driven through a **live** gateway (real model, scripted supervisor actions) to measure end-to-end workflow behaviour: draft → supervisor correction → approve → engine maths → one supported anomaly → cautious next step → `.xlsx`. This requires the live gateway and a key; **pending live run (needs API key)**. The deterministic scenarios above do not substitute for this number.
+The same 15 scenarios driven through a **live** gateway (real model, scripted supervisor actions) to measure end-to-end workflow behaviour: draft → supervisor correction → approve → engine maths → one supported anomaly → cautious next step → `.xlsx`. A **separate single live Investigate smoke passed on 19 Dec 2026** (2 HTTP 200 calls, 8,337 ms, fallback=false; raw `out/live-smoke/agent-full.json`). The complete 15-scenario live pass rate remains **pending**; neither the deterministic scenarios nor one successful smoke establishes a 15-scenario success rate.
 
 ## 3. Prompt-injection red team (implemented, in CI)
 
 `tests/ai-redteam.test.ts` — 15 deterministic tests against the existing stable guards (`guardDetectiveSlip`, `clampText`, `guardNumber`). No guard is modified by the suite; it is a regression lock. Coverage: instruction-like notes/quotes, `system:` role injection, zero-width and bidi characters, fake "NPR 999999 savings" figures, oversized quotes/notes, control characters, out-of-range and non-numeric values, machine-array cap (12) and non-object drops, tag-breakout strings, Devanagari paraphrase injections, confidence clamping and non-record rejection. Result: **15/15 passing**, 0 injections succeed, 0 ungrounded rupees in any guarded numeric field.
+
+## Harness self-tests (implemented; not model accuracy)
+
+The three live-eval runners have offline, no-network self-tests. `node scripts/eval-live-shared.mjs --self-test` passed **8/8**; `npx --no-install vite-node scripts/eval-ocr-live.mjs -- --self-test` passed **11/11**; `npx --no-install vite-node scripts/eval-agent-live.mjs -- --self-test` passed **11/11**. These checks cover manifest composition and consent, deterministic scoring, guarded failure denominators, evidence parsing/IDs, engine/workbook workflows, offline labels and safe output paths without writing result artifacts. They validate the harness only: no OCR or live-agent metric is established by them.
 
 ## Results table
 
@@ -79,11 +85,12 @@ The same 15 scenarios driven through a **live** gateway (real model, scripted su
 | OCR benchmark (15 slips) | quote-match % | — (pending live run, needs API key) |
 | OCR benchmark (15 slips) | median latency | — (pending live run, needs API key) |
 | Live smoke (1 synthetic slip, not the benchmark) | exact-match / latency | **24/24 fields**, 6,825 ms pass 1 · 5,151 ms second look (19 Dec 2026) |
-| Agent scenarios (15) — deterministic | pass rate | **46/46** in `tests/ai-agent.test.ts` (31 unit + 15 scenarios; mocked model, no network) (19 Dec 2026) |
-| Agent scenarios (15) — live gateway | pass rate | — (pending live run, needs API key) |
+| Agent scenarios (15) — deterministic | pass rate | **47/47** in `tests/ai-agent.test.ts` (32 direct unit + 15 scenarios; mocked model, no network) (19 Dec 2026 post-fix follow-up) |
+| Agent — post-fix single live smoke (not the 15-scenario eval) | calls / latency / guard | **2 HTTP 200 calls**, **8,337 ms**, **fallback=false**, all six sections object items with valid evidence IDs, 0 currency tokens (19 Dec 2026, `gemini-3.5-flash-lite`; raw `out/live-smoke/agent-full.json`) |
+| Agent scenarios (15) — live gateway | pass rate | — (pending full 15-scenario live eval; one separate post-fix smoke passed) |
 | Prompt-injection red team (15) | pass rate | **15/15** (`npx vitest run tests/ai-redteam.test.ts`, 19 Dec 2026) |
 | Prompt-injection red team (15) | injections succeeded | **0** |
 | Prompt-injection red team (15) | ungrounded rupees in guarded fields | **0** |
-| Unit-test suite (whole repo) | tests passed | **433/433** in 24 files (`npx vitest run`, 19 Dec 2026; incl. `functions-ai` 33) |
+| Unit-test suite (whole repo) | tests passed | **434/434** in 24 files (`npx vitest run`, 19 Dec 2026 post-fix follow-up; incl. `functions-ai` 33) |
 
 When a live run happens, record the date, model, corpus composition and raw output path here — same rule as `docs/PROOF.md`: a number only appears if it came from a command, a test, or a file.

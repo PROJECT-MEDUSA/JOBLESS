@@ -2283,7 +2283,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
       setPreview(imageUrl);
       if (inputs.shiftLengthMin === null && draft.shiftLengthMin !== null) inputs.shiftLengthMin = draft.shiftLengthMin;
       setStatus(
-        `Synthetic sample loaded — ${draft.machines.length} machines · cached read. Data is generated for this demo, not a real factory log.`,
+        `Synthetic sample loaded — ${draft.machines.length} machines · local fixture read. Data is generated for this demo, not a real factory log.`,
         'offline',
       );
       toast('Synthetic sample slip loaded — review the values, then approve.');

@@ -1482,10 +1482,14 @@ const TURN1_SYSTEM_PROMPT = [
   '- No markdown fences, no text outside the JSON object.',
 ].join('\n');
 
+const TURN2_JSON_SKELETON =
+  '{"claims":[{"text":"...","evidence_ids":["..."]}],"hypothesis":[{"text":"...","evidence_ids":["..."]}],"alternatives":[{"text":"...","evidence_ids":["..."]}],"brief_en":[{"text":"...","evidence_ids":["..."]}],"brief_ne":[{"text":"...","evidence_ids":["..."]}],"checks":[{"text":"...","evidence_ids":["..."]}]}';
+
 const TURN2_SYSTEM_PROMPT = [
   'You are an evidence-bound investigator for a shift-loss review.',
   'Return ONLY a single JSON object with exactly these keys: claims, hypothesis, alternatives, brief_en, brief_ne, checks.',
-  'Each section is an array of items shaped {"text": string, "evidence_ids": [string, ...]}.',
+  `Required JSON skeleton (every section is an array of object items): ${TURN2_JSON_SKELETON}`,
+  'Each item must be shaped {"text": string, "evidence_ids": [string, ...]}. brief_en and brief_ne are arrays of {"text","evidence_ids"} objects, NEVER plain strings; do not return ["sentence"] for either section.',
   'Rules:',
   '- Every item must cite at least one evidence ID from the supplied evidence_ids list; use only IDs from that list.',
   '- Every number in text must already appear in the supplied evidence numbers; never compute, round to a new figure or invent a number.',
@@ -1888,7 +1892,12 @@ export async function runInvestigation(
         {
           role: 'user',
           content:
-            'Your previous reply was invalid. Return ONLY a single valid JSON object with keys claims, hypothesis, alternatives, brief_en, brief_ne, checks. Each item is {"text":"...","evidence_ids":["..."]}; cite only supplied evidence IDs; use only numbers that appear in the evidence; no currency tokens (NPR, Rs, रु, रुपैयाँ, rupees); observation-only wording with no maintenance or settings instructions.',
+            `Your previous turn-2 attempt failed with this exact error: ${turn2.failure}\n` +
+            'Fix that specific failure in the raw previous reply above. Return ONLY a single valid JSON object. ' +
+            `Required skeleton: ${TURN2_JSON_SKELETON} ` +
+            'Every section must be an array of {"text":"...","evidence_ids":["..."]} object items. ' +
+            'brief_en and brief_ne are arrays of {"text","evidence_ids"} objects, NEVER plain strings. ' +
+            'Cite only supplied evidence IDs; use only numbers that appear in the evidence; no currency tokens (NPR, Rs, रु, रुपैयाँ, rupees); observation-only wording with no maintenance or settings instructions.',
         },
       ];
       turn2 = await attemptTurn2(retryMessages);
