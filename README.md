@@ -53,7 +53,7 @@ Live URL: **https://paper-twin.pages.dev** — Cloudflare Pages project `paper-t
 | `src/ui/` | detective panel, slip reader, triage, workbook view, twin view, grid canvas |
 | `src/ai/` | optional AI client, guards, second-look slip reader (`shiftloss.ts`), 2-turn investigation agent (`agent.ts`), endpoint discovery (`discovery.ts`), local gateway client |
 | `server/ai-proxy.mjs` | optional local AI gateway (`AI_PROVIDER=openai|gemini|groq`) |
-| `functions/api/ai.ts`, `functions/api/ai/health.ts` | hosted Cloudflare Pages Function proxy (`POST /api/ai` tasks `shiftloss` incl. `mode:'secondlook'` + `agent`; `GET /api/ai/health`; `GEMINI_API_KEY` host secret) — **not deployed yet** |
+| `functions/api/ai.ts`, `functions/api/ai/health.ts` | hosted Cloudflare Pages Function proxy (`POST /api/ai` tasks `shiftloss` incl. `mode:'secondlook'` + `agent`; `GET /api/ai/health`; `GEMINI_API_KEY` host secret) — **deployed at https://paper-twin.pages.dev** |
 | `public/knowledge/plant_sources.json` | 12-entry plant reference corpus for the agent's `search_sources` tool (no URLs, no rupee tokens) |
 | `public/samples/detective/` | synthetic labelled detective fixtures: night sample, 3 rolling-median night baselines, next-night shift + slip SVGs (see its `README.md`) |
 | `src/scene/`, `src/twin.ts`, `src/rail.ts` | 3D twin |
@@ -69,7 +69,7 @@ Live URL: **https://paper-twin.pages.dev** — Cloudflare Pages project `paper-t
 - AI reads the draft and proposes investigation prose only. All money calculations are deterministic (`src/detective/engine.ts`), and the numbers on screen come from the engine. The agent's numeric guard rejects rupee tokens, ungrounded numbers and maintenance imperatives; its deterministic fallback needs no network.
 - A separate post-fix live-agent smoke is measured and passed: 2 model calls, **8,337 ms**, fallback=false, all six sections as evidence-cited object items, 0 currency tokens (`docs/AI_EVAL.md`, raw `out/live-smoke/agent-full.json`). The 15-slip OCR benchmark remains pending. The live-agent suite executed once and produced 6/14 live passes (42.86%) plus 1/1 deliberate offline fallback; the remaining 7 provider-quota failures and 1 source-selection miss are not green. The deterministic agent suite is **47/47** (32 direct unit tests + 15 scenarios, mocked model, no network), and the 15-test red-team suite is implemented and passing; no live pass rate is inferred from one smoke or the incomplete live run.
 - The hosted proxy is deployed at **https://paper-twin.pages.dev** (Cloudflare Pages; `GEMINI_API_KEY` host secret); verified live 19 Dec 2026 — pill `Live AI · hosted proxy`, hosted slip read (4 machines · 98 %), hosted Investigate (2 calls · 3,256 ms · `fallback=false`, EN + NE). The history ledger is stored on this device only (localStorage); `user-upload` shifts are never stored as baselines.
-- No API keys in the repo. See [docs/AI_DISCLOSURE.md](docs/AI_DISCLOSURE.md), [docs/PROVENANCE.md](docs/PROVENANCE.md), [docs/CLAIMS.md](docs/CLAIMS.md) (what is and is not claimed) and [docs/AI_EVAL.md](docs/AI_EVAL.md) (eval plan; live OCR/live-gateway agent numbers pending).
+- No API keys in the repo. See [docs/AI_DISCLOSURE.md](docs/AI_DISCLOSURE.md), [docs/PROVENANCE.md](docs/PROVENANCE.md), [docs/CLAIMS.md](docs/CLAIMS.md) (what is and is not claimed) and [docs/AI_EVAL.md](docs/AI_EVAL.md) (eval plan; live OCR remains pending; the live-agent suite completed with scenario failures, summarized above).
 
 ## Team
 
