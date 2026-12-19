@@ -2,9 +2,9 @@
 
 Status: **19 Dec 2026.** This is the lean eval plan for the optional AI layer. It is deliberately small and honest: every number in the results table below is either measured by a command/test in this repo or marked **pending live run**. No eval number is invented.
 
-Measured unit-test total at this status: **434/434 passed in 24 files** (`npx vitest run`, 19 Dec 2026 post-fix follow-up; includes 33 hosted-proxy tests in `tests/functions-ai.test.ts` and **47/47** agent tests). That total is context for the suites below, not an OCR or live-model accuracy number.
+Measured unit-test total at this status: **442/442 passed in 25 files** (`npx vitest run`, 19 Dec 2026 post-fix follow-up incl. P3.7 build reveal; includes 33 hosted-proxy tests in `tests/functions-ai.test.ts`, **47/47** agent tests and 8 pure timeline-math tests in `tests/twin-reveal.test.ts`). That total is context for the suites below, not an OCR or live-model accuracy number.
 
-**Post-fix live-agent smoke verified:** on 19 Dec 2026, local `gemini-3.5-flash-lite` completed one live Investigate with 2 HTTP 200 gateway calls, `#det-investigate-meta` = `live AI · 2 model calls · 8337 ms`, `data-fallback="false"`, object items in all six sections (claims 3, hypothesis 1, alternatives 1, brief_en 3, brief_ne 3, checks 2), valid evidence IDs and 0 currency tokens. Raw output: `out/live-smoke/agent-full.json`. The full live suite completed with 6/14 live passes (42.86%) plus 1/1 deliberate offline fallback; 7 provider-quota failures and 1 source-selection miss remain, while the 15-slip OCR benchmark is still pending. The fresh post-fix browser E2E runs are also verified: **54/54 general checks and 36/36 Detective checks passed on 19 Dec 2026**; Chromium downloads use an explicit worktree directory and the Detective launcher closes its completed WebGL context before the cold-boot flow.
+**Post-fix live-agent smoke verified:** on 19 Dec 2026, local `gemini-3.5-flash-lite` completed one live Investigate with 2 HTTP 200 gateway calls, `#det-investigate-meta` = `live AI · 2 model calls · 8337 ms`, `data-fallback="false"`, object items in all six sections (claims 3, hypothesis 1, alternatives 1, brief_en 3, brief_ne 3, checks 2), valid evidence IDs and 0 currency tokens. Raw output: `out/live-smoke/agent-full.json`. The full live suite completed with 6/14 live passes (42.86%) plus 1/1 deliberate offline fallback; 7 provider-quota failures and 1 source-selection miss remain, while the 15-slip OCR benchmark is still pending. The fresh post-fix browser E2E runs are also verified: **57/57 general checks and 36/36 Detective checks passed on 19 Dec 2026**; Chromium downloads use an explicit worktree directory and the Detective launcher closes its completed WebGL context before the cold-boot flow.
 
 ## What is evaluated
 
@@ -120,6 +120,6 @@ The three live-eval runners have offline, no-network self-tests. `node scripts/e
 | Prompt-injection red team (15) | pass rate | **15/15** (`npx vitest run tests/ai-redteam.test.ts`, 19 Dec 2026) |
 | Prompt-injection red team (15) | injections succeeded | **0** |
 | Prompt-injection red team (15) | ungrounded rupees in guarded fields | **0** |
-| Unit-test suite (whole repo) | tests passed | **434/434** in 24 files (`npx vitest run`, 19 Dec 2026 post-fix follow-up; incl. `functions-ai` 33) |
+| Unit-test suite (whole repo) | tests passed | **442/442** in 25 files (`npx vitest run`, 19 Dec 2026 post-fix follow-up incl. P3.7 build reveal; incl. `functions-ai` 33 and `twin-reveal` 8) |
 
 When a live run happens, record the date, model, corpus composition and raw output path here — same rule as `docs/PROOF.md`: a number only appears if it came from a command, a test, or a file.

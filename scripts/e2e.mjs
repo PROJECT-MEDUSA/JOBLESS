@@ -943,6 +943,8 @@ try {
   await shot('16-reveal-final.png');
 
   // Reduced motion: the reveal jumps straight to the final state (no playing phase).
+  // Close the completed WebGL context first so software rendering cannot starve the fresh page.
+  await context.close();
   const rmCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
   const rmPage = await rmCtx.newPage();
   rmPage.setDefaultTimeout(180000);
@@ -955,22 +957,51 @@ try {
   await rmPage.click('#det-slip-sample');
   await rmPage.waitForSelector('#det-review-wrap table tbody tr', { timeout: 30000 });
   await rmPage.click('#det-approve');
-  await rmPage.waitForSelector('#det-anomaly[data-kind="reject_rate"]', { timeout: 15000 });
-  await rmPage.waitForFunction(() => !document.querySelector('#det-show-twin')?.disabled, null, { timeout: 15000, polling: 100 });
-  const rmT0 = Date.now();
+  await rmPage.waitForFunction(
+    () => document.querySelector('#det-anomaly')?.getAttribute('data-kind') === 'reject_rate',
+    null,
+    { timeout: 45000, polling: 100 },
+  );
+  await rmPage.waitForFunction(() => !document.querySelector('#det-show-twin')?.disabled, null, { timeout: 30000, polling: 100 });
+  // Record the click time and every data-build-reveal change inside the page, so the
+  // "instant" assertion measures the app (not Playwright's click overhead on software GL).
+  await rmPage.evaluate(() => {
+    const canvas = document.querySelector('#twin');
+    window.__revealLog = [];
+    window.__revealClickAt = -1;
+    document.querySelector('#det-show-twin')?.addEventListener(
+      'click',
+      () => {
+        window.__revealClickAt = performance.now();
+      },
+      true,
+    );
+    new MutationObserver(() => {
+      window.__revealLog.push({ state: canvas?.getAttribute('data-build-reveal') ?? '', at: performance.now() });
+    }).observe(canvas, { attributes: true, attributeFilter: ['data-build-reveal'] });
+  });
   await rmPage.click('#det-show-twin');
-  await rmPage.waitForFunction(() => !document.querySelector('#stage-twin')?.hasAttribute('hidden'), null, { timeout: 15000, polling: 100 });
+  await rmPage.waitForFunction(
+    () => !document.querySelector('#stage-twin')?.hasAttribute('hidden') && document.querySelector('#twin')?.getAttribute('data-build-reveal') === 'done',
+    null,
+    { timeout: 30000, polling: 100 },
+  );
   const rm = await rmPage.evaluate(() => ({
     step: document.querySelector('#steps li.active')?.getAttribute('data-step'),
     state: document.querySelector('#twin')?.getAttribute('data-build-reveal') ?? '',
     shot: document.querySelector('.shot-btn.active')?.getAttribute('data-shot') ?? '',
     hud: document.querySelector('#hud-worst')?.textContent ?? '',
+    states: (window.__revealLog || []).map((e) => e.state),
+    deltaMs:
+      window.__revealLog?.length && window.__revealClickAt >= 0
+        ? Math.round(window.__revealLog[0].at - window.__revealClickAt)
+        : -1,
   }));
-  const rmMs = Date.now() - rmT0;
   check(
     'reduced motion: build reveal jumps straight to the final focused state',
-    rm.step === 'twin' && rm.state === 'done' && rm.shot === 'bottleneck' && /Blow Moulder 1/.test(rm.hud) && rmMs < 3000,
-    `state=${rm.state} shot=${rm.shot} ${rmMs}ms`,
+    rm.step === 'twin' && rm.state === 'done' && rm.shot === 'bottleneck' && /Blow Moulder 1/.test(rm.hud) &&
+      rm.states.length >= 1 && !rm.states.includes('playing') && rm.deltaMs >= 0 && rm.deltaMs < 2000,
+    `state=${rm.state} shot=${rm.shot} states=[${rm.states.join(',')}] delta=${rm.deltaMs}ms`,
   );
   await rmCtx.close();
 

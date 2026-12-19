@@ -31,7 +31,7 @@ Environment variables with defaults:
 
 The script **fails** (exit 1) only on a size breach. A static `from './ai/'` import in `src/main.ts` is a **warning**, not a failure, because a small UI wrapper may legitimately be imported eagerly.
 
-> Current `dist/` (19 Dec 2026 post-fix follow-up): entry JS **63.42 kB** gzip (limit 180 kB) and total initial JS+CSS **210.65 kB** gzip (limit 360 kB) — **PASS** (`node scripts/ai-perf.mjs`). `three` (136.11 kB gzip), the `twin` module (65.41 kB gzip), AI discovery, the AI modules, the Excel bridge client (`src/excel-bridge.ts`) and the Excel panel (`src/ui/excel-panel.ts`) are lazy chunks and are not on the initial path; `three`/`twin` are loaded by `initTwin()` on demand. Historical (18 Dec, before lazy-loading): entry 175.33 kB / total 357.34 kB. The total limit moved 350 → 360 kB for the Excel bridge feature and was not raised again. Re-run the script after any UI/CSS growth.
+> Current `dist/` (19 Dec 2026 post-fix follow-up, incl. P3.7 build reveal): entry JS **63.49 kB** gzip (limit 180 kB) and total initial JS+CSS **210.81 kB** gzip (limit 360 kB) — **PASS** (`node scripts/ai-perf.mjs`). `three` (136.11 kB gzip), the `twin` module (**68.19 kB** gzip; P3.7 adds ~2.8 kB gzip to this lazy chunk only), AI discovery, the AI modules, the Excel bridge client (`src/excel-bridge.ts`) and the Excel panel (`src/ui/excel-panel.ts`) are lazy chunks and are not on the initial path; `three`/`twin` are loaded by `initTwin()` on demand. Limits unchanged (180/360). Historical (18 Dec, before lazy-loading): entry 175.33 kB / total 357.34 kB. The total limit moved 350 → 360 kB for the Excel bridge feature and was not raised again. Re-run the script after any UI/CSS growth.
 
 ## Run
 

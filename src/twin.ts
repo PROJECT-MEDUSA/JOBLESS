@@ -1353,9 +1353,9 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
       const cell = MAP / GRID;
       const geo = new THREE.PlaneGeometry(cell - 0.07, cell - 0.07);
       const mat = new THREE.MeshStandardMaterial({
-        color: '#3E3B37',
-        roughness: 0.8,
-        metalness: 0.08,
+        color: '#35322F',
+        roughness: 0.7,
+        metalness: 0.12,
         transparent: true,
         opacity: 1,
       });
@@ -1477,10 +1477,12 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
     const tiles = reveal.tiles;
     const order = reveal.tileOrder;
     const pos = reveal.tilePos;
+    // Cross-fade back to the real slab + heatmap during the final dolly (camera 82%→100%).
+    const tileFade = 1 - clamp((w.camera - 0.82) / 0.18, 0, 1);
     if (tiles && order && pos) {
       const mat = tiles.material as THREE.MeshStandardMaterial;
-      mat.opacity = clamp(w.tiles * 1.25, 0, 1);
-      if (w.tiles > 0) tiles.visible = true;
+      mat.opacity = clamp(w.tiles * 1.25, 0, 1) * tileFade;
+      tiles.visible = w.tiles > 0 && tileFade > 0.001;
       for (let i = 0; i < order.length; i++) {
         const local = buildRevealStagger(w.tiles, order[i], 0.55);
         const s = local <= 0 ? 0.0001 : easeOutCubic(local);
@@ -1493,6 +1495,9 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
       }
       tiles.instanceMatrix.needsUpdate = true;
     }
+    const slabOn = w.camera >= 0.82;
+    if (reveal.floorSlab) reveal.floorSlab.visible = reveal.floorSlabVisible && slabOn;
+    if (reveal.heatmap) reveal.heatmap.visible = reveal.heatmapVisible && slabOn;
     for (const ms of reveal.machines) {
       const local = buildRevealStagger(w.machines, ms.order, 0.5);
       const e = easeOutCubic(local);
