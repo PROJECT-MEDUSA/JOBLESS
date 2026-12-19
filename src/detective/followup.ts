@@ -15,19 +15,20 @@
  * any figures it shows must come from the deterministic engine.
  */
 import { THRESHOLDS, computeCosts, fmtNum, fmtSigned } from './engine';
-import type { CostInputs, ShiftSnapshot } from './types';
+import type { CostInputs, ShiftSnapshot, SnapshotMachine } from './types';
 import {
   entryMatchesKey,
   isBaselineEligible,
   medianOfEntries,
   ROLLING_WINDOW,
+  type HistoryDataset,
   type HistoryEntry,
   type HistoryKey,
   type HistoryMeta,
 } from './history';
 /** Local guard (kept here so the return-loop module has no dependency on the not-yet-built agent orchestrator). */
 function containsMaintenanceImperative(text: string): boolean {
-  return /(?:change|adjust|increase|decrease|repair|replace|reset|set)\s+(?:the\s+)?(?:machine|setting|load|temperature|temp|pressure|valve|speed)/i.test(
+  return /\b(?:change|adjust|increase|decrease|repair|replace|reset|set|turn|switch|tighten|loosen|clean|calibrate|lubricate)\s+(?:the\s+|a\s+)?(?:machine|setting|load|temperature|temp|pressure|valve|speed|heater|motor|belt|bearing|filter|nozzle|pump|fan|sensor|gauge|part|component|control|panel|fuse|wire|seal|blade)\b/i.test(
     text,
   );
 }
@@ -95,6 +96,39 @@ function isSameShift(e: HistoryEntry, current: FlaggedShift): boolean {
   );
 }
 
+function isUsableEntry(e: unknown): e is HistoryEntry {
+  if (!e || typeof e !== 'object') return false;
+  const cand = e as { meta?: unknown; snapshot?: unknown };
+  if (!cand.meta || typeof cand.meta !== 'object') return false;
+  if (!cand.snapshot || typeof cand.snapshot !== 'object') return false;
+  const snap = cand.snapshot as { machines?: unknown; shiftLengthMin?: unknown };
+  if (!Array.isArray(snap.machines)) return false;
+  if (snap.shiftLengthMin !== null && typeof snap.shiftLengthMin !== 'number') return false;
+  const numOrNull = (v: unknown): boolean =>
+    v === null || (typeof v === 'number' && Number.isFinite(v));
+  return snap.machines.every((m) => {
+    if (!m || typeof m !== 'object') return false;
+    const row = m as Record<string, unknown>;
+    return (
+      typeof row.machine === 'string' &&
+      numOrNull(row.runtimeMin) &&
+      numOrNull(row.outputUnits) &&
+      numOrNull(row.rejectedUnits) &&
+      numOrNull(row.energyKwh)
+    );
+  });
+}
+
+function usableMachines(snap: unknown): SnapshotMachine[] {
+  if (!snap || typeof snap !== 'object') return [];
+  const machines = (snap as { machines?: unknown }).machines;
+  if (!Array.isArray(machines)) return [];
+  return machines.filter(
+    (m): m is SnapshotMachine =>
+      !!m && typeof m === 'object' && typeof (m as { machine?: unknown }).machine === 'string',
+  );
+}
+
 /**
  * Pure CLAIM RULE recheck. `priorConfirmed` are ledger entries; only those
  * matching the flagged shift's key (and baseline-eligible) count, and the
@@ -105,14 +139,44 @@ export function recurrenceVerdict(
   priorConfirmed: HistoryEntry[],
   inputs: CostInputs,
 ): RecurrenceResult {
-  const key: HistoryKey = {
-    sku: current.meta.sku,
-    line: current.meta.line,
-    dataset: current.meta.dataset,
-    shiftName: current.meta.shiftName,
+  const rawCurrent: Partial<FlaggedShift> = current && typeof current === 'object' ? current : {};
+  const curMeta: Partial<HistoryMeta> =
+    rawCurrent.meta && typeof rawCurrent.meta === 'object' ? rawCurrent.meta : {};
+  const curSnapshot: ShiftSnapshot =
+    rawCurrent.snapshot && typeof rawCurrent.snapshot === 'object'
+      ? rawCurrent.snapshot
+      : { label: 'Invalid shift', origin: 'manual', shiftLengthMin: null, machines: [] };
+  const strOf = (v: unknown): string => (typeof v === 'string' ? v : '');
+  const keyDataset: HistoryDataset =
+    curMeta.dataset === 'plant-a' || curMeta.dataset === 'user-upload' || curMeta.dataset === 'synthetic-demo'
+      ? curMeta.dataset
+      : 'synthetic-demo';
+  const safeCurrent: FlaggedShift = {
+    ...(typeof rawCurrent.id === 'string' ? { id: rawCurrent.id } : {}),
+    snapshot: curSnapshot,
+    meta: {
+      sku: strOf(curMeta.sku),
+      line: strOf(curMeta.line),
+      dataset: keyDataset,
+      shiftName: strOf(curMeta.shiftName),
+      date: strOf(curMeta.date),
+      approvedAt: strOf(curMeta.approvedAt),
+      ...(curMeta.consent === true ? { consent: true } : {}),
+    },
   };
-  const priors = priorConfirmed.filter(
-    (e) => entryMatchesKey(e, key) && isBaselineEligible(e.meta) && !isSameShift(e, current),
+  const key: HistoryKey = {
+    sku: safeCurrent.meta.sku,
+    line: safeCurrent.meta.line,
+    dataset: safeCurrent.meta.dataset,
+    shiftName: safeCurrent.meta.shiftName,
+  };
+  const priorList = Array.isArray(priorConfirmed) ? priorConfirmed : [];
+  const priors = priorList.filter(
+    (e) =>
+      isUsableEntry(e) &&
+      entryMatchesKey(e, key) &&
+      isBaselineEligible(e.meta) &&
+      !isSameShift(e, safeCurrent),
   );
 
   const base: RecurrenceResult = {
@@ -141,12 +205,18 @@ export function recurrenceVerdict(
   }
   base.baseline = baseline;
 
+  const rawInputs: Partial<CostInputs> = inputs && typeof inputs === 'object' ? inputs : {};
+  const curShiftLen =
+    typeof curSnapshot.shiftLengthMin === 'number' && Number.isFinite(curSnapshot.shiftLengthMin)
+      ? curSnapshot.shiftLengthMin
+      : null;
   const effInputs: CostInputs = {
-    ...inputs,
-    shiftLengthMin:
-      inputs.shiftLengthMin ?? current.snapshot.shiftLengthMin ?? baseline.shiftLengthMin,
+    tariffNprKwh: rawInputs.tariffNprKwh ?? null,
+    unitMarginNpr: rawInputs.unitMarginNpr ?? null,
+    downtimeNprHr: rawInputs.downtimeNprHr ?? null,
+    shiftLengthMin: rawInputs.shiftLengthMin ?? curShiftLen ?? baseline.shiftLengthMin,
   };
-  const cur = computeCosts(current.snapshot.machines, effInputs);
+  const cur = computeCosts(usableMachines(curSnapshot), effInputs);
   const prev = computeCosts(baseline.machines, effInputs);
   base.currentCostNpr = cur.totalLossNpr;
   base.baselineCostNpr = prev.totalLossNpr;

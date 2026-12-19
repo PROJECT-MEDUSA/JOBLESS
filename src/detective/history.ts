@@ -151,11 +151,13 @@ export function isBaselineEligible(meta: HistoryMeta): boolean {
 
 export function entryMatchesKey(entry: HistoryEntry, key: HistoryKey): boolean {
   const m = entry.meta;
+  // Text tags compare normalised (case/space-insensitive), matching
+  // engine.matchesBaselineKey; the dataset lock stays exact.
   return (
-    m.sku === key.sku &&
-    m.line === key.line &&
+    normName(m.sku) === normName(key.sku) &&
+    normName(m.line) === normName(key.line) &&
     m.dataset === key.dataset &&
-    m.shiftName === key.shiftName
+    normName(m.shiftName) === normName(key.shiftName)
   );
 }
 
