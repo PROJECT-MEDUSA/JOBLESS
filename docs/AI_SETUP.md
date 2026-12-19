@@ -1,0 +1,255 @@
+# Optional AI layer — setup & contract
+
+Paper Twin is **offline and deterministic by default**. This document describes an
+**optional**, local-only AI gateway (`server/ai-proxy.mjs`) that adds AI-assisted
+sketch parsing, explanations, playbooks, log cleanup, reports and voice
+transcription. The browser **never** sees the provider API key — it calls this
+loopback server, which holds the key and forwards to OpenAI, Gemini or Groq
+(selected with `AI_PROVIDER`).
+
+If the gateway is down or unconfigured, **the app stays fully offline and
+deterministic**. Nothing in `src/` requires this server; no build, test or e2e
+path depends on it.
+
+---
+
+## 1. Set the API key
+
+Pick a provider (`AI_PROVIDER=openai|gemini|groq`, default `openai`) and get a
+key from <https://platform.openai.com/api-keys>,
+<https://aistudio.google.com/apikey> or <https://console.groq.com/keys>.
+Supply it through the shell environment (the gateway checks shell environment
+first, then `server/.env`):
+
+**PowerShell (current session):**
+```powershell
+$env:AI_PROVIDER = 'gemini'
+$env:GEMINI_API_KEY = '...'
+npm run ai
+```
+To persist for new sessions: `setx GEMINI_API_KEY '...'` (then reopen the
+terminal), or add it via Windows *System Properties → Environment Variables*.
+
+**macOS / Linux (bash):**
+```bash
+export AI_PROVIDER='groq'
+export GROQ_API_KEY='...'
+```
+
+> **Never put real keys in a `.env` file inside the repo** (including
+> `server/.env`). `scripts/check-ai-secrets.mjs` fails on any non-`.example`
+> `.env` file, and `.env` files are easy to commit by accident. Use shell
+> environment variables; keep only placeholder templates such as
+> [`.env.example`](../.env.example). **Never commit a key.**
+
+### Provider matrix
+
+| `AI_PROVIDER` | API key env var | Text model (env var → default) | Vision model (env var → default) | Notes |
+| --- | --- | --- | --- | --- |
+| `openai` (default) | `OPENAI_API_KEY` | `OPENAI_TEXT_MODEL` → `gpt-4o-mini` | `OPENAI_VISION_MODEL` → `gpt-4o` | Native OpenAI API. **Voice (`voice` task) is supported only with `openai`** (`OPENAI_AUDIO_MODEL` → `gpt-4o-mini-transcribe`). |
+| `gemini` | `GEMINI_API_KEY` | `GEMINI_TEXT_MODEL` → `gemini-3.5-flash-lite` | `GEMINI_VISION_MODEL` → `gemini-3.5-flash-lite` | Uses Gemini's OpenAI-compatible endpoint (`generativelanguage.googleapis.com/v1beta/openai`); `response_format` is omitted. No voice (`400`). |
+| `groq` | `GROQ_API_KEY` | `GROQ_TEXT_MODEL` → `llama-3.3-70b-versatile` | `GROQ_VISION_MODEL` → `meta-llama/llama-4-scout-17b-16e-instruct` | Uses Groq's OpenAI-compatible endpoint (`api.groq.com/openai/v1`). No voice (`400`). |
+
+`AI_API_KEY` is accepted as a provider-agnostic fallback for the key.
+Generic overrides `AI_TEXT_MODEL`, `AI_VISION_MODEL` and `AI_BASE_URL` take
+precedence over the per-provider model/base-URL defaults. Other optional
+overrides (all have safe defaults): `PORT`, `ALLOWED_ORIGIN`.
+
+---
+
+## 2. Start the gateway and verify
+
+```bash
+npm run ai          # starts the gateway on http://127.0.0.1:8787
+```
+
+In a second terminal, check health:
+
+```bash
+curl http://127.0.0.1:8787/ai/health
+```
+
+Expected (the key is **never** returned — only whether one is configured):
+
+```json
+{ "ok": true, "hasKey": true, "provider": "openai", "models": { "text": "gpt-4o-mini", "vision": "gpt-4o" } }
+```
+
+`GET /ai/health` returns `{ ok, hasKey, provider, models }` (plus `error` when
+`ok` is false on the client side). If `hasKey` is `false`, `POST /ai` returns
+`503` with `{"ok":false,"error":"AI gateway: <KEY_ENV_NAME> not set"}`.
+
+To use it from the browser UI, run the normal preview in another terminal:
+
+```bash
+npm run preview     # http://127.0.0.1:4173
+```
+
+Open <http://127.0.0.1:4173>. The gateway only accepts requests whose `Origin`
+is `http://127.0.0.1:4173` or `http://localhost:4173` (override with
+`ALLOWED_ORIGIN`, comma-separated). It binds to `127.0.0.1` only — it is not
+reachable from the network.
+
+> With no key and no gateway running, the app is unchanged: the deterministic
+> offline core (capture → twin → shift model → Excel export) works with Wi-Fi
+> off and no environment variables set.
+
+### Turn it on in the browser
+
+The browser only talks to the gateway when `window.__PT_AI_ENDPOINT__` is set
+**and** AI is enabled. A normal page load (no query string) sets nothing and
+makes **no** request to the gateway.
+
+**Option A — devtools console:**
+```js
+window.__PT_AI_ENDPOINT__ = 'http://127.0.0.1:8787'
+```
+Then trigger an AI action (or reload after setting it). This only lives in the
+current page; it is never persisted.
+
+**Option B — URL query parameter:**
+- `http://127.0.0.1:4173/?ai=1` (or bare `?ai` / `?ai=`) opts in with the
+  default endpoint `http://127.0.0.1:8787`.
+- `http://127.0.0.1:4173/?ai=http%3A%2F%2F127.0.0.1%3A8787` uses the
+  percent-decoded URL as the endpoint.
+
+The parser runs once at boot, ignores any `ai` value that is not an
+`http://127.0.0.1` or `http://localhost` origin (other hosts, `https://`,
+userinfo and malformed URLs are rejected silently), and never overwrites an
+endpoint that is already set on `window`.
+
+---
+
+## 3. HTTP contract
+
+All responses are JSON. The gateway adds CORS headers only for allowed origins
+and never logs or echoes the key.
+
+### `GET /ai/health`
+Returns `{ ok, hasKey, provider, models: { text, vision } }`. No authentication,
+no key.
+
+### `OPTIONS /ai`
+CORS preflight. `204` for allowed origins (with `Access-Control-Allow-Origin`,
+`Access-Control-Allow-Methods: GET, POST, OPTIONS`,
+`Access-Control-Allow-Headers: Content-Type`, `Access-Control-Max-Age: 600`);
+`403` otherwise.
+
+### `POST /ai`
+Request body (Content-Type: application/json, max ~4 MB):
+
+```json
+{
+  "task": "sketch | explain | playbook | log | report | voice | logvision | triage | shiftloss",
+  "input": { "...": "..." },
+  "model": "optional-model-override"
+}
+```
+
+- `task` must be one of the nine names (`logvision` = paper-slip photo reader, 45 s gateway timeout; `triage` = AI patch proposals priced by the engine, 25 s gateway timeout; `shiftloss` = Shift Loss Detective photo reader, 45 s gateway timeout); `input` is required; `model` is optional
+  and must be a string.
+- `logvision`, `sketch` and `shiftloss` require `input.image` — a base64 **image data URL**
+  (`data:image/png;base64,...` or JPEG). Sent as an `image_url` content part with
+  `detail: 'low'` (slip photos are downscaled in the browser to JPEG first).
+  `shiftloss` also accepts `input.asset_names` (string[]) as a spelling hint and returns
+  only shift header fields plus per-machine `runtime_min`, `output_units`,
+  `rejected_units`, optional `energy_kwh` — each `{value, confidence, quote}` with `value: null`
+  when a field is not written or unreadable. The reply is a draft: nothing enters the cost
+  maths until the supervisor approves it (`src/ui/detective.ts`, `src/detective/engine.ts`).
+- `triage` requires `input` to be an object: the engine's `facts`, up to 6
+  candidate machines (before/after values, burn, risk) and any applied slip
+  findings. The reply is guarded client-side and every proposed patch is priced
+  by `verifyPatch` before any saving is shown.
+- `voice` requires `input.audio` — a base64 **audio data URL**
+  (`data:audio/webm;base64,...`). Uses the `/v1/audio/transcriptions` endpoint
+  with multipart form data and model `OPENAI_AUDIO_MODEL`.
+- All other tasks read numbers **only** from `input.facts`; the system prompt
+  forbids inventing figures.
+
+Success (`200`):
+```json
+{ "ok": true, "data": "<task JSON or {text}>", "model": "gpt-4o-mini", "elapsedMs": 1234 }
+```
+
+Error envelope (`elapsedMs` included on errors after parsing):
+```json
+{ "ok": false, "error": "human-readable message", "elapsedMs": 12 }
+```
+
+| Status | When |
+| --- | --- |
+| `400` | Invalid JSON, bad/missing `task`, missing `input`, bad `model`, invalid data URL |
+| `403` | `OPTIONS` preflight from an origin not on the allowlist |
+| `404` | Unknown path / method |
+| `413` | Request body exceeds 4 MB |
+| `503` | Provider key (`OPENAI_API_KEY` / `GEMINI_API_KEY` / `GROQ_API_KEY`) not set |
+| `502` | Upstream provider request/response failure (non-2xx, empty completion, or output not JSON even after one retry) |
+| `504` | Upstream request timed out (20 s `AbortSignal.timeout`) |
+
+If the model's first reply is not valid JSON, the gateway retries **once** with
+a "return JSON only" follow-up, then returns `502` if it is still malformed.
+All upstream calls are JSON-mode (`response_format: { type: 'json_object' }`,
+`temperature: 0.2`).
+
+---
+
+## 4. Response shapes (data field by task)
+
+Shapes are enforced by the system prompts. `voice` returns `{ text }`; the
+rest return strict JSON:
+
+- **sketch** — grid transcription:
+  ```json
+  {
+    "cells": [[0,0,1 /* ... 16 columns ... */]],  // 16x16, values in {0,1,2,3}
+    "walls": [[0,2], [1,2]],                       // [row,col] pairs where code===1
+    "machines": [
+      { "id": 1, "cells": [[3,4],[3,5]], "cx": 3.5, "cy": 4, "confidence": 0.82 }
+    ],
+    "confidence": [[0.9 /* ... 16x16 ... */]]      // per-cell 0..1
+  }
+  ```
+  Codes: `0` empty, `1` wall, `2` machine, `3` unclear/ignored.
+
+- **explain** — `{ "summary": string, "steps": [ { "label", "formula",
+  "value": number|null, "source": string|null } ] }`.
+
+- **playbook** — `{ "steps": [ { "order", "action", "effect",
+  "source": string|null } ], "expected": { [key: string]: number|null } }`.
+
+- **log** — `{ "rows": [Object], "matched": number, "unmatched": [Object],
+  "warnings": string[] }`.
+
+- **report** — `{ "title": string, "sections": [ { "heading", "body" } ],
+  "figures": [ { "label": string, "value": number|null } ] }`.
+
+- **voice** — `{ "text": string }`.
+
+For `explain`, `playbook`, `log` and `report`, every numeric value is grounded
+in `input.facts`; absent numbers are returned as `null` rather than invented.
+
+---
+
+## 5. Costs & latency
+
+- Defaults: `gpt-4o-mini` (text), `gpt-4o` (vision), `gpt-4o-mini-transcribe`
+  (audio). These are inexpensive, widely available models; check current
+  OpenAI pricing before enabling for a team.
+- Each chat request uses JSON mode at `temperature: 0.2`. A malformed first
+  reply triggers a **second** request, so worst case is roughly 2× the tokens
+  of one call.
+- Vision (`sketch`) and audio (`voice`) cost more and are slower than text;
+  `detail: 'low'` keeps image token usage bounded.
+- Every upstream call has a **20 s timeout**. Body uploads are capped at **4 MB**
+  (protects against large base64 payloads).
+- The key stays server-side; treat the gateway like any secret-bearing process:
+  do not expose `PORT` beyond loopback and do not loosen `ALLOWED_ORIGIN`.
+
+---
+
+## 6. If the gateway is down
+
+Nothing breaks. The deterministic core does not import, call or require this
+server. With no key set, `npm run ai` still starts and health reports
+`hasKey:false`; `POST /ai` returns `503`. The app's capture → twin → cost model
+→ Excel export flow continues to run offline with no network access.
