@@ -99,3 +99,65 @@ body, .app, .studio {
 #stage-export .panel-head h3::after {
   content: '';
 }
+
+/* 10 — second pass: kill the remaining all-caps micro-label look in the Detective.
+   Only typography/colour; no element is hidden or resized. */
+#stage-capture .det-panel .kicker,
+#stage-capture .det-panel .eyebrow,
+#stage-capture .det-panel .step-head,
+#stage-capture .det-panel .panel-head .meta,
+#stage-capture .det-panel .meta,
+#stage-capture .det-panel .det-step-head,
+#stage-capture .det-panel .lab,
+#stage-capture .det-panel label,
+#stage-capture .det-ai-mode,
+#stage-capture .det-honesty-chip {
+  font-family: var(--sans) !important;
+  letter-spacing: .01em !important;
+  text-transform: none !important;
+  font-size: 11.5px !important;
+}
+#stage-capture .det-panel .det-bullet,
+#stage-capture .det-panel .det-section-title {
+  font-family: var(--human-serif) !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  text-transform: none !important;
+}
+#stage-capture .det-panel .det-honesty-chip {
+  background: #E7DFD0 !important;
+  border: 1px solid rgba(27,25,21,.2) !important;
+  color: #5B544A !important;
+  border-radius: 2px !important;
+}
+
+/* 10 — second pass: kill the remaining all-caps micro-label look in the Detective.
+   Only typography/colour; no element is hidden or resized. */
+#stage-capture .det-panel .kicker,
+#stage-capture .det-panel .eyebrow,
+#stage-capture .det-panel .step-head,
+#stage-capture .det-panel .panel-head .meta,
+#stage-capture .det-panel .meta,
+#stage-capture .det-panel .det-step-head,
+#stage-capture .det-panel .lab,
+#stage-capture .det-panel label,
+#stage-capture .det-ai-mode,
+#stage-capture .det-honesty-chip {
+  font-family: var(--sans) !important;
+  letter-spacing: .01em !important;
+  text-transform: none !important;
+  font-size: 11.5px !important;
+}
+#stage-capture .det-panel .det-bullet,
+#stage-capture .det-panel .det-section-title {
+  font-family: var(--human-serif) !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  text-transform: none !important;
+}
+#stage-capture .det-panel .det-honesty-chip {
+  background: #E7DFD0 !important;
+  border: 1px solid rgba(27,25,21,.2) !important;
+  color: #5B544A !important;
+  border-radius: 2px !important;
+}
