@@ -8,11 +8,12 @@
  *  - fetch   : same-origin GET only, never sw.js itself.
  *              navigations -> network-first, fall back to cached /index.html (or /)
  *              /samples/*  -> network-first, fall back to cache (fresh demo fixtures)
+ *              /api/*      -> never intercepted (the hosted AI proxy + health probe must be live)
  *              everything else -> cache-first, populate on miss, fall back to cache on error.
  *
  * Bump VERSION whenever public/ (unhashed) files or the shell change.
  */
-const VERSION = 'paper-twin-v5';
+const VERSION = 'paper-twin-v6';
 const CACHE_NAME = VERSION;
 const SW_PATH = new URL(self.location.href).pathname;
 const ORIGIN = self.location.origin;
@@ -293,5 +294,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(samplesNetworkFirst(request));
     return;
   }
+  // Never cache or intercept the hosted AI API (POST is skipped above; GET health must be live).
+  if (url.pathname.startsWith('/api/')) return;
   event.respondWith(cacheFirst(request));
 });

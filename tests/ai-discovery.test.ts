@@ -204,7 +204,7 @@ describe('discoverAiEndpoint — guards', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('aborts a hanging probe after the short timeout and stays offline', async () => {
+  it('aborts a hanging hosted probe after the short timeout, retries once, and stays offline', async () => {
     stubBrowser();
     vi.useFakeTimers();
     const fetchMock = vi.fn(
@@ -216,7 +216,31 @@ describe('discoverAiEndpoint — guards', () => {
     vi.stubGlobal('fetch', fetchMock);
     const pending = discoverAiEndpoint();
     await vi.advanceTimersByTimeAsync(1500);
+    await vi.advanceTimersByTimeAsync(250);
+    await vi.advanceTimersByTimeAsync(1500);
     expect(await pending).toEqual({ endpoint: null, mode: 'offline' });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls.every(([u]) => u === '/api/ai/health')).toBe(true);
+  });
+
+  it('retries a timed-out hosted probe once and reports hosted when the retry answers', async () => {
+    stubBrowser();
+    vi.useFakeTimers();
+    let call = 0;
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+      call++;
+      if (call === 1) {
+        return new Promise<never>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+        });
+      }
+      return Promise.resolve(healthOk());
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const pending = discoverAiEndpoint();
+    await vi.advanceTimersByTimeAsync(1500);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(await pending).toEqual({ endpoint: '/api', mode: 'hosted' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

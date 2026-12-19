@@ -11,7 +11,7 @@ skip them — the demo is stronger for it.
 > judged 3-minute demo uses only the paper-slip reader and AI triage (and only
 > when live AI is configured). The deterministic path already gives you the
 > Shift brief (.md), the printable Shift receipt and the Excel workbook with no
-> gateway at all. Proof that the core does not depend on it: **442/442** unit
+> gateway at all. Proof that the core does not depend on it: **443/443** unit
 > tests pass with no gateway running (25 files, including 47 `ai-agent`, 37
 > `ai-shiftloss`, 33 `functions-ai`, 35 `detective-history`, 28
 > `detective-followup`, 29 `ai`, 21 `ai-triage`, 14 `ai-logvision` and 14

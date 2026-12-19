@@ -268,7 +268,7 @@ server. With no key set, `npm run ai` still starts and health reports
 
 ## 7. Hosted proxy (Cloudflare Pages Function)
 
-The same optional AI layer can run as a same-origin Cloudflare Pages Function so a hosted demo needs no local gateway. **It is code-complete in the repo but not deployed yet** (deploy needs a Cloudflare login and the host secret).
+The same optional AI layer can run as a same-origin Cloudflare Pages Function so a hosted demo needs no local gateway. **It is deployed at https://paper-twin.pages.dev** (Cloudflare Pages project `paper-twin`; `GEMINI_API_KEY` host secret set 19 Dec 2026; deploy with `npx wrangler pages deploy dist --project-name paper-twin --branch main`).
 
 - **Routes:**
   - `POST /api/ai` — body `{ task, input }`; tasks `shiftloss` (including `input.mode: 'secondlook'`, which uses a separate second-look prompt at temperature 0) and `agent` (one model call per request; the client orchestrator drives the two turns). Other tasks are rejected (`400`).

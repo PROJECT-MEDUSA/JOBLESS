@@ -12,7 +12,7 @@ Catalyst 2026 · Biratnagar · Track: AI Agents and Workflow Automation · Niche
 - **02 Twin.** 3D factory floor (Three.js): orbit / walk, Natural / Risk / Burn lenses, cutaway, worst-offender HUD with one-click fix, rail tour, 16×16 floor-plan editor, DDA raycast view; opening the twin plays a 6.5 s cinematic build reveal (replayable via **Replay build**, skippable with click/Esc, reduced-motion aware).
 - **03 What-If.** Merge a messy shift log (CSV / TSV / pasted / `.xlsx`), cost-model playbook with ranked savings, scenario shocks, stress test, fix & compare.
 - **04 Workbook.** Live view of the 5-sheet Excel model (Read Me · Dashboard · Data · Map · Path) with formula tracing, parity and recalc proof, then export `.xlsx` (956 live formulas, 31 checks, no macros).
-- **Optional AI transport.** A local gateway (`server/ai-proxy.mjs`; `AI_PROVIDER=openai|gemini|groq`) or a same-origin Cloudflare Pages Function (`functions/api/ai.ts`, Gemini 3.5 Flash Lite, `GEMINI_API_KEY` host secret — **not deployed yet**). The client discovers the endpoint at boot (`discoverAiEndpoint()`; pill `#det-ai-mode`: "Live AI · hosted proxy" / "Live AI · local gateway" / "AI offline · deterministic mode"); `?ai=1` still selects the local gateway. With no endpoint the app is fully offline and deterministic.
+- **Optional AI transport.** A local gateway (`server/ai-proxy.mjs`; `AI_PROVIDER=openai|gemini|groq`) or a same-origin Cloudflare Pages Function (`functions/api/ai.ts`, Gemini 3.5 Flash Lite, `GEMINI_API_KEY` host secret — **deployed at https://paper-twin.pages.dev**). The client discovers the endpoint at boot (`discoverAiEndpoint()`; pill `#det-ai-mode`: "Live AI · hosted proxy" / "Live AI · local gateway" / "AI offline · deterministic mode"); `?ai=1` still selects the local gateway. With no endpoint the app is fully offline and deterministic.
 
 ## Run
 
@@ -22,7 +22,7 @@ Node 20+.
 npm install
 npm run dev                        # http://127.0.0.1:5173
 npm run build && npm run preview   # http://127.0.0.1:4173
-npm test                           # vitest suite: 442 tests in 25 files (engine, export/parity, capture, detective, hosted proxy Function, AI guards + red-team + agent, twin build-reveal timeline)
+npm test                           # vitest suite: 443 tests in 25 files (engine, export/parity, capture, detective, hosted proxy Function, AI guards + red-team + agent, twin build-reveal timeline)
 npm run e2e                        # 57 checks; needs preview running + Chrome (CHROME_PATH)
 node scripts/e2e-detective.mjs     # 36 Shift Loss Detective workflow checks (needs preview + Chrome)
 node scripts/ai-perf.mjs           # bundle budget check (entry ≤180 kB, total initial JS+CSS ≤360 kB gzip)
@@ -35,11 +35,11 @@ $env:AI_PROVIDER='gemini'; $env:GEMINI_API_KEY='...'; npm run ai
 # open http://127.0.0.1:4173/?ai=1
 ```
 
-Without a reachable gateway the app is fully offline and deterministic; an uploaded photo is not read (it says so) and the labelled synthetic sample or hand entry works. A hosted proxy (`functions/api/ai.ts`, `POST /api/ai`, `GET /api/ai/health`) is in the repo for deployment but is not live yet; when deployed the client discovers it automatically (`docs/AI_SETUP.md`).
+Without a reachable gateway the app is fully offline and deterministic; an uploaded photo is not read (it says so) and the labelled synthetic sample or hand entry works. A hosted proxy (`functions/api/ai.ts`, `POST /api/ai`, `GET /api/ai/health`) is deployed at **https://paper-twin.pages.dev** and the client discovers it automatically at boot (`docs/AI_SETUP.md`).
 
 ## Hosted demo
 
-Live URL: **pending deploy** — the hosted proxy code (`functions/api/ai.ts`, `functions/api/ai/health.ts`) and hosting config (`public/_headers`, `public/_redirects`) are in the repo, but nothing is deployed yet (deploy needs a Cloudflare login and the `GEMINI_API_KEY` host secret). Record the hosted demo URL here once deployed. Until then, run locally with `npm run demo` (build + preview on `http://127.0.0.1:4173`).
+Live URL: **https://paper-twin.pages.dev** — Cloudflare Pages project `paper-twin` (static `dist/` + Functions `functions/api/ai.ts`, `functions/api/ai/health.ts`; `GEMINI_API_KEY` host secret set). Deployed 19 Dec 2026. Run locally with `npm run demo` (build + preview on `http://127.0.0.1:4173`).
 
 ## CI
 
@@ -59,7 +59,7 @@ Live URL: **pending deploy** — the hosted proxy code (`functions/api/ai.ts`, `
 | `src/scene/`, `src/twin.ts`, `src/rail.ts` | 3D twin |
 | `src/export.ts`, `templates/` | 5-sheet Excel export (golden-template patcher) |
 | `src/capture.ts`, `src/dda.ts`, `src/compiler.ts` | sketch rectification, DDA raycast, floor compilation |
-| `tests/` | vitest suite — 442 tests in 25 files: engine, export/parity, capture, detective (`detective` 26, `detective-xlsx` 21, `detective-history` 35, `detective-followup` 28), hosted proxy Function (`functions-ai.test.ts` 33: `/api/ai` + `/api/ai/health`, origin allowlist, body caps, retries, key redaction, rate limit), AI guards + 15-test prompt-injection red-team (`ai-redteam.test.ts`), `ai-agent.test.ts` 47 (32 direct unit + 15 scenarios), `ai-shiftloss.test.ts` 37, discovery 15, twin build-reveal timeline math (`twin-reveal.test.ts` 8) |
+| `tests/` | vitest suite — 443 tests in 25 files: engine, export/parity, capture, detective (`detective` 26, `detective-xlsx` 21, `detective-history` 35, `detective-followup` 28), hosted proxy Function (`functions-ai.test.ts` 33: `/api/ai` + `/api/ai/health`, origin allowlist, body caps, retries, key redaction, rate limit), AI guards + 15-test prompt-injection red-team (`ai-redteam.test.ts`), `ai-agent.test.ts` 47 (32 direct unit + 15 scenarios), `ai-shiftloss.test.ts` 37, discovery 16, twin build-reveal timeline math (`twin-reveal.test.ts` 8) |
 | `scripts/` | e2e checks (`e2e.mjs` 57, `e2e-detective.mjs` 36), bundle budget (`ai-perf.mjs`), sample generators, Excel verification |
 | `docs/` | AI setup/security, sources, proof, runbook, eval plan, claims register |
 
@@ -68,7 +68,7 @@ Live URL: **pending deploy** — the hosted proxy code (`functions/api/ai.ts`, `
 - Every plant is a sample. The detective fixtures in `public/samples/detective/` are synthetic and labelled; figures such as NPR +4,249.8 (night shift vs 3-baseline rolling median) and NPR +4,395.3 (next-night recurrence card) are modelled on labelled example inputs — not measured savings.
 - AI reads the draft and proposes investigation prose only. All money calculations are deterministic (`src/detective/engine.ts`), and the numbers on screen come from the engine. The agent's numeric guard rejects rupee tokens, ungrounded numbers and maintenance imperatives; its deterministic fallback needs no network.
 - A separate post-fix live-agent smoke is measured and passed: 2 model calls, **8,337 ms**, fallback=false, all six sections as evidence-cited object items, 0 currency tokens (`docs/AI_EVAL.md`, raw `out/live-smoke/agent-full.json`). The 15-slip OCR benchmark remains pending. The live-agent suite executed once and produced 6/14 live passes (42.86%) plus 1/1 deliberate offline fallback; the remaining 7 provider-quota failures and 1 source-selection miss are not green. The deterministic agent suite is **47/47** (32 direct unit tests + 15 scenarios, mocked model, no network), and the 15-test red-team suite is implemented and passing; no live pass rate is inferred from one smoke or the incomplete live run.
-- The hosted proxy is code-complete but **not deployed**; no live URL is claimed. The history ledger is stored on this device only (localStorage); `user-upload` shifts are never stored as baselines.
+- The hosted proxy is deployed at **https://paper-twin.pages.dev** (Cloudflare Pages; `GEMINI_API_KEY` host secret); verified live 19 Dec 2026 — pill `Live AI · hosted proxy`, hosted slip read (4 machines · 98 %), hosted Investigate (2 calls · 3,256 ms · `fallback=false`, EN + NE). The history ledger is stored on this device only (localStorage); `user-upload` shifts are never stored as baselines.
 - No API keys in the repo. See [docs/AI_DISCLOSURE.md](docs/AI_DISCLOSURE.md), [docs/PROVENANCE.md](docs/PROVENANCE.md), [docs/CLAIMS.md](docs/CLAIMS.md) (what is and is not claimed) and [docs/AI_EVAL.md](docs/AI_EVAL.md) (eval plan; live OCR/live-gateway agent numbers pending).
 
 ## Team
@@ -76,3 +76,6 @@ Live URL: **pending deploy** — the hosted proxy code (`functions/api/ai.ts`, `
 | Member | GitHub |
 |---|---|
 | raylixxd | [@raylixxd](https://github.com/raylixxd) |
+| cotiyz | [@cotiyz](https://github.com/cotiyz) |
+| sanskar006 | [@sanskar006](https://github.com/sanskar006) |
+| yaganand | [@yaganand](https://github.com/yaganand) |

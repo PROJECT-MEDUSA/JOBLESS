@@ -60,13 +60,13 @@ function delay(ms: number): Promise<void> {
 }
 
 /**
- * Local probe with one retry when the first attempt timed out. A cold boot can
- * block the main thread for seconds; the abort timer then wins the race against
- * an already-arrived response and would otherwise report "offline" for a
- * healthy gateway. Non-timeout failures (connection refused, bad JSON) are not
- * retried.
+ * Probe with one retry when the first attempt timed out. A cold boot can block
+ * the main thread for seconds (software WebGL); the abort timer then wins the
+ * race against an already-arrived response and would otherwise report
+ * "offline" for a healthy local gateway OR hosted proxy. Non-timeout failures
+ * (connection refused, bad JSON) are not retried.
  */
-async function probeLocal(url: string): Promise<boolean> {
+async function probeWithRetry(url: string): Promise<boolean> {
   const first = await probeHealth(url);
   if (first === 'ok') return true;
   if (first !== 'timeout') return false;
@@ -83,11 +83,11 @@ export async function discoverAiEndpoint(): Promise<AiDiscoveryResult> {
 
     const raw = window.__PT_AI_ENDPOINT__;
     const local = typeof raw === 'string' && raw.trim() ? raw.trim().replace(/\/+$/, '') : '';
-    if (local && (await probeLocal(`${local}/ai/health`))) {
+    if (local && (await probeWithRetry(`${local}/ai/health`))) {
       return { endpoint: local, mode: 'local' };
     }
 
-    if ((await probeHealth('/api/ai/health')) === 'ok') {
+    if (await probeWithRetry('/api/ai/health')) {
       return { endpoint: HOSTED_ENDPOINT, mode: 'hosted' };
     }
     return offline;

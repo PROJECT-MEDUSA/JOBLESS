@@ -36,7 +36,7 @@ All money calculations are done by `src/detective/engine.ts` (and the twin-side 
 
 ## User-upload read-through
 
-A user-uploaded slip photo is read **through** the optional AI transport (local gateway or, when deployed, the hosted proxy) into a draft (`live-ai` origin) — it is never silently trusted: per-field confidence and verbatim quotes are shown, the supervisor must approve, and the guard rejects malformed responses outright. In the return-loop ledger, `user-upload` shifts are **permanently read-through**: they are never stored as baselines and never compared against another dataset. Uploaded images are not committed to the repo; real handwritten slips enter the eval corpus only with consent (`docs/AI_EVAL.md`).
+A user-uploaded slip photo is read **through** the optional AI transport (local gateway or the hosted proxy at https://paper-twin.pages.dev) into a draft (`live-ai` origin) — it is never silently trusted: per-field confidence and verbatim quotes are shown, the supervisor must approve, and the guard rejects malformed responses outright. In the return-loop ledger, `user-upload` shifts are **permanently read-through**: they are never stored as baselines and never compared against another dataset. Uploaded images are not committed to the repo; real handwritten slips enter the eval corpus only with consent (`docs/AI_EVAL.md`).
 
 ## Provenance lock
 
@@ -75,7 +75,7 @@ When the first read looks risky (`needsSecondLook`: handwritten or degraded `sli
 - **No measured savings.** Every NPR figure in demos is modelled on labelled inputs; no customer-measured saving is claimed anywhere.
 - **No fixed confidence.** Per-field confidence is a heuristic shown for review, clamped to 0..1 by the guard; it is not a calibrated probability and must not be quoted as one.
 - **No autonomous action.** Investigation suggestions carry the safety line: supervisor review required; do not change machine settings or perform maintenance based on the output (`SUGGESTION_SAFETY`; the agent guard rejects maintenance imperatives, and the next-shift card carries the same observation-only safety line in EN + NE).
-- **No required cloud dependency.** No keys in the repo, no analytics, no CDN. The AI layer is optional and off unless an endpoint is reachable: a local gateway (`server/ai-proxy.mjs`, loopback only) or, when deployed, a same-origin Cloudflare Pages Function (`functions/api/ai.ts`) that holds `GEMINI_API_KEY` as a host secret. The hosted proxy is **not deployed yet**; with neither endpoint the app is fully offline and deterministic.
+- **No required cloud dependency.** No keys in the repo, no analytics, no CDN. The AI layer is optional and off unless an endpoint is reachable: a local gateway (`server/ai-proxy.mjs`, loopback only) or a same-origin Cloudflare Pages Function (`functions/api/ai.ts`, deployed at **https://paper-twin.pages.dev**) that holds `GEMINI_API_KEY` as a host secret. With neither endpoint the app is fully offline and deterministic.
 
 ## Import boundary
 
