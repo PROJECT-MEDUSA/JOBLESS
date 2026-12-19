@@ -396,10 +396,12 @@ describe('aiMapLogHeaders (deterministic-first)', () => {
   });
 
   it('uses a mocked AI map and rewrites only the header line', async () => {
+    // Normalise checkout line endings (Windows clones may convert LF -> CRLF) so
+    // the expected header and data rows are compared on the same footing.
     const csv = readFileSync(
       resolve(process.cwd(), 'tests', 'ai-fixtures', 'ambiguous-log.csv'),
       'utf8',
-    );
+    ).replace(/\r\n/g, '\n');
     const dataRows = csv.trim().split('\n').slice(1);
     const fetchMock = mockFetch(() =>
       gatewayOk({
