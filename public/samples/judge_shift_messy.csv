@@ -1,0 +1,6 @@
+﻿# Judge card — shift register, written on the spot (messy on purpose)
+मेसिन;जोन;Load %;Temp °C;Scrap %;Power kW;Status
+Bottleneck 1;Zone A;८४ %;८२ °C;५.५ %;58 kW;चालु
+Machine 2;Zone A;72;66;३.२;34 kW;चालु
+Machine 3;Zone B;९१ %;८८ °C;७ %;61 kW;चालु
+Machine 4;Zone C;66;52;2.1;26 kW;1

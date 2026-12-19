@@ -1,0 +1,6 @@
+Asset	Block	OEE	°C	Waste	Current	Status
+Lab Server Rack	Lab	86	78	0	79 A	ON
+Library AC	Library	70	52	0	52 A	offline
+Maker Lab	Lab	60	47	2 %	43 A	1
+Kitchen	Canteen	76	58	1	49 A	running
+Pump House	Utility	68	49	0	36 A	yes

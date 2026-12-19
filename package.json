@@ -1,0 +1,39 @@
+{
+  "name": "paper-twin",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Paper Twin - sketch a factory floor, walk it in 3D, export a clean formula-driven Excel twin. Built for Catalyst 2026, Biratnagar.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "verify:xlsx": "vite-node scripts/make_samples.ts && powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify_xlsx.ps1",
+    "e2e": "node scripts/e2e.mjs",
+    "demo": "npm run build && npm run preview",
+    "ci": "node scripts/ci.mjs",
+    "ai": "node server/ai-proxy.mjs",
+    "excel": "node server/excel-bridge.mjs",
+    "test:robust": "vitest run tests/capture-robust.test.ts tests/parity.test.ts tests/import.test.ts",
+    "check:ai-secrets": "node scripts/check-ai-secrets.mjs",
+    "perf:ai": "node scripts/ai-perf.mjs"
+  },
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.2.5",
+    "@fontsource/space-grotesk": "^5.2.5",
+    "jszip": "^3.10.1",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.180.0",
+    "jsdom": "^26.1.0",
+    "playwright-core": "^1.56.0",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.0",
+    "vitest": "^3.2.4"
+  }
+}

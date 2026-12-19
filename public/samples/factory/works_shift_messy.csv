@@ -1,0 +1,10 @@
+﻿# Biratnagar Works — hand-copied shift register, Dec 2026 (messy on purpose)
+मेसिन;जोन;Load %;Temp °C;Scrap %;Power kW;Status
+Injection Moulder;Forming;८८ %;८६ °C;६.५ %;62 kW;चालु
+Chiller Unit;Utility;74%;68;० %;40 kW;चालु
+# page 2 of the register — header re-pasted by the supervisor
+मेसिन;जोन;Load %;Temp °C;Scrap %;Power kW;Status
+Granulator;Recycling;;58 °C;४.५%;24 kW;चालु
+Printing Line;"Printing, Bay 2";७८ %;64 °C;३.२ %;30 kW;चालु
+Packing Bench;Packing;55;40;1.2;९ kW;1
+Extra Winder;Store;50;35;0;9 kW;0

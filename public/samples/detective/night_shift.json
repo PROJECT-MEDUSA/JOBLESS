@@ -1,0 +1,78 @@
+{
+  "id": "night-shift-synthetic",
+  "label": "Night shift — synthetic sample (18 Dec 2026)",
+  "source": "synthetic-sample",
+  "disclaimer": "Synthetic sample data — not a real factory log.",
+  "image": "samples/detective/night_shift_slip.svg",
+  "response": {
+    "doc_type": "shift_log",
+    "language": "en",
+    "shift": {
+      "date": { "value": "18 Dec 2026", "confidence": 0.95, "quote": "18 Dec 2026" },
+      "shift_name": { "value": "Night", "confidence": 0.97, "quote": "NIGHT" },
+      "supervisor": { "value": "R. Thapa", "confidence": 0.72, "quote": "R Thapa" },
+      "shift_length_min": { "value": 480, "confidence": 0.9, "quote": "480 min" }
+    },
+    "machines": [
+      {
+        "machine": { "value": "Blow Moulder 1", "confidence": 0.96, "quote": "Blow Moulder 1" },
+        "runtime_min": { "value": 428, "confidence": 0.97, "quote": "428" },
+        "output_units": { "value": 4320, "confidence": 0.95, "quote": "4,320" },
+        "rejected_units": { "value": 372, "confidence": 0.62, "quote": "372?" },
+        "energy_kwh": { "value": 448, "confidence": 0.88, "quote": "448" },
+        "crops": {
+          "machine": { "x": 6.0, "y": 34.7, "w": 24.0, "h": 8.4 },
+          "runtimeMin": { "x": 31.3, "y": 34.7, "w": 14.4, "h": 8.4 },
+          "outputUnits": { "x": 47.3, "y": 34.7, "w": 15.4, "h": 8.4 },
+          "rejectedUnits": { "x": 64.3, "y": 34.7, "w": 13.9, "h": 8.4 },
+          "energyKwh": { "x": 79.8, "y": 34.7, "w": 13.9, "h": 8.4 }
+        }
+      },
+      {
+        "machine": { "value": "Capsule Press", "confidence": 0.96, "quote": "Capsule Press" },
+        "runtime_min": { "value": 466, "confidence": 0.95, "quote": "466" },
+        "output_units": { "value": 3560, "confidence": 0.93, "quote": "3,560" },
+        "rejected_units": { "value": 58, "confidence": 0.9, "quote": "58" },
+        "energy_kwh": { "value": 242, "confidence": 0.86, "quote": "242" },
+        "crops": {
+          "machine": { "x": 6.0, "y": 45.1, "w": 24.0, "h": 8.4 },
+          "runtimeMin": { "x": 31.3, "y": 45.1, "w": 14.4, "h": 8.4 },
+          "outputUnits": { "x": 47.3, "y": 45.1, "w": 15.4, "h": 8.4 },
+          "rejectedUnits": { "x": 64.3, "y": 45.1, "w": 13.9, "h": 8.4 },
+          "energyKwh": { "x": 79.8, "y": 45.1, "w": 13.9, "h": 8.4 }
+        }
+      },
+      {
+        "machine": { "value": "Preform QC", "confidence": 0.96, "quote": "Preform QC" },
+        "runtime_min": { "value": 474, "confidence": 0.96, "quote": "474" },
+        "output_units": { "value": 4790, "confidence": 0.94, "quote": "4,790" },
+        "rejected_units": { "value": 22, "confidence": 0.91, "quote": "22" },
+        "energy_kwh": { "value": 92, "confidence": 0.82, "quote": "92" },
+        "crops": {
+          "machine": { "x": 6.0, "y": 55.6, "w": 24.0, "h": 8.4 },
+          "runtimeMin": { "x": 31.3, "y": 55.6, "w": 14.4, "h": 8.4 },
+          "outputUnits": { "x": 47.3, "y": 55.6, "w": 15.4, "h": 8.4 },
+          "rejectedUnits": { "x": 64.3, "y": 55.6, "w": 13.9, "h": 8.4 },
+          "energyKwh": { "x": 79.8, "y": 55.6, "w": 13.9, "h": 8.4 }
+        }
+      },
+      {
+        "machine": { "value": "Label Line", "confidence": 0.96, "quote": "Label Line" },
+        "runtime_min": { "value": 470, "confidence": 0.94, "quote": "470" },
+        "output_units": { "value": 4790, "confidence": 0.88, "quote": "4,790" },
+        "rejected_units": { "value": 20, "confidence": 0.9, "quote": "20" },
+        "energy_kwh": { "value": 108, "confidence": 0.8, "quote": "108" },
+        "crops": {
+          "machine": { "x": 6.0, "y": 66.0, "w": 24.0, "h": 8.4 },
+          "runtimeMin": { "x": 31.3, "y": 66.0, "w": 14.4, "h": 8.4 },
+          "outputUnits": { "x": 47.3, "y": 66.0, "w": 15.4, "h": 8.4 },
+          "rejectedUnits": { "x": 64.3, "y": 66.0, "w": 13.9, "h": 8.4 },
+          "energyKwh": { "x": 79.8, "y": 66.0, "w": 13.9, "h": 8.4 }
+        }
+      }
+    ],
+    "notes": ["valve leak? stop ~52 min — ask shift incharge", "rejected bin recounted once"],
+    "overall_confidence": 0.87,
+    "warnings": ["Rejected count for Blow Moulder 1 is red-circled and hard to read — supervisor should confirm."]
+  }
+}

@@ -1,0 +1,9 @@
+# Sunsari PET — shift log (messy on purpose)
+मेसिन;जोन;Load %;Temp °C;Scrap %;Power kW;Status
+Blow Moulder 1;Forming;94%;92 °C;७ %;72 kW;चालु
+Capsule Press;Compress;;71 °C;3;38 kW;चालु
+# re-pasted header from the next page
+मेसिन;जोन;Load %;Temp °C;Scrap %;Power kW;Status
+Preform QC;QC;66 %;42;2 %;16 kW;बन्द
+Label Line;"Packing, Line 2";58;39 °C;1%;21 kW;1
+Extra Rewinder;Store;50;35;0;9 kW;0

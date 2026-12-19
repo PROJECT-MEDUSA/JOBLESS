@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Paper Twin">
+  <title>Paper Twin</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1A1A21"/>
+      <stop offset="0.55" stop-color="#111114"/>
+      <stop offset="1" stop-color="#0A0A0D"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.72" cy="0.74" r="0.62">
+      <stop offset="0" stop-color="#FF4D00" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#FF4D00" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- full-bleed obsidian tile (safe for maskable + apple-touch masks) -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#glow)"/>
+
+  <!-- paper -> twin: a 2x2 paper grid on top, extruded into a solid block -->
+  <!-- left face (bone-dim, 2x2 grid) -->
+  <polygon points="103.6,174 256,262 256,438 103.6,350" fill="#B9B6AE"/>
+  <g stroke="#0E0E10" stroke-opacity="0.30" stroke-width="7">
+    <line x1="179.8" y1="218" x2="179.8" y2="394"/>
+    <line x1="103.6" y1="262" x2="256" y2="350"/>
+  </g>
+  <!-- right face (signal orange, 2x2 grid) -->
+  <polygon points="256,262 408.4,174 408.4,350 256,438" fill="#FF4D00"/>
+  <g stroke="#0E0E10" stroke-opacity="0.24" stroke-width="7">
+    <line x1="332.2" y1="218" x2="332.2" y2="394"/>
+    <line x1="256" y1="350" x2="408.4" y2="262"/>
+  </g>
+  <!-- top face (bone paper, 2x2 grid) -->
+  <polygon points="256,86 408.4,174 256,262 103.6,174" fill="#F4F2ED"/>
+  <g stroke="#C9C4B8" stroke-width="7">
+    <line x1="179.8" y1="130" x2="332.2" y2="218"/>
+    <line x1="332.2" y1="130" x2="179.8" y2="218"/>
+  </g>
+  <!-- the bottleneck cell: orange on paper, extruded into the twin below -->
+  <polygon points="332.2,130 408.4,174 332.2,218 256,174" fill="#FF4D00"/>
+  <!-- crisp seams -->
+  <g fill="none" stroke="#0E0E10" stroke-opacity="0.22" stroke-width="5" stroke-linejoin="round">
+    <polyline points="103.6,174 256,86 408.4,174"/>
+    <polyline points="103.6,174 256,262 408.4,174"/>
+    <line x1="256" y1="262" x2="256" y2="438"/>
+  </g>
+</svg>

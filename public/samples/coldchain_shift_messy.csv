@@ -1,0 +1,10 @@
+"Shift 2 log, Biratnagar Cold Chain Hub",,,,,
+# columns came from the compressor panel export
+Machine,Area,Load %,Temp,Scrap,Ampere,Run
+Chiller 2,Chiller,72 %,68,1,72 A,yes
+Dock 2,Dock,55,45,1,17,online
+Blast Freezer#1,Freezer,८८,62,2 %,95 A,1
+Unknown Compressor,Utility,60,55,1,40,1
+Ice Plant,Utility,70,70,1,60,active
+Sorting Bay,Sort,64,44,3,"29 A",yes
+Dock 1,Dock,80,51,2,20,true
