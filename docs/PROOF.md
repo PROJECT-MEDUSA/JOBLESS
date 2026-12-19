@@ -329,3 +329,10 @@ Note: the 5-sheet twin workbook's equivalent proof is already closed (§4, Excel
 ## 15. Demo print kit regenerated (20 Dec 2026, ~02:40 NPT)
 
 `demo-kit/cue-card.pdf` (3 pp) and `demo-kit/detective-90s.pdf` (2 pp) re-rendered from the current markdown sources with headless Chrome (A4, print backgrounds, page footers); `demo-kit/judge-sheet.pdf` (1 p) re-rendered from its HTML. The stale cue-card render (pre-typed-intake, no `461`/`39/39`) is replaced. A share/print folder was assembled at `Downloads/Paper-Twin-Print-Kit/`: one-pager, cue card, detective 90 s, judge sheet, judge card, 3-minute demo script, judge Q&A (12 questions), AI-layer Q&A (8 questions), optional AI inserts, proof checklist, plus `00-Print-Pack-ALL.pdf` (24 pp, A4). No code changes; repo tree otherwise unchanged.
+
+
+---
+
+## 16. Compile-time measurement (20 Dec 2026, ~04:10 NPT)
+
+`node out/preflight/measure-compile.mjs` (headless Chrome, SwiftShader, 1440×900, hosted build): five cold page loads → click **Floor sketch → 3D twin** → **Build twin** → twin stage visible: **1,733 / 1,357 / 1,318 / 1,403 / 1,701 ms** → **median 1,403 ms, max 1,733 ms**. This is the local deterministic capture/compile path (Canvas2D + Three.js) — no AI endpoint, no API key, no agent call. The AI layer is optional and, if anything, adds latency. "Under 15 seconds" is therefore a safe upper bound, not a claim that depends on a model.
