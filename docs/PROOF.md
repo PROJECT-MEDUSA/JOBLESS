@@ -226,22 +226,19 @@ Run on the demo laptop with Wi-Fi **off** (airplane mode), stopwatch running:
 
 ---
 
-## 9. Detective `.xlsx` live-formula recalc proof — PENDING
+## 9. Detective `.xlsx` live-formula recalc proof — PASSED (19 Dec 2026, Excel 16.0)
 
-**Status: to be verified once locally in Excel/LibreOffice; record the edit→recalc result here.** This section is a placeholder, not a result — no numbers are claimed until the check below has actually been run (rule of this file: a number only appears if it came from a command, a test, or a file).
+**Status: PASSED — recorded edit→recalc run in desktop Excel 16.0 via COM on 19 Dec 2026, 18:44 local (NST).** Raw output: `out/detective-recalc.txt`; workbook `out/detective-proof.xlsx` (7,704 bytes) + expected-value files `out/detective-proof-expected.json` and `out/detective-proof-edit-expected.json`.
 
-The Detective export (`src/detective/xlsx.ts`, confirmed-shift 2-sheet packet) writes live formulas, not baked values. The proof to record:
-
-1. Export a confirmed-shift Detective `.xlsx` from the app (note the slip origin badge: synthetic sample vs live read).
-2. Open it in desktop Excel or LibreOffice Calc; force a full recalculation.
-3. Edit one input cell (e.g. a rejected-units or tariff input) and confirm the dependent loss formulas recalculate to the same values the deterministic engine (`src/detective/engine.ts`) computes for the edited inputs.
-4. Scan for error literals (`#REF!`, `#NAME?`, `#VALUE!`, `#DIV/0!`) — expect 0.
+**What was run.** `npx vite-node scripts/detective_xlsx_proof.ts` builds a confirmed-shift Detective workbook from the synthetic sample slip (`public/samples/detective/night_shift.json`, labelled synthetic) against the `morning_baseline.json` snapshot, with example inputs tariff 8.55 NPR/kWh, unit margin 12 NPR/unit, downtime 900 NPR/hr, shift length 480 min and fixed `approvedAt` / `generatedAt`. Blow Moulder 1 carries stop segments `breakdown 20 min` + `power_cut 15 min` so the stop columns are exercised. `scripts/verify_detective_xlsx.ps1` opens the workbook in Excel via COM (`Workbooks.Open`), calls `CalculateFullRebuild`, compares every formula cell on `Shift Loss` against the deterministic engine (`src/detective/engine.ts`), scans both sheets' used ranges for error literals, edits the two input cells, rebuilds and compares again, then closes without saving.
 
 | Check | Result |
 | --- | --- |
-| Opens clean in Excel / LibreOffice (version recorded) | — (pending local verification) |
-| Edit → full recalc matches engine for edited inputs | — (pending local verification) |
-| Error literals after recalc | — (pending local verification) |
-| Date / tool / file path of the run | — (record here when run) |
+| Opens clean in Excel / LibreOffice (version recorded) | **Excel 16.0 (COM)** — opened clean; sheets `Shift Loss`, `Formulas & Notes`; pass 1 after `CalculateFullRebuild`: **77 formula cells compared, 0 mismatches** (tolerance 0.01) against `out/detective-proof-expected.json` (4 current machine rows 20–23, shift total row 24, 4 baseline rows 29–32, baseline total row 33, anomaly deltas B36:B40). |
+| Edit → full recalc matches engine for edited inputs | **PASS** — edited `B14` (Unit margin, located by column-A label) **12 → 15** and `B13` (Tariff) **8.55 → 9.00**, then `CalculateFullRebuild`: **77 formula cells compared, 0 mismatches** against `out/detective-proof-edit-expected.json`; **31/31** dependent cells changed, **20/20** input-independent cells unchanged. Examples (before → after, Excel values): `J20` 4464 → 5580, `L20` 3830.4 → 4032, `M20` 8594.4 → 9912, shift total `M24` 14023.5 → 15840, baseline `M29` 4824.6 → 5298, baseline total `M33` 10125.6 → 11088, extra cost vs baseline `B36` 3769.8 → 4614; `B37` reject-rate delta stays 5.97 pp, `B38` downtime delta stays 25 min. |
+| Error literals after recalc | **0** — 1,034 cells scanned across both sheets after the first rebuild and again after the edit rebuild (`#REF!`, `#NAME?`, `#VALUE!`, `#DIV/0!`, `#N/A`, `#NUM!`, `#NULL!`). |
+| Date / tool / file path of the run | 19 Dec 2026, 18:44 local (NST) · desktop Excel 16.0 COM via `scripts/verify_detective_xlsx.ps1` · `out/detective-proof.xlsx` → log `out/detective-recalc.txt` · closed without saving (file SHA-256 unchanged, `0806f74d…e0b4039`). |
+
+**Stop columns (same run).** Blow Moulder 1 row 20: `F20` controllable stop = **20** min, `G20` external (`power_cut`) = **15** min, `H20` unclassified = **0**; `K20` downtime loss = **NPR 300** = 20 ÷ 60 × 900, i.e. only the 20 controllable minutes are priced — the 15 external `power_cut` minutes are shown but never priced (the live formulas never reference G/H for pricing).
 
 Note: the 5-sheet twin workbook's equivalent proof is already closed (§4, Excel COM parity, 18 Dec 2026); this section covers the **Detective** packet specifically. CI deliberately does not run Excel/LibreOffice steps — this check is a local, recorded one.
