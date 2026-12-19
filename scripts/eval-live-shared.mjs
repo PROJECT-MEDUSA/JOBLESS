@@ -175,7 +175,7 @@ export function failureLabel(errorOrCode) {
   if (/guard/.test(code)) return 'strict-guard-rejection';
   if (/evidence/.test(code)) return 'evidence-reference-failure';
   if (/model-mismatch/.test(code)) return 'model-mismatch';
-  if (/ocr-doc-type|ocr-machines-empty|ocr-response-invalid/.test(code)) return 'slip-response-schema-failure';
+  if (/ocr-doc-type|ocr-machines-empty|ocr-response-invalid|ocr-machine-count-mismatch/.test(code)) return 'slip-response-schema-failure';
   if (/gateway-http/.test(code)) return 'gateway-http-status';
   if (/json/.test(code)) return 'json-schema-or-parse-failure';
   if (/corpus|consent|image|ground-truth|slip-text/.test(code)) return 'corpus-contract-failure';

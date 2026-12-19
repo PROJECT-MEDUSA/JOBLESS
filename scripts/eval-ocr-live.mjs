@@ -571,6 +571,7 @@ async function selfTests() {
       const extraRows = await attempt(extraPrediction);
       assert.equal(extraRows.summary.response_valid, false);
       assert.equal(extraRows.summary.failure.code, 'ocr-machine-count-mismatch');
+      assert.equal(extraRows.summary.failure.label, 'slip-response-schema-failure');
       assert.equal(extraRows.raw.guarded_response, null);
       assert.equal(extraRows.summary.scores.exact_match.total, 4);
       assert.equal(extraRows.summary.scores.exact_match.matched, 0, 'an extra hallucinated machine must not preserve numeric credit');
