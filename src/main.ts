@@ -55,7 +55,7 @@ import { looksLikeXlsx, pastedTableToCsv, xlsxToCsv } from './import';
 import { initPwa, isStandalone } from './pwa';
 // Optional AI layer — small client is always available; heavy modules load on demand.
 import { aiHealth, isAiEnabled } from './ai/client';
-import { discoverAiEndpoint } from './ai/discovery';
+import type { AiDiscoveryResult } from './ai/discovery';
 import type { AiSketchResult } from './ai/sketch';
 import type { AiPanelHandle } from './ui/ai-panel';
 const aiLoaders = {
@@ -70,7 +70,7 @@ const aiLoaders = {
 };
 import { ANNUAL_HOURS_NOTE, FIELD_SAMPLE_NOTE, PARAM_META, SOURCES, sourceById, sourcesFor } from './sources';
 import { loadTemplate } from './template';
-import { createTwin, type CameraShot, type CameraState, type TwinHandle, type TwinView } from './twin';
+import type { CameraShot, CameraState, TwinHandle, TwinView } from './twin';
 import { paintGrid } from './ui/grid-canvas';
 import {
   previewPlaybook,
@@ -690,8 +690,9 @@ function probeAiHealth(): Promise<void> {
  * discoverAiEndpoint so a static preview stays console-error-free.
  */
 async function initAiDiscovery(): Promise<void> {
-  let res: Awaited<ReturnType<typeof discoverAiEndpoint>>;
+  let res: AiDiscoveryResult;
   try {
+    const { discoverAiEndpoint } = await import('./ai/discovery');
     res = await discoverAiEndpoint();
   } catch {
     res = { endpoint: null, mode: 'offline' };
@@ -2458,10 +2459,12 @@ function refreshXray(): void {
   $('#xray-probe').innerHTML = `probe <b>${esc(label)}</b> · ${frame.hitDist.toFixed(1)} m · ${viewCart.rail.length} rail pts`;
 }
 
-function initTwin(): TwinHandle | null {
+async function initTwin(): Promise<TwinHandle | null> {
   const canvas = $<HTMLCanvasElement>('#twin');
   let handle: TwinHandle | null = null;
   try {
+    // Lazy: three.js + the 3D scene modules load on demand so they stay out of the initial bundle.
+    const { createTwin } = await import('./twin');
     handle = createTwin(
       canvas,
       {
@@ -4326,7 +4329,7 @@ function initPwaUi(): void {
 applyAiOptIn();
 void initAiDiscovery();
 updateStressLabels();
-twin = initTwin();
+twin = await initTwin();
 loadPreset('pet-plant', { silent: true });
 // Shared state bridge: modules read the live plant through plantSnapshot().
 setPlantProvider(() => ({
