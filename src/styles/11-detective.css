@@ -782,3 +782,21 @@
   .det-stop-add, .det-stop-remove, .det-stop-reason, .det-stop-min, .det-bill-summary { transition: none; }
   .det-trace-step, .det-whatif, .det-ai-pill, .det-verdict { transition: none; }
 }
+
+/* --------------------------------------------------------------- 13 TYPED INTAKE (P3.5) */
+.det-typed { display: grid; gap: 6px; margin-top: 10px; min-width: 0; }
+.det-typed-hint {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--faint);
+}
+.det-typed-input {
+  width: 100%; max-width: 100%; box-sizing: border-box; min-height: 64px; padding: 8px 10px;
+  font-family: var(--mono); font-size: 12px; line-height: 1.5; color: var(--ink);
+  background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 8px;
+  resize: vertical;
+}
+.det-typed-input::placeholder { color: var(--faint); }
+.det-typed-input:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
+@media (max-width: 560px) {
+  .det-typed-input { min-height: 88px; font-size: 12px; }
+}

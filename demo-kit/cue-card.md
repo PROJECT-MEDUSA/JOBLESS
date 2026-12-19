@@ -10,7 +10,7 @@
 
 *Stat: The Kathmandu Post, 20 May 2025 (industry estimates, not audited); docs/SOURCES.md §5.*
 
-If a judge asks what is real: **real** = Excel engine, 443/443 tests, deterministic workbook, offline-first PWA; **modelled** = sample plants, burn model, every NPR figure; **not yet** = no customer, no signed pilot; live AI needs a key via `?ai=1` + local proxy. Say it plainly — it buys more credit than hedging.
+If a judge asks what is real: **real** = Excel engine, 461/461 tests, deterministic workbook, offline-first PWA; **modelled** = sample plants, burn model, every NPR figure; **not yet** = no customer, no signed pilot; live AI needs a key via `?ai=1` + local proxy. Say it plainly — it buys more credit than hedging.
 
 ---
 
@@ -29,7 +29,7 @@ If a judge asks what is real: **real** = Excel engine, 443/443 tests, determinis
 baseline: worst line **Blow Moulder 1 — NPR 3,289/hr**, risk **65.3 %**, playbook *"Forming: Check coolant flow, clean heat exchanger, verify fan"*, rail pointer **step 96 (T 97.0)**; plant **NPR 7,671/hr**; after Apply Fix **NPR 6,315/hr**; saved **NPR 1,356/hr** = **NPR 3.38M/yr** (× 2,496 h/yr = 48 h/wk × 52 wks).
 Shift Loss Detective (synthetic sample, modelled): Blow Moulder 1 428 min · 4,320 good · 372 rejected → **7.93 %** vs baseline **1.96 %** (**+5.97 pp**); example inputs (tariff 8.55, margin 12, downtime 900/hr) → **extra cost NPR +4,249.8** (9,074.4 vs 4,824.6); rolling median of 3 night baselines → claim **n=3**, crossing yes, material yes. Stops: controllable (breakdown / material wait / changeover) priced; external (power cut / planned) shown, never priced; unclassified blocks approval. Next shift 425 min · 4,300 · 380 → **8.12 %** vs **1.98 %** (n=4) → **Recurred**, extra **NPR +4,395.3**, EN/NE card with copy + print.
 AI triage (optional, `03 Shift & What-If`): proposals are priced by the deterministic engine; a patch that does not strictly cut burn is rejected and Apply is disabled. Offline = deterministic top-3 plan — read the number on the card.
-Workbook: **5 sheets** (Read Me · Dashboard · Data · Map · Path) · **956 live formulas** (6 / 21 / 729 / 0 / 200) · **31/31 checks** (12 pre-flight + 19 post-build) · ~36.8 KB CLI sample · 0 error literals · **4/4 preset workbooks + browser download passed Excel 16.0 COM parity**, 0 mismatches · **443/443 unit tests** (25 files).
+Workbook: **5 sheets** (Read Me · Dashboard · Data · Map · Path) · **956 live formulas** (6 / 21 / 729 / 0 / 200) · **31/31 checks** (12 pre-flight + 19 post-build) · ~36.8 KB CLI sample · 0 error literals · **4/4 preset workbooks + browser download passed Excel 16.0 COM parity**, 0 mismatches · **461/461 unit tests** (26 files).
 Other presets (if asked): Cold Chain **NPR 13,791/hr** (6 machines) · Civic Campus **NPR 3,851/hr** (5) · Biratnagar Works **NPR 7,218/hr** (5, worst Injection Moulder NPR 2,261/hr, NEA 8.55 NPR/kWh — illustrative sample).
 **Judge mode (`J`, `#btn-judge`, `#judge-steps`):** reads the printed judge card + `judge_shift_messy.csv` → 4 machines · plant **NPR 9,307/hr** · worst **Machine 3 at NPR 3,112/hr (63.7 % risk)** · Apply Fix **−NPR 1,336/hr = −NPR 3.33M/yr**.
 
@@ -64,7 +64,7 @@ Other presets (if asked): Cold Chain **NPR 13,791/hr** (6 machines) · Civic Cam
 
 ## Pre-stage 5-minute checklist (short form — full runbook in `proof-checklist.md`)
 
-- `[ ]` `npm run demo` running → `http://127.0.0.1:4173` open, **PET preset** booted (press `1`), plant burn reads **NPR 7,671/hr**; final build verified: **443/443 unit tests** (25 files), fresh post-fix **57/57 E2E + 36/36 Shift Loss Detective checks**, bundle budget PASS, 4/4 Excel COM parity; one live-agent smoke passed with 2 model calls · 8,337 ms, fallback=false and evidence-cited object items; the live suite completed with 6/14 live passes (42.86%) plus 1/1 deliberate offline fallback, 7 provider-quota failures and 1 source-selection miss.
+- `[ ]` `npm run demo` running → `http://127.0.0.1:4173` open, **PET preset** booted (press `1`), plant burn reads **NPR 7,671/hr**; final build verified: **461/461 unit tests** (26 files), fresh post-fix **57/57 E2E + 39/39 Shift Loss Detective checks**, bundle budget PASS, 4/4 Excel COM parity; one live-agent smoke passed with 2 model calls · 8,337 ms, fallback=false and evidence-cited object items; the live suite completed with 6/14 live passes (42.86%) plus 1/1 deliberate offline fallback, 7 provider-quota failures and 1 source-selection miss.
 - `[ ]` **AI mode chosen:** live = `npm run ai` with key running, Wi-Fi on, open `http://127.0.0.1:4173/?ai=1`, rehearse one live slip read + **Run AI triage**; offline = Wi-Fi off, rehearse `#det-slip-sample` → **Approve values for calculation** → **Investigate with AI** (deterministic brief) → **Load next shift** (Recurred card). Either way, know the fallback line.
 - `[ ]` Desktop Excel installed and signed in; one backup `.xlsx` already open once to dismiss first-run dialogs. `Ctrl+\`` works.
 - `[ ]` Optional bridge: `npm run excel` running (127.0.0.1:8788). In **04 Workbook** click **Check bridge once** → "EXCEL 16.0 · BRIDGE READY"; rehearse Open in Excel → Verify (116/116) → edit `Data!T7` → Pull edits → Close Excel file. Skip if not needed.

@@ -39,6 +39,7 @@ import {
   stopTotals,
   suggestionFor,
 } from '../detective/engine';
+import { parseTypedSlip, typedSlipToWire } from '../detective/textparse';
 import {
   SHIFTLOSS_TIMEOUT_MS,
   aiReadShiftSlipWithSecondLook,
@@ -105,6 +106,7 @@ const NEXT_SHIFT_URL = 'samples/detective/next_night_shift.json';
 const NEXT_SHIFT_LABEL = 'Synthetic sample slip (next night shift) — NOT a real factory log';
 const PLANT_SOURCES_URL = 'knowledge/plant_sources.json';
 const SYNTHETIC_LABEL = 'Synthetic sample slip (night shift) — NOT a real factory log';
+const TYPED_LABEL = 'Typed text — parsed draft, review before approving';
 const EXAMPLE_NOTE =
   'Example inputs: tariff 8.55 (NEA 11 kV normal, published), margin NPR 12, downtime NPR 900/hr — labelled examples, not from a real plant. Confirm before relying on them.';
 
@@ -425,6 +427,19 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
   resetBtn.type = 'button';
   actions.append(sampleBtn, manualBtn, resetBtn);
 
+  // Typed / pasted intake (P3.5): plain text -> the same editable draft, never auto-approved.
+  const typedWrap = el('div', 'det-typed');
+  const typedHint = el('div', 'det-typed-hint', 'OR TYPE / PASTE THE FIGURES — ONE MACHINE PER LINE, LABELLED NUMBERS');
+  const textInput = el('textarea', 'det-typed-input');
+  textInput.id = 'det-text-input';
+  textInput.rows = 3;
+  textInput.placeholder = 'Blow Moulder 1: runtime 428 min, output 4320, rejected 372, energy 310 kWh';
+  textInput.setAttribute('aria-label', 'Type or paste shift figures');
+  const textBtn = el('button', 'det-btn', 'Read typed slip');
+  textBtn.id = 'det-text-read';
+  textBtn.type = 'button';
+  typedWrap.append(typedHint, textInput, textBtn);
+
   const statusEl = el('div', 'det-status', 'No slip loaded — try the synthetic sample, or enter values by hand.');
   statusEl.id = 'det-status';
   statusEl.dataset.state = 'idle';
@@ -443,7 +458,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     'det-source-note',
     'Synthetic sample = generated for this demo, not a real factory log. A live photo is read by the AI gateway and always stays a draft until you approve it.',
   );
-  srcCard.append(srcHead, drop, previewWrap, actions, statusEl, loadingRow, srcNote);
+  srcCard.append(srcHead, drop, previewWrap, actions, typedWrap, statusEl, loadingRow, srcNote);
 
   // --- Card 2: review ------------------------------------------------------
   const revCard = el('div', 'det-card det-review');
@@ -2310,6 +2325,48 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     renderAll();
   };
 
+  /**
+   * P3.5 typed intake. Deterministic parser only — no network, no invented values.
+   * A parsed slip is an ordinary unapproved draft: review first, then approve.
+   */
+  const readTyped = (): void => {
+    if (destroyed) return;
+    abortInFlight();
+    seq++;
+    const raw = textInput.value ?? '';
+    if (!raw.trim()) {
+      setStatus('Type or paste the shift figures first — one machine per line with labelled numbers.', 'error');
+      return;
+    }
+    const parsed = parseTypedSlip(raw, hooks.getMachineNames());
+    if (!parsed) {
+      setStatus(
+        'Could not parse the typed text — label the numbers (runtime, output, rejected, energy) or use "Enter values by hand". Nothing was loaded.',
+        'error',
+      );
+      toast('Could not parse the typed slip.', 'warn');
+      audit('detective', 'Typed slip parse failed', `${raw.trim().length} chars`);
+      return;
+    }
+    const wire = guardDetectiveSlip(typedSlipToWire(parsed));
+    if (!wire) {
+      setStatus('Typed slip rejected by the guard — use "Enter values by hand". Nothing was loaded.', 'error');
+      return;
+    }
+    draft = draftFromSlip(wire, { source: 'manual', sourceLabel: TYPED_LABEL, imageUrl: null });
+    supervisorQuestion = null;
+    clearRecurrence();
+    setPreview(null);
+    const notes = parsed.warnings.length ? ` · ${parsed.warnings.length} note(s)` : '';
+    setStatus(
+      `Typed text parsed — ${draft.machines.length} machine row(s) as a draft${notes}. Review every value, then approve.`,
+      'ready',
+    );
+    toast('Typed slip parsed — review before approving.');
+    audit('detective', 'Typed slip parsed', `${draft.machines.length} rows · ${parsed.warnings.length} note(s)`);
+    renderAll();
+  };
+
   const processLive = async (dataUrl: string): Promise<void> => {
     if (destroyed) return;
     abortInFlight();
@@ -2458,6 +2515,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
   });
   on(sampleBtn, 'click', () => void loadSyntheticSample());
   on(manualBtn, 'click', () => startManual());
+  on(textBtn, 'click', readTyped);
   on(resetBtn, 'click', () => reset());
   on(cancelBtn, 'click', () => cancelLive());
   on(approveBtn, 'click', () => approve());
