@@ -277,6 +277,8 @@ Note: the 5-sheet twin workbook's equivalent proof is already closed (§4, Excel
 
 **Screenshots.** `out/e2e/16-reveal-mid.png`, `out/e2e/16-reveal-final.png`; frame capture in `out/verify-reveal5/` (`ts-2000ms.jpg` machines + conveyors landing, `ts-5600ms.jpg` dolly with the machine centred, `final-bottleneck.png` end state).
 
+**Scene fix — overhead pipe terminations (19 Dec 2026, `fix(twin)`).** The overhead copper + steel service pipes (`src/scene/rail.ts`) are one open Catmull-Rom run following the conveyor route from the first to the last machine; the copper pipe previously ended as a raw open tube in mid-air above the end stations and the copper riser drops stopped 0.11 m short of the run. Fixed: flanged end collars + caps on both pipe ends, and a copper elbow stub + joint sphere connecting every station's copper riser into the overhead copper run. Verified on the rebuilt twin (`out/audit/reveal-final.png` vs `out/reveal-live/t-final.png`); gate re-run: 443/443 tests, 57/57 + 36/36 e2e, build OK, ai-perf PASS (entry 63.48 kB / total 210.80 kB gzip, lazy `twin` 68.95 kB), secrets PASS.
+
 **Honest note.** The reveal runs on the real twin from the live cartridge — no Blender GLBs, no new assets, no new dependencies, no AI calls.
 
 

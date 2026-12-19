@@ -339,6 +339,27 @@ export function buildProductionLine(
     copperPipe.castShadow = true;
     group.add(copperPipe);
 
+    // End collars: the open tube ends terminate in a flanged fitting instead of a raw cut.
+    const addEndCollar = (curve: THREE.CatmullRomCurve3, radius: number, mat: THREE.Material): void => {
+      const zAxis = new THREE.Vector3(0, 0, 1);
+      for (const u of [0.004, 0.996]) {
+        const p = curve.getPointAt(u);
+        const tan = curve.getTangentAt(u).normalize();
+        const collar = new THREE.Mesh(pool.torus(radius + 0.016, 0.013, 6, 14), mat);
+        collar.position.copy(p);
+        collar.quaternion.setFromUnitVectors(zAxis, tan);
+        collar.castShadow = true;
+        group.add(collar);
+        const cap = new THREE.Mesh(pool.cyl(radius + 0.012, radius + 0.012, 0.03, 12), mat);
+        cap.position.copy(p).addScaledVector(tan, u < 0.5 ? -0.012 : 0.012);
+        cap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan);
+        cap.castShadow = true;
+        group.add(cap);
+      }
+    };
+    addEndCollar(steelCurve, 0.036, mats.machineSteel);
+    addEndCollar(copperCurve, 0.024, mats.machineCopper);
+
     // Pipe stanchions with base plates + clamp rings
     const postXs: InstXform[] = [];
     const baseXs: InstXform[] = [];
@@ -385,6 +406,16 @@ export function buildProductionLine(
     wheel.rotation.x = Math.PI / 2;
     wheel.position.set(st.cx + 0.11, Math.min(copperTop - 0.12, copperBottom + 0.24), st.cz);
     group.add(wheel);
+
+    // Copper elbow: stub from the riser top into the overhead copper run (so the drop is plumbed in).
+    const stub = new THREE.Mesh(pool.cyl(0.022, 0.022, 0.11, 8), mats.machineCopper);
+    stub.rotation.z = Math.PI / 2;
+    stub.position.set(st.cx + 0.055, copperTop, st.cz);
+    stub.castShadow = true;
+    group.add(stub);
+    const elbow = new THREE.Mesh(pool.sphere(0.038, 8, 6), mats.machineCopper);
+    elbow.position.set(st.cx, copperTop, st.cz);
+    group.add(elbow);
   }
 
   // ---- Product flow curve + animated items (2 lanes) ----
