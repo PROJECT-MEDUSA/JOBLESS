@@ -183,7 +183,7 @@ function resolveCorpusPath(manifestPath, supplied) {
   return path.resolve(path.dirname(manifestPath), supplied);
 }
 
-function unwrapGroundTruth(raw, kind, sourcePath) {
+function unwrapGroundTruth(raw, kind, sourcePath, guardSlip = guardDetectiveSlip) {
   const wire = isRecord(raw) && isRecord(raw.response) ? raw.response : raw;
   assertEval(isRecord(wire), 'ground-truth-schema', `Ground truth must contain a shiftloss object: ${sourcePath}`);
   if (isRecord(raw) && isRecord(raw.response) && raw.source !== undefined) {
@@ -197,8 +197,13 @@ function unwrapGroundTruth(raw, kind, sourcePath) {
     assertEval(isRecord(machine), 'ground-truth-schema', `${sourcePath}: machines[${machineIndex}] must be an object.`);
     for (const key of MACHINE_QUOTE_FIELDS) assertEval(isRecord(machine[key]), 'ground-truth-schema', `${sourcePath}: machines[${machineIndex}].${key} must be a field object.`);
   }
-  const guarded = guardDetectiveSlip(wire);
+  const guarded = guardSlip(wire);
   assertEval(guarded, 'ground-truth-schema', `guardDetectiveSlip rejected ground truth: ${sourcePath}`);
+  assertEval(
+    guarded.machines.length === wire.machines.length,
+    'ground-truth-schema',
+    `Ground truth ${sourcePath} lost ${wire.machines.length - guarded.machines.length} row(s) through guard normalization (${wire.machines.length} raw -> ${guarded.machines.length} guarded). Reject partial truth rather than shrinking denominators.`,
+  );
   for (const [machineIndex, rawMachine] of wire.machines.entries()) {
     for (const [key] of NUMERIC_FIELDS) {
       const rawValue = rawMachine[key].value;
@@ -286,7 +291,7 @@ export function scoreOcrPrediction(truth, guarded, slipText) {
         expected,
         actual_present: actual.present,
         actual: actual.value,
-        match: actual.present && actual.value === expected && (expected === null || typeof expected === 'number'),
+        match: actual.present && typeof actual.value === 'number' && typeof expected === 'number' && actual.value === expected,
       });
     }
   }
@@ -337,6 +342,12 @@ export async function evaluateSlip(slip, model, {
     guarded = guardSlip(prediction);
     assertEval(guarded, 'guard-slip-rejected', `OCR response for ${slip.id} was rejected by guardDetectiveSlip.`, 'Count all expected numeric and quote fields as failures; do not retry or drop this slip.');
     assertEval(Array.isArray(guarded.machines) && guarded.machines.length > 0, 'ocr-machines-empty', `Guarded OCR response for ${slip.id} contains no machine rows.`, 'Count every expected numeric and quote field as a failure; do not treat an empty machine array as valid.');
+    assertEval(
+      guarded.machines.length === slip.truth.machines.length,
+      'ocr-machine-count-mismatch',
+      `OCR response for ${slip.id} returned ${guarded.machines.length} machine rows but ground truth has ${slip.truth.machines.length}.`,
+      'Reject extra hallucinated rows and missing rows; retain all expected denominators as failures rather than accepting a partial answer.',
+    );
   } catch (error) {
     failure = error;
     guarded = null;
@@ -555,12 +566,41 @@ async function selfTests() {
         assert.equal(result.summary.scores.quote_match.total, 9);
         assert.equal(result.summary.scores.quote_match.matched, 0);
       }
-      assert.equal(requests, 3, 'one mocked request per invalid prediction, never a retry');
+      const extraPrediction = selfTestWire();
+      extraPrediction.machines.push({ ...extraPrediction.machines[0] });
+      const extraRows = await attempt(extraPrediction);
+      assert.equal(extraRows.summary.response_valid, false);
+      assert.equal(extraRows.summary.failure.code, 'ocr-machine-count-mismatch');
+      assert.equal(extraRows.raw.guarded_response, null);
+      assert.equal(extraRows.summary.scores.exact_match.total, 4);
+      assert.equal(extraRows.summary.scores.exact_match.matched, 0, 'an extra hallucinated machine must not preserve numeric credit');
+      assert.equal(extraRows.summary.scores.quote_match.total, 9);
+      assert.equal(extraRows.summary.scores.quote_match.matched, 0, 'an extra hallucinated machine must not preserve quote credit');
+      assert.equal(requests, 4, 'one mocked request per invalid prediction, never a retry');
+    } },
+    { name: 'guard normalization cannot shrink ground truth denominators', run: () => {
+      const droppedRowGuard = () => ({ ...guardDetectiveSlip(selfTestWire()), machines: [] });
+      assert.throws(
+        () => unwrapGroundTruth(selfTestWire(), 'synthetic', 'mock-ground-truth-row-loss.json', droppedRowGuard),
+        (error) => error.code === 'ground-truth-schema' && error.message.includes('mock-ground-truth-row-loss.json') && error.message.includes('lost 1 row(s)') && error.message.includes('1 raw -> 0 guarded'),
+      );
     } },
     { name: 'missing numeric values never become free exact matches', run: () => {
-      const raw = selfTestWire();
-      raw.machines[0].energy_kwh.value = null;
-      const truth = guardDetectiveSlip(raw);
+      const truth = guardDetectiveSlip(selfTestWire());
+      const numericPrediction = guardDetectiveSlip(selfTestWire());
+      const numericScore = scoreOcrPrediction(truth, numericPrediction, 'x');
+      assert.equal(numericScore.exact_match.matched, 4, 'valid numeric equality still matches');
+      const nullPrediction = guardDetectiveSlip(selfTestWire());
+      truth.machines[0].energy_kwh.value = null;
+      nullPrediction.machines[0].energy_kwh.value = null;
+      const nullScore = scoreOcrPrediction(truth, nullPrediction, 'x');
+      const nullField = nullScore.exact_match.fields[3];
+      assert.equal(nullField.actual_present, true);
+      assert.equal(nullField.actual, null);
+      assert.equal(nullField.expected, null);
+      assert.equal(nullField.match, false, 'an expected null plus an explicit prediction {value:null} is not an exact numeric match');
+      assert.equal(nullScore.exact_match.total, 4);
+      assert.equal(nullScore.exact_match.matched, 3);
       const score = scoreOcrPrediction(truth, { shift: {}, machines: [] }, 'x');
       assert.equal(score.exact_match.total, 4);
       assert.equal(score.exact_match.matched, 0);

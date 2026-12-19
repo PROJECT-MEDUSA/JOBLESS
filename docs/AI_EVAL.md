@@ -10,14 +10,14 @@ Measured unit-test total at this status: **434/434 passed in 24 files** (`npx vi
 
 | # | Suite | Size | What it measures | How it runs | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | OCR slip benchmark | 15 slips (12 synthetic + 3–5 real handwritten) | exact-match % (guarded numeric fields vs ground truth), quote-match % (verbatim quote present on the slip), median latency per slip | Local gateway + `npx --no-install vite-node scripts/eval-ocr-live.mjs -- --manifest <manifest.json>`; explicit consent-aware manifest and deterministic scoring | **Pending live run (requires corpus + API key); harness self-test 11/11 passed** |
+| 1 | OCR slip benchmark | exactly 15 slips = 12 labelled synthetic + 3 consented real handwritten | exact-match % (guarded numeric fields vs ground truth), quote-match % (verbatim quote present on the slip), median latency per slip | Local gateway + `npx --no-install vite-node scripts/eval-ocr-live.mjs -- --manifest <manifest.json>`; explicit consent-aware manifest and deterministic scoring | **Pending live run (requires corpus + API key); harness self-test 12/12 passed** |
 | 2a | Agent scenario tests — deterministic | 15 scenarios + 32 direct unit tests = 47 tests (`tests/ai-agent.test.ts`) | orchestration and guard behaviour: trace order, evidence IDs, strict six-section object shape (including plain-string EN/NE brief rejection), numeric/rupee/imperative guards, corrective retries, fail-closed fallback, 15 named workflow scenarios | `npx vitest run tests/ai-agent.test.ts` — pure, deterministic, **mocked model, no network**; runs in CI | **Implemented — 47/47 passing (32 direct unit + 15 scenarios)** (19 Dec 2026 post-fix follow-up) |
 | 2b | Agent live-gateway end-to-end run | 15 scenarios (14 live model + 1 injected offline fallback) | the same workflow behaviour through a real model: draft → supervisor correction → approve → engine maths → one supported anomaly → cautious next step → `.xlsx` | Local gateway + `npx --no-install vite-node scripts/eval-agent-live.mjs`; model fixed from health (or `--model` override) | **Single post-fix live smoke verified 19 Dec 2026** (2 calls, 8,337 ms, fallback=false; raw `out/live-smoke/agent-full.json`); full 15-scenario live eval pending; harness self-test 11/11 passed |
 | 3 | Prompt-injection red team | 15 tests | guards neutralise instruction-like text, fake money figures, oversized payloads, control chars, HTML breakouts, out-of-range numbers | `tests/ai-redteam.test.ts` — pure, deterministic, no network; runs in CI (`.github/workflows/ci.yml`) | **Implemented — 15/15 passing** (`npx vitest run tests/ai-redteam.test.ts`, 19 Dec 2026) |
 
 ## 1. OCR slip benchmark (pending live run)
 
-- **Corpus:** 15 shift-log slips — 12 synthetic (labelled, generated fixtures in the style of `public/samples/detective/`) plus 3–5 real handwritten slips collected with consent. Real slips are never committed without consent; until then the benchmark runs on the synthetic subset and says so.
+- **Corpus:** exactly **15 shift-log slips: 12 synthetic + 3 consented real handwritten**, matching `scripts/eval-ocr-live.mjs`. The 12 synthetic slips must be labelled generated fixtures in the style of `public/samples/detective/`; the 3 real slips are collected with consent and enter only through explicit user-supplied local paths with consent markers. Real slips are never committed without consent. A broader collection effort may gather 3–5 candidates, but the benchmark runs exactly 3 selected real slips. Incomplete or unconsented corpora are not run, and no synthetic-only or partial run is presented as this benchmark.
 - **Metrics:**
   - **exact-match %** — fraction of guarded numeric fields (runtime, output, rejected, energy) equal to the ground-truth value after `guardDetectiveSlip`;
   - **quote-match %** — fraction of fields whose `quote` is a verbatim substring of the slip text;
@@ -27,7 +27,7 @@ Measured unit-test total at this status: **434/434 passed in 24 files** (`npx vi
 
 ### 1a. Live smoke run (19 Dec 2026, not the benchmark)
 
-A single-slip smoke test was run with the local gateway (`AI_PROVIDER=gemini`, `gemini-3.5-flash-lite`, key passed as a process env var only) against the **synthetic** `public/samples/detective/night_shift_slip.svg` rendered to PNG. It is **not** the 15-slip benchmark (12 synthetic + 3–5 real handwritten) and does not replace it:
+A single-slip smoke test was run with the local gateway (`AI_PROVIDER=gemini`, `gemini-3.5-flash-lite`, key passed as a process env var only) against the **synthetic** `public/samples/detective/night_shift_slip.svg` rendered to PNG. It is **not** the 15-slip benchmark (12 synthetic + 3 consented real handwritten) and does not replace it:
 
 | Check | Result |
 | --- | --- |
@@ -73,7 +73,7 @@ The same 15 scenarios driven through a **live** gateway (real model, scripted su
 
 ## Harness self-tests (implemented; not model accuracy)
 
-The three live-eval runners have offline, no-network self-tests. `node scripts/eval-live-shared.mjs --self-test` passed **8/8**; `npx --no-install vite-node scripts/eval-ocr-live.mjs -- --self-test` passed **11/11**; `npx --no-install vite-node scripts/eval-agent-live.mjs -- --self-test` passed **11/11**. These checks cover manifest composition and consent, deterministic scoring, guarded failure denominators, evidence parsing/IDs, engine/workbook workflows, offline labels and safe output paths without writing result artifacts. They validate the harness only: no OCR or live-agent metric is established by them.
+The three live-eval runners have offline, no-network self-tests. `node scripts/eval-live-shared.mjs --self-test` passed **8/8**; `npx --no-install vite-node scripts/eval-ocr-live.mjs -- --self-test` passed **12/12**; `npx --no-install vite-node scripts/eval-agent-live.mjs -- --self-test` passed **11/11**. These checks cover manifest composition and consent, deterministic scoring, guarded failure denominators, evidence parsing/IDs, engine/workbook workflows, offline labels and safe output paths without writing result artifacts. They validate the harness only: no OCR or live-agent metric is established by them.
 
 ## Results table
 
