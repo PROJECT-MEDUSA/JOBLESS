@@ -92,6 +92,15 @@ export interface TwinHandle {
   focusAsset(id: number): void;
   clearFocus(): void;
   playRiseAnimation(): void;
+  /**
+   * P3.7 cinematic build reveal: a real-time build-up of the existing scene (floor tiles sweep in
+   * → machines rise/drop → rail draws itself → camera dollies to the affected machine with an
+   * orange halo pulse) that lands in the normal bottleneck orbit. No-op without a cartridge or
+   * assets; reduced motion jumps straight to the final state. Skippable via canvas click / Esc.
+   */
+  playBuildReveal(opts?: BuildRevealOptions): void;
+  /** Skip/cancel an in-flight build reveal and land on its normal final state. */
+  stopBuildReveal(): void;
   getCamera(): CameraState;
   /** Off-screen render for the workbook: a clean still of the 3D model (no DOM labels). */
   snapshot?(opts?: TwinSnapshotOptions): TwinSnapshot | null;
@@ -114,6 +123,37 @@ export interface TwinSnapshot {
   width: number;
   height: number;
 }
+
+export interface BuildRevealOptions {
+  /** Machine the camera dollies to at the end (falls back to the worst offender). */
+  assetId?: number | null;
+  /** Timeline length in ms (default 6500, clamped to 800..30000). */
+  durationMs?: number;
+  /** Called once when the reveal finishes, is skipped, or is a no-op. */
+  onDone?: () => void;
+}
+
+/** Pure weights of the P3.7 build-reveal timeline (all clamped 0..1). */
+export interface BuildRevealWeights {
+  /** Overall linear progress 0..1 (1 under reduced motion). */
+  progress: number;
+  /** Floor tiles sweep in: 0–40% of the timeline. */
+  tiles: number;
+  /** Machines rise + drop into place: 30–70%. */
+  machines: number;
+  /** Rail path draws itself: 60–80%. */
+  rail: number;
+  /** Camera eases hero → affected machine: 70–100%. */
+  camera: number;
+  /** Orange halo pulse envelope: 70–85%. */
+  halo: number;
+  /** True once the timeline has finished (always true under reduced motion). */
+  done: boolean;
+}
+
+export const BUILD_REVEAL_DEFAULT_MS = 6500;
+export const BUILD_REVEAL_MIN_MS = 800;
+export const BUILD_REVEAL_MAX_MS = 30000;
 
 // ---------------------------------------------------------------- constants --
 const EYE_H = 1.56;
@@ -224,6 +264,67 @@ function escHtml(v: unknown): string {
 function easeOutCubic(p: number): number {
   const q = 1 - p;
   return 1 - q * q * q;
+}
+
+function easeInOutCubic(p: number): number {
+  return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+}
+
+/**
+ * Pure timeline math for the P3.7 build reveal — no WebGL/DOM, unit-testable.
+ * Segment weights are linear progress clamped to 0..1:
+ *   tiles 0–40% · machines 30–70% · rail 60–80% · camera 70–100% · halo 70–85%.
+ * `reduceMotion` returns the final state (all weights 1, done) immediately.
+ */
+export function buildRevealWeights(
+  elapsedMs: number,
+  durationMs: number = BUILD_REVEAL_DEFAULT_MS,
+  reduceMotion = false,
+): BuildRevealWeights {
+  const dur = clamp(
+    Number.isFinite(durationMs) ? durationMs : BUILD_REVEAL_DEFAULT_MS,
+    BUILD_REVEAL_MIN_MS,
+    BUILD_REVEAL_MAX_MS,
+  );
+  const el = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
+  const progress = reduceMotion ? 1 : clamp(el / dur, 0, 1);
+  const seg = (a: number, b: number): number => clamp((progress - a) / (b - a), 0, 1);
+  return {
+    progress,
+    tiles: seg(0, 0.4),
+    machines: seg(0.3, 0.7),
+    rail: seg(0.6, 0.8),
+    camera: seg(0.7, 1),
+    halo: seg(0.7, 0.85),
+    done: reduceMotion || el >= dur,
+  };
+}
+
+/**
+ * Staggered per-item weight: `progress` is the segment weight (0..1), `order` the item's
+ * normalised delay (0 = first, 1 = last, e.g. grid distance), `stagger` the share of the
+ * segment spent staggering. Monotonic in `progress` and clamped to 0..1.
+ */
+export function buildRevealStagger(progress: number, order: number, stagger = 0.5): number {
+  const p = clamp(Number.isFinite(progress) ? progress : 0, 0, 1);
+  const o = clamp(Number.isFinite(order) ? order : 0, 0, 1);
+  const s = clamp(Number.isFinite(stagger) ? stagger : 0.5, 0, 0.9);
+  const start = o * s;
+  const span = Math.max(1e-6, 1 - s);
+  return clamp((p - start) / span, 0, 1);
+}
+
+/**
+ * Resolve the reveal's target machine: an explicit valid assetId wins, otherwise the worst
+ * offender, otherwise null (the reveal is a no-op when there is nothing to focus).
+ */
+export function resolveRevealTarget(
+  assetId: number | null | undefined,
+  hasAsset: (id: number) => boolean,
+  worstId: number | null,
+): number | null {
+  if (assetId != null && Number.isFinite(assetId) && hasAsset(assetId)) return assetId;
+  return worstId != null && hasAsset(worstId) ? worstId : null;
 }
 
 function copyPose(dst: OrbitPose, src: OrbitPose): void {
@@ -713,6 +814,43 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
   const paperFade = { active: false, elapsed: 0, dur: RISE_DURATION };
   const scanState = { active: false, elapsed: 0, dur: 0.45 };
 
+  // Build reveal (P3.7) state — a wall-clock rAF timeline over the existing scene.
+  const reveal = {
+    active: false,
+    t0: -1,
+    durMs: BUILD_REVEAL_DEFAULT_MS,
+    onDone: null as (() => void) | null,
+    targetId: null as number | null,
+    w: null as BuildRevealWeights | null,
+    tiles: null as THREE.InstancedMesh | null,
+    tileOrder: null as Float32Array | null,
+    tilePos: null as Float32Array | null,
+    floorSlab: null as THREE.Mesh | null,
+    floorSlabVisible: true,
+    heatmap: null as THREE.Mesh | null,
+    heatmapVisible: true,
+    machines: [] as Array<{ rec: MachineRec; scaleY: number; posY: number; order: number }>,
+    rail: [] as Array<{
+      obj: THREE.Object3D;
+      kind: 'tube' | 'inst' | 'dock' | 'fx';
+      indexCount: number;
+      drawStart: number;
+      count: number;
+      visible: boolean;
+    }>,
+    startPose: null as OrbitPose | null,
+    heroPose: null as OrbitPose | null,
+    targetPose: null as OrbitPose | null,
+    snap: null as { orb: OrbitPose; shot: CameraShot; focusId: number | null } | null,
+  };
+  let floorSlabMesh: THREE.Mesh | null = null;
+  let heatmapMesh: THREE.Mesh | null = null;
+  let skipPickThisClick = false;
+  const revealMat = new THREE.Matrix4();
+  const revealPos = new THREE.Vector3();
+  const revealQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+  const revealScale = new THREE.Vector3();
+
   // Smoothed per-machine thermal state so Apply Fix cools visibly over ~1s.
   const visMap = new Map<number, VisState>();
   const steamSent = new Map<number, { heat: number; hot: boolean }>();
@@ -734,6 +872,9 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
   const placedBoxes: Array<{ x: number; y: number; w: number; h: number }> = [];
 
   function clearRoot(): void {
+    if (reveal.active) cancelBuildReveal();
+    floorSlabMesh = null;
+    heatmapMesh = null;
     if (steamSystem) {
       riseGroup.remove(steamSystem.points);
       steamSystem.dispose();
@@ -1144,6 +1285,7 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
   }
 
   function playRiseAnimation(): void {
+    if (reveal.active) cancelBuildReveal();
     if (reduceMotion) {
       riseActive = false;
       riseGroup.scale.y = 1;
@@ -1184,6 +1326,443 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
     }
   }
 
+  // ------------------------------------------------------ P3.7 build reveal --
+  function callRevealDone(cb: (() => void) | null | undefined): void {
+    if (!cb) return;
+    try {
+      cb();
+    } catch {
+      /* a caller callback must never break the twin */
+    }
+  }
+
+  function revealDataset(state: 'playing' | 'done' | null): void {
+    try {
+      if (state) canvas.dataset.buildReveal = state;
+      else delete canvas.dataset.buildReveal;
+    } catch {
+      /* dataset is best-effort */
+    }
+  }
+
+  /** Lazily build the 16×16 floor-tile overlay used by the reveal (persistent, hidden when idle). */
+  function ensureRevealTiles(): THREE.InstancedMesh | null {
+    if (reveal.tiles) return reveal.tiles;
+    try {
+      const n = GRID * GRID;
+      const cell = MAP / GRID;
+      const geo = new THREE.PlaneGeometry(cell - 0.07, cell - 0.07);
+      const mat = new THREE.MeshStandardMaterial({
+        color: '#3E3B37',
+        roughness: 0.8,
+        metalness: 0.08,
+        transparent: true,
+        opacity: 1,
+      });
+      const mesh = new THREE.InstancedMesh(geo, mat, n);
+      mesh.name = 'build-reveal-tiles';
+      mesh.frustumCulled = false;
+      mesh.receiveShadow = true;
+      mesh.visible = false;
+      mesh.userData.noPick = true;
+      mesh.renderOrder = 0;
+      const order = new Float32Array(n);
+      const pos = new Float32Array(n * 3);
+      for (let gy = 0; gy < GRID; gy++) {
+        for (let gx = 0; gx < GRID; gx++) {
+          const i = gy * GRID + gx;
+          pos[i * 3] = (gx + 0.5) * cell;
+          pos[i * 3 + 1] = 0.008;
+          pos[i * 3 + 2] = (gy + 0.5) * cell;
+          revealMat.compose(
+            revealPos.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]),
+            revealQuat,
+            revealScale.set(0.0001, 0.0001, 0.0001),
+          );
+          mesh.setMatrixAt(i, revealMat);
+        }
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      scene.add(mesh);
+      reveal.tiles = mesh;
+      reveal.tileOrder = order;
+      reveal.tilePos = pos;
+      return mesh;
+    } catch {
+      return null;
+    }
+  }
+
+  function snapshotRevealRail(): void {
+    reveal.rail = [];
+    if (!railVis) return;
+    const cartSet = new Set<THREE.Object3D>(railVis.carts.map((c) => c.g));
+    for (const child of railVis.group.children) {
+      const inst = child as THREE.InstancedMesh;
+      const mesh = child as THREE.Mesh;
+      if (inst.isInstancedMesh) {
+        reveal.rail.push({
+          obj: child,
+          kind: 'inst',
+          indexCount: 0,
+          drawStart: 0,
+          count: inst.count,
+          visible: child.visible,
+        });
+      } else if (mesh.isMesh && mesh.geometry && mesh.geometry.type === 'TubeGeometry' && mesh.geometry.index) {
+        const g = mesh.geometry;
+        const idx = mesh.geometry.index;
+        const dr = g.drawRange;
+        reveal.rail.push({
+          obj: child,
+          kind: 'tube',
+          indexCount: Number.isFinite(dr.count) ? Math.min(dr.count, idx.count) : idx.count,
+          drawStart: dr.start,
+          count: 0,
+          visible: child.visible,
+        });
+      } else {
+        const isDock = (child as THREE.Group).isGroup === true && !cartSet.has(child);
+        reveal.rail.push({
+          obj: child,
+          kind: isDock ? 'dock' : 'fx',
+          indexCount: 0,
+          drawStart: 0,
+          count: 0,
+          visible: child.visible,
+        });
+      }
+    }
+  }
+
+  /** Restore every transform/opacity/draw-range touched by the reveal to its pre-reveal value. */
+  function restoreRevealScene(): void {
+    if (reveal.tiles) {
+      reveal.tiles.visible = false;
+      (reveal.tiles.material as THREE.MeshStandardMaterial).opacity = 1;
+    }
+    if (reveal.floorSlab) reveal.floorSlab.visible = reveal.floorSlabVisible;
+    if (reveal.heatmap) reveal.heatmap.visible = reveal.heatmapVisible;
+    for (const ms of reveal.machines) {
+      ms.rec.born = undefined;
+      ms.rec.group.scale.y = ms.scaleY;
+      ms.rec.group.position.y = ms.posY;
+    }
+    for (const rc of reveal.rail) {
+      if (rc.kind === 'tube') {
+        const g = (rc.obj as THREE.Mesh).geometry;
+        if (g) g.setDrawRange(rc.drawStart, rc.indexCount);
+      } else if (rc.kind === 'inst') {
+        (rc.obj as THREE.InstancedMesh).count = rc.count;
+      }
+      rc.obj.visible = rc.visible;
+    }
+    if (beaconVis) {
+      beaconVis.octaMat.emissiveIntensity = focusId != null ? 1.15 : 0.95;
+      beaconVis.ringAMat.emissiveIntensity = 0.7;
+      if (beaconVis.group.children[1]) beaconVis.group.children[1].scale.setScalar(1);
+    }
+    reveal.machines = [];
+    reveal.rail = [];
+    reveal.floorSlab = null;
+    reveal.heatmap = null;
+    reveal.startPose = null;
+    reveal.heroPose = null;
+    reveal.targetPose = null;
+    reveal.w = null;
+  }
+
+  /** Per-frame scene application: tiles sweep, machines rise, rail draws. */
+  function applyRevealScene(w: BuildRevealWeights): void {
+    const tiles = reveal.tiles;
+    const order = reveal.tileOrder;
+    const pos = reveal.tilePos;
+    if (tiles && order && pos) {
+      const mat = tiles.material as THREE.MeshStandardMaterial;
+      mat.opacity = clamp(w.tiles * 1.25, 0, 1);
+      if (w.tiles > 0) tiles.visible = true;
+      for (let i = 0; i < order.length; i++) {
+        const local = buildRevealStagger(w.tiles, order[i], 0.55);
+        const s = local <= 0 ? 0.0001 : easeOutCubic(local);
+        revealMat.compose(
+          revealPos.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]),
+          revealQuat,
+          revealScale.set(s, s, s),
+        );
+        tiles.setMatrixAt(i, revealMat);
+      }
+      tiles.instanceMatrix.needsUpdate = true;
+    }
+    for (const ms of reveal.machines) {
+      const local = buildRevealStagger(w.machines, ms.order, 0.5);
+      const e = easeOutCubic(local);
+      ms.rec.group.scale.y = 0.04 + 0.96 * e;
+      ms.rec.group.position.y = ms.posY + (1 - e) * 0.85;
+    }
+    if (reveal.rail.length) {
+      const e = easeOutCubic(w.rail);
+      for (const rc of reveal.rail) {
+        if (rc.kind === 'tube') {
+          const g = (rc.obj as THREE.Mesh).geometry;
+          if (g) g.setDrawRange(rc.drawStart, Math.floor(rc.indexCount * e));
+        } else if (rc.kind === 'inst') {
+          (rc.obj as THREE.InstancedMesh).count = Math.floor(rc.count * e);
+        } else if (rc.kind === 'dock') {
+          rc.obj.visible = rc.visible && w.rail >= 0.45;
+        } else {
+          rc.obj.visible = rc.visible && w.rail >= 0.999;
+        }
+      }
+    }
+  }
+
+  /** Per-frame camera path: build view → hero pose (0–70%) → dolly to affected machine (70–100%). */
+  function applyRevealCamera(w: BuildRevealWeights): void {
+    const s = reveal.startPose;
+    const h = reveal.heroPose;
+    const t = reveal.targetPose;
+    if (!s || !h || !t) return;
+    const e0 = easeInOutCubic(clamp(w.progress / 0.7, 0, 1));
+    orb.theta = s.theta + (h.theta - s.theta) * e0;
+    orb.elev = s.elev + (h.elev - s.elev) * e0;
+    orb.radius = s.radius + (h.radius - s.radius) * e0;
+    orb.cx = h.cx;
+    orb.cz = h.cz;
+    orb.ty = s.ty + (h.ty - s.ty) * e0;
+    orb.fov = h.fov;
+    if (w.camera > 0) {
+      const e1 = easeInOutCubic(w.camera);
+      const dTheta = wrapPi(t.theta - h.theta);
+      orb.theta = h.theta + dTheta * e1;
+      orb.elev = h.elev + (t.elev - h.elev) * e1;
+      orb.radius = h.radius + (t.radius - h.radius) * e1;
+      orb.cx = h.cx + (t.cx - h.cx) * e1;
+      orb.cz = h.cz + (t.cz - h.cz) * e1;
+      orb.ty = h.ty + (t.ty - h.ty) * e1 + 0.7 * 4 * w.camera * (1 - w.camera);
+      orb.fov = h.fov + (t.fov - h.fov) * e1;
+    }
+  }
+
+  /** Abort a reveal because the scene is being rebuilt/removed or another command took over. */
+  function cancelBuildReveal(): void {
+    if (!reveal.active) return;
+    const cb = reveal.onDone;
+    const snap = reveal.snap;
+    reveal.active = false;
+    reveal.t0 = -1;
+    reveal.onDone = null;
+    reveal.targetId = null;
+    try {
+      restoreRevealScene();
+      if (snap) {
+        // Put the camera / shot / focus / beacon back where they were before the reveal.
+        copyPose(orb, snap.orb);
+        shot = snap.shot;
+        focusId = snap.focusId;
+        placeBeacon();
+        markFocusedLabel();
+      }
+    } catch {
+      /* best-effort restore */
+    }
+    revealDataset('done');
+    callRevealDone(cb);
+  }
+
+  /** Finish or skip the reveal: restore the scene and land in the normal focused orbit. */
+  function finishBuildReveal(): void {
+    if (!reveal.active) return;
+    const cb = reveal.onDone;
+    const targetId = reveal.targetId;
+    const snap = reveal.snap;
+    reveal.active = false;
+    reveal.t0 = -1;
+    reveal.onDone = null;
+    reveal.targetId = null;
+    try {
+      restoreRevealScene();
+      if (targetId != null && recs.has(targetId)) {
+        // Normal bottleneck orbit; emits mode so the HUD shows the machine.
+        focusAsset(targetId);
+      } else if (snap) {
+        copyPose(orb, snap.orb);
+        shot = snap.shot;
+        focusId = snap.focusId;
+        placeBeacon();
+        markFocusedLabel();
+        emitMode();
+      }
+    } finally {
+      revealDataset('done');
+      callRevealDone(cb);
+    }
+  }
+
+  function stopBuildReveal(): void {
+    try {
+      finishBuildReveal();
+    } catch {
+      reveal.active = false;
+      reveal.onDone = null;
+    }
+  }
+
+  function playBuildReveal(opts: BuildRevealOptions = {}): void {
+    try {
+      if (disposed) {
+        callRevealDone(opts.onDone);
+        return;
+      }
+      // Honest no-op when there is no cartridge / no machines.
+      if (!cartridge || !cartridge.assets.length || !recList.length) {
+        callRevealDone(opts.onDone);
+        return;
+      }
+      const wanted = opts.assetId;
+      const targetId: number | null = resolveRevealTarget(wanted, (id) => recs.has(id), worstAssetId());
+      if (targetId == null || !recs.has(targetId)) {
+        callRevealDone(opts.onDone);
+        return;
+      }
+      // Stop any in-flight reveal first (fires its onDone).
+      if (reveal.active) cancelBuildReveal();
+      if (reduceMotion) {
+        // Jump straight to the final state; still call onDone.
+        focusAsset(targetId);
+        revealDataset('done');
+        callRevealDone(opts.onDone);
+        return;
+      }
+      const targetRec = recs.get(targetId)!;
+      const durMs = clamp(
+        Number.isFinite(opts.durationMs) ? (opts.durationMs as number) : BUILD_REVEAL_DEFAULT_MS,
+        BUILD_REVEAL_MIN_MS,
+        BUILD_REVEAL_MAX_MS,
+      );
+      const snap = { orb: { ...orb }, shot, focusId };
+
+      // Cancel competing motion timelines so only the reveal drives the scene.
+      riseActive = false;
+      riseElapsed = 0;
+      riseGroup.scale.y = 1;
+      paperFade.active = false;
+      paperMat.opacity = 0;
+      paperMesh.visible = false;
+      scanState.active = false;
+      scanBand.visible = false;
+      roofLift.active = false;
+      restoreRoofGroups();
+      explodeAnim.active = false;
+      explodeCur = 0;
+      explodeTarget = 0;
+      applyExplode(true);
+      trans.active = false;
+      if (view !== 'diorama') setView('diorama');
+
+      // Camera poses: high build view → hero orbit → bottleneck orbit of the affected machine.
+      const startPose: OrbitPose = {
+        theta: heroTheta - 0.35,
+        elev: Math.min(ELEV_MAX, heroElev + 0.42),
+        radius: heroRadius * 1.28,
+        cx: ORB_HOME.cx,
+        cz: ORB_HOME.cz,
+        ty: HERO_TARGET_Y,
+        fov: FOV_DIORAMA,
+      };
+      const heroPose: OrbitPose = {
+        theta: heroTheta,
+        elev: heroElev,
+        radius: heroRadius,
+        cx: ORB_HOME.cx,
+        cz: ORB_HOME.cz,
+        ty: HERO_TARGET_Y,
+        fov: FOV_DIORAMA,
+      };
+      const bearing = Math.atan2(targetRec.cz - ORB_HOME.cz, targetRec.cx - ORB_HOME.cx);
+      const targetPose: OrbitPose = {
+        theta: bearing + 0.55,
+        elev: BOTTLENECK_ELEV,
+        radius: 5.6 + Math.max(targetRec.w, targetRec.d) * 0.62,
+        cx: targetRec.cx,
+        cz: targetRec.cz,
+        ty: targetRec.h * 0.5,
+        fov: FOV_DIORAMA,
+      };
+
+      // Floor tiles sweep in (slab + heatmap hidden while the tiles build the floor).
+      const tiles = ensureRevealTiles();
+      reveal.floorSlab = floorSlabMesh;
+      reveal.floorSlabVisible = floorSlabMesh ? floorSlabMesh.visible : true;
+      reveal.heatmap = heatmapMesh;
+      reveal.heatmapVisible = heatmapMesh ? heatmapMesh.visible : true;
+      if (tiles && reveal.tileOrder) {
+        const order = reveal.tileOrder;
+        const cell = MAP / GRID;
+        let maxD = 0.001;
+        for (let gy = 0; gy < GRID; gy++) {
+          for (let gx = 0; gx < GRID; gx++) {
+            const i = gy * GRID + gx;
+            const d = Math.hypot((gx + 0.5) * cell - targetRec.cx, (gy + 0.5) * cell - targetRec.cz);
+            order[i] = d;
+            if (d > maxD) maxD = d;
+          }
+        }
+        for (let i = 0; i < order.length; i++) order[i] = clamp(order[i] / maxD, 0, 1);
+        tiles.visible = false;
+        (tiles.material as THREE.MeshStandardMaterial).opacity = 0;
+        if (floorSlabMesh) floorSlabMesh.visible = false;
+        if (heatmapMesh) heatmapMesh.visible = false;
+      }
+
+      // Machines: snapshot transforms, stagger by radial distance from the affected machine.
+      reveal.machines = [];
+      let maxMD = 0.001;
+      for (const rec of recList) {
+        const d = Math.hypot(rec.cx - targetRec.cx, rec.cz - targetRec.cz);
+        if (d > maxMD) maxMD = d;
+      }
+      for (const rec of recList) {
+        const order = clamp(Math.hypot(rec.cx - targetRec.cx, rec.cz - targetRec.cz) / maxMD, 0, 1);
+        const baseScaleY = rec.born !== undefined ? 1 : rec.group.scale.y;
+        reveal.machines.push({ rec, scaleY: baseScaleY, posY: rec.group.position.y, order });
+        rec.born = undefined;
+        rec.group.scale.y = 0.04;
+        rec.group.position.y = rec.group.position.y + 0.85;
+      }
+
+      // Rail: snapshot tube draw ranges / instance counts / visibilities.
+      snapshotRevealRail();
+
+      // Halo target + starting state.
+      focusId = targetId;
+      placeBeacon();
+      reveal.snap = snap;
+      reveal.startPose = startPose;
+      reveal.heroPose = heroPose;
+      reveal.targetPose = targetPose;
+      reveal.targetId = targetId;
+      reveal.durMs = durMs;
+      reveal.t0 = -1;
+      reveal.onDone = opts.onDone ?? null;
+      reveal.w = buildRevealWeights(0, durMs);
+      reveal.active = true;
+      copyPose(orb, startPose);
+      applyRevealScene(reveal.w);
+      revealDataset('playing');
+    } catch {
+      // Never throw from the reveal path: fall back to the final focused state.
+      try {
+        reveal.active = false;
+        reveal.onDone = null;
+        restoreRevealScene();
+        revealDataset('done');
+      } catch {
+        /* ignore */
+      }
+      callRevealDone(opts.onDone);
+    }
+  }
+
   // --------------------------------------------------------------- explode --
   function applyExplode(force = false): void {
     if (force || explodeCur !== lastExplodeApplied) {
@@ -1214,6 +1793,7 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
   }
 
   function setExploded(amount: number): void {
+    if (reveal.active) cancelBuildReveal();
     setExplodeTarget(amount, 0.8);
   }
 
@@ -1329,7 +1909,7 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
     riseActive = false;
 
     // 1. Honed dark concrete floor slab + unified continuous GLSL thermal heatmap.
-    buildFloorSlab(floorGroup, sharedMats, geoPool);
+    floorSlabMesh = buildFloorSlab(floorGroup, sharedMats, geoPool);
     const heatmap = createFloorHeatmapMaterial();
     heatmapUniforms = heatmap.uniforms;
     const heatmapPlane = new THREE.Mesh(geoPool.plane(MAP - 0.2, MAP - 0.2), heatmap.material);
@@ -1338,6 +1918,7 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
     heatmapPlane.renderOrder = 1;
     heatmapPlane.userData.noPick = true;
     floorGroup.add(heatmapPlane);
+    heatmapMesh = heatmapPlane;
 
     // 2. Architectural shell, steel structure & crane (hero-architecture attaches hall/trusses).
     buildArchitecturalWalls(riseGroup, gridMap, sharedMats, geoPool);
@@ -1706,6 +2287,7 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
   }
 
   function setView(v: TwinView): void {
+    if (reveal.active) cancelBuildReveal();
     if (v === view) return;
     if (v === 'walk') {
       switchToWalk(SHOT_DUR.walk);
@@ -1729,6 +2311,7 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
   }
 
   function setShot(next: CameraShot, o?: { durationMs?: number }): void {
+    if (reveal.active) cancelBuildReveal();
     const durSec = o?.durationMs != null ? clamp(o.durationMs, 0, 20000) / 1000 : null;
     if (next === 'walk') {
       if (view === 'walk') {
@@ -1782,6 +2365,7 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
   }
 
   function setPlaying(p: boolean): void {
+    if (reveal.active) cancelBuildReveal();
     if (p) {
       if (view === 'diorama') {
         switchToWalk(SHOT_DUR.walk);
@@ -1812,6 +2396,7 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
   }
 
   function focusAsset(id: number): void {
+    if (reveal.active) cancelBuildReveal();
     if (!recs.has(id) || !aimBottleneck(id)) return;
     focusId = id;
     const fromWalk = view === 'walk';
@@ -1833,6 +2418,7 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
   }
 
   function clearFocus(): void {
+    if (reveal.active) cancelBuildReveal();
     focusId = null;
     lastOrbitInteract = clock - HERO_IDLE_RESUME;
     if (view === 'diorama') {
@@ -1884,6 +2470,16 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);
 
+  // Esc skips an in-flight build reveal. Never preventDefault/stopPropagation so the app's
+  // existing Esc shortcuts (stage mode, capture back, story/brief close) keep working.
+  const onRevealKeyDown = (ev: KeyboardEvent): void => {
+    if (ev.key !== 'Escape' || !reveal.active) return;
+    if (isTyping(ev)) return;
+    if (document.querySelector('dialog[open]')) return;
+    stopBuildReveal();
+  };
+  window.addEventListener('keydown', onRevealKeyDown);
+
   let dragging = false;
   let dragMode: 'orbit' | 'look' | null = null;
   let lastX = 0;
@@ -1915,6 +2511,13 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
   };
   const onPointerDown = (ev: PointerEvent): void => {
     if (ev.button !== 0) return;
+    // A click on the canvas cancels an in-flight build reveal (the click itself is consumed,
+    // not treated as a machine pick). Dragging afterwards behaves exactly as before.
+    skipPickThisClick = false;
+    if (reveal.active) {
+      skipPickThisClick = true;
+      stopBuildReveal();
+    }
     dragging = true;
     dragMoved = false;
     downX = ev.clientX;
@@ -1960,7 +2563,8 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
   const endDrag = (ev: PointerEvent): void => {
     if (!dragging) return;
     dragging = false;
-    const wasOrbitClick = dragMode === 'orbit' && !dragMoved;
+    const wasOrbitClick = dragMode === 'orbit' && !dragMoved && !skipPickThisClick;
+    skipPickThisClick = false;
     dragMode = null;
     canvas.releasePointerCapture?.(ev.pointerId);
     canvas.classList.remove('is-dragging');
@@ -2076,6 +2680,15 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
       applyExplode();
     }
 
+    // ---- P3.7 build reveal timeline (wall-clock driven so slow frames don't stretch it) ----
+    if (reveal.active) {
+      if (reveal.t0 < 0) reveal.t0 = now;
+      const w = buildRevealWeights(Math.max(0, now - reveal.t0), reveal.durMs);
+      reveal.w = w;
+      applyRevealScene(w);
+      if (w.done) finishBuildReveal();
+    }
+
     // ---- rail tour advance ----
     if (playing && followRail && view === 'walk') {
       t += dt * RAIL_SPEED * speedMult;
@@ -2118,35 +2731,39 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
 
     // ---- camera ----
     if (view === 'diorama') {
-      if (shot === 'hero' && !reduceMotion && !dragging && clock - lastOrbitInteract > HERO_IDLE_RESUME) {
-        heroTheta += dt * HERO_AUTO_ORBIT;
-      }
-      computeTargetPose(targetPose);
-      if (trans.active) {
-        trans.elapsed += dt;
-        const p = clamp(trans.elapsed / trans.dur, 0, 1);
-        const e = easeOutCubic(p);
-        const dTheta = wrapPi(targetPose.theta - fromPose.theta);
-        orb.theta = fromPose.theta + dTheta * e;
-        orb.elev = fromPose.elev + (targetPose.elev - fromPose.elev) * e;
-        orb.radius = fromPose.radius + (targetPose.radius - fromPose.radius) * e;
-        orb.cx = fromPose.cx + (targetPose.cx - fromPose.cx) * e;
-        orb.cz = fromPose.cz + (targetPose.cz - fromPose.cz) * e;
-        orb.ty = fromPose.ty + (targetPose.ty - fromPose.ty) * e + trans.arc * 4 * p * (1 - p);
-        orb.fov = fromPose.fov + (targetPose.fov - fromPose.fov) * e;
-        if (p >= 1) {
-          trans.active = false;
-          copyPose(orb, targetPose);
-        }
+      if (reveal.active && reveal.w) {
+        applyRevealCamera(reveal.w);
       } else {
-        const k = reduceMotion ? 1 : 1 - Math.exp(-dt * 11);
-        orb.theta += wrapPi(targetPose.theta - orb.theta) * k;
-        orb.elev += (targetPose.elev - orb.elev) * k;
-        orb.radius += (targetPose.radius - orb.radius) * k;
-        orb.cx += (targetPose.cx - orb.cx) * k;
-        orb.cz += (targetPose.cz - orb.cz) * k;
-        orb.ty += (targetPose.ty - orb.ty) * k;
-        orb.fov += (targetPose.fov - orb.fov) * k;
+        if (shot === 'hero' && !reduceMotion && !dragging && clock - lastOrbitInteract > HERO_IDLE_RESUME) {
+          heroTheta += dt * HERO_AUTO_ORBIT;
+        }
+        computeTargetPose(targetPose);
+        if (trans.active) {
+          trans.elapsed += dt;
+          const p = clamp(trans.elapsed / trans.dur, 0, 1);
+          const e = easeOutCubic(p);
+          const dTheta = wrapPi(targetPose.theta - fromPose.theta);
+          orb.theta = fromPose.theta + dTheta * e;
+          orb.elev = fromPose.elev + (targetPose.elev - fromPose.elev) * e;
+          orb.radius = fromPose.radius + (targetPose.radius - fromPose.radius) * e;
+          orb.cx = fromPose.cx + (targetPose.cx - fromPose.cx) * e;
+          orb.cz = fromPose.cz + (targetPose.cz - fromPose.cz) * e;
+          orb.ty = fromPose.ty + (targetPose.ty - fromPose.ty) * e + trans.arc * 4 * p * (1 - p);
+          orb.fov = fromPose.fov + (targetPose.fov - fromPose.fov) * e;
+          if (p >= 1) {
+            trans.active = false;
+            copyPose(orb, targetPose);
+          }
+        } else {
+          const k = reduceMotion ? 1 : 1 - Math.exp(-dt * 11);
+          orb.theta += wrapPi(targetPose.theta - orb.theta) * k;
+          orb.elev += (targetPose.elev - orb.elev) * k;
+          orb.radius += (targetPose.radius - orb.radius) * k;
+          orb.cx += (targetPose.cx - orb.cx) * k;
+          orb.cz += (targetPose.cz - orb.cz) * k;
+          orb.ty += (targetPose.ty - orb.ty) * k;
+          orb.fov += (targetPose.fov - orb.fov) * k;
+        }
       }
       const ce = Math.cos(orb.elev);
       const se = Math.sin(orb.elev);
@@ -2302,8 +2919,24 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
       }
     }
 
+    // ---- P3.7 reveal halo: orange pulse on the affected machine during the dolly ----
+    if (reveal.active && reveal.w && reveal.w.halo > 0 && beaconVis && beaconVis.group.visible) {
+      const pulse = 0.5 + 0.5 * Math.sin(clock * Math.PI * 2 * 2.4);
+      const hw = reveal.w.halo;
+      beaconVis.octaMat.emissiveIntensity = 1.15 * (0.65 + 1.15 * pulse * hw);
+      beaconVis.ringAMat.emissiveIntensity = 0.7 * (0.6 + 1.4 * pulse * hw);
+      if (beaconVis.group.children[1]) beaconVis.group.children[1].scale.setScalar(1 + 0.24 * pulse * hw);
+    }
+
     // ---- HTML labels (non-overlapping, stage-clamped, max 4 visible) ----
     if (labelLayer && view === 'diorama' && labelsVisible) {
+      if (reveal.active) {
+        // Labels stay hidden while the floor builds; they return with the final HUD state.
+        for (const rec of recList) {
+          const el = rec.label;
+          if (el && el.style.display !== 'none') el.style.display = 'none';
+        }
+      } else {
       const obstacles = opts.obstacles ? opts.obstacles() : EMPTY_OBSTACLES;
       const margin = 8;
       const hits = (
@@ -2367,6 +3000,7 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
         if (el.style.display === 'none') el.style.display = '';
         el.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) translate(-50%, -100%)`;
       }
+      }
     }
 
     if (post) post.render();
@@ -2390,7 +3024,18 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
   function dispose(): void {
     disposed = true;
     cancelAnimationFrame(raf);
+    cancelBuildReveal();
+    revealDataset(null);
+    if (reveal.tiles) {
+      scene.remove(reveal.tiles);
+      reveal.tiles.geometry.dispose();
+      (reveal.tiles.material as THREE.Material).dispose();
+      reveal.tiles = null;
+      reveal.tileOrder = null;
+      reveal.tilePos = null;
+    }
     window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keydown', onRevealKeyDown);
     window.removeEventListener('keyup', onKeyUp);
     window.removeEventListener('blur', onBlur);
     window.removeEventListener('resize', resize);
@@ -2463,6 +3108,8 @@ export function createTwin(canvas: HTMLCanvasElement, callbacks: TwinCallbacks =
     focusAsset,
     clearFocus,
     playRiseAnimation,
+    playBuildReveal,
+    stopBuildReveal,
     getCamera: () => currentState(),
     snapshot,
     dispose,

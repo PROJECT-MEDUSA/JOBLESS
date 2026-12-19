@@ -335,6 +335,7 @@ export const SHELL_HTML = /* html */ `
             <option value="2">2×</option>
             <option value="4">4×</option>
           </select>
+          <button class="btn small ghost replay-build-btn" id="btn-replay-build" type="button" title="Replay the 3D build reveal">Replay build</button>
         </div>
 
         <div class="rail-telemetry">

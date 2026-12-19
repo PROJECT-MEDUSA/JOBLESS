@@ -160,6 +160,29 @@ body:not(.stage-mode) .stage-twin .twin-top-dock .twin-overlay-tr > .drawer-togg
   pointer-events: none;
 }
 
+/* Replay build (P3.7 reveal) — compact ghost button in the bottom railbar */
+.stage-twin .twin-railbar #btn-replay-build {
+  flex: none;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background 180ms var(--ease), border-color 180ms var(--ease),
+    color 180ms var(--ease), box-shadow 180ms var(--ease);
+}
+.stage-twin .twin-railbar #btn-replay-build:hover {
+  border-color: var(--signal);
+  color: var(--signal);
+  box-shadow: var(--pt-lift-shadow);
+}
+.stage-twin .twin-railbar #btn-replay-build:active { transform: translateY(0) scale(0.97); }
+.stage-twin .twin-railbar #btn-replay-build:focus-visible { outline: none; box-shadow: var(--pt-ring); }
+
 /* Focus-visible rings on every dock control (never on the canvas host) */
 .stage-twin .twin-top-dock button:focus-visible,
 .stage-twin .twin-top-dock .seg button:focus-visible,
@@ -297,6 +320,7 @@ body:not(.stage-mode) .stage-twin .twin-top-dock .twin-overlay-tr > .drawer-togg
 @media (max-width: 560px) {
   .stage-twin .twin-top-dock { border-radius: 0; }
   .stage-twin .stage > .stage-fallback > div { font-size: 12px; }
+  .stage-twin .twin-railbar #btn-replay-build { height: 44px; padding: 0 8px; font-size: 9.5px; }
 }
 
 /* ----------------------------------------------------------- REDUCED MOTION */

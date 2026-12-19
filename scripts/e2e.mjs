@@ -859,6 +859,118 @@ try {
   check('mobile 390x844 Workbook has 0px page overflow', mobWb <= 0, `overflow=${mobWb}px`);
   await shot('14d-mobile-workbook.png');
 
+  // 13 — P3.7 cinematic 3D build reveal: #det-show-twin lands on Twin and plays the reveal,
+  // it finishes within ~10 s, "Replay build" + Esc skip it cleanly, and reduced-motion jumps
+  // straight to the final state. No per-frame assertions — only start/end DOM signals.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // Restore the PET preset and the Detective tab explicitly (the capture step keeps whichever
+  // tab was last open, and the story demo's side effects should not be relied on here).
+  await switchStep('twin');
+  await page.keyboard.press('1');
+  await page.waitForTimeout(600);
+  await switchStep('capture');
+  await page.click('.cap-tab[data-cap-tab="detective"]');
+  await page.waitForSelector('#det-slip-sample', { timeout: 30000 });
+  await page.click('#det-slip-sample');
+  await page.waitForSelector('#det-review-wrap table tbody tr', { timeout: 30000 });
+  await page.click('#det-example-inputs');
+  await page.waitForTimeout(200);
+  await page.click('#det-approve');
+  await page.waitForSelector('#det-anomaly[data-kind="reject_rate"]', { timeout: 15000 });
+  await page.waitForFunction(() => !document.querySelector('#det-show-twin')?.disabled, null, { timeout: 15000, polling: 100 });
+  const revealT0 = Date.now();
+  await page.click('#det-show-twin');
+  await page.waitForFunction(
+    () => !document.querySelector('#stage-twin')?.hasAttribute('hidden') && document.querySelector('#twin')?.getAttribute('data-build-reveal') === 'playing',
+    null,
+    { timeout: 15000, polling: 100 },
+  );
+  const revealStart = await page.evaluate(() => ({
+    step: document.querySelector('#steps li.active')?.getAttribute('data-step'),
+    state: document.querySelector('#twin')?.getAttribute('data-build-reveal') ?? '',
+    hud: document.querySelector('#hud-worst')?.textContent ?? '',
+  }));
+  await page.waitForFunction(
+    () => document.querySelector('#twin')?.getAttribute('data-build-reveal') === 'done',
+    null,
+    { timeout: 14000, polling: 100 },
+  );
+  const revealMs = Date.now() - revealT0;
+  const revealEnd = await page.evaluate(() => ({
+    step: document.querySelector('#steps li.active')?.getAttribute('data-step'),
+    state: document.querySelector('#twin')?.getAttribute('data-build-reveal') ?? '',
+    hud: document.querySelector('#hud-worst')?.textContent ?? '',
+    shot: document.querySelector('.shot-btn.active')?.getAttribute('data-shot') ?? '',
+    labels: Array.from(document.querySelectorAll('.tw-label')).filter((e) => e.style.display !== 'none').length,
+    replay: Boolean(document.querySelector('#btn-replay-build')),
+  }));
+  check(
+    'P3.7 build reveal: #det-show-twin lands on Twin, plays the reveal and finishes within ~10 s',
+    revealStart.step === 'twin' && revealStart.state === 'playing' && revealEnd.state === 'done' &&
+      revealEnd.step === 'twin' && revealEnd.shot === 'bottleneck' && /Blow Moulder 1/.test(revealEnd.hud) &&
+      revealEnd.replay && revealMs >= 3000 && revealMs <= 10500,
+    `state=${revealStart.state}->${revealEnd.state} shot=${revealEnd.shot} ${revealMs}ms hud="${revealEnd.hud.replace(/\s+/g, ' ').trim().slice(0, 46)}"`,
+  );
+
+  // Replay build + Esc skip: starts again and lands back in the normal focused orbit.
+  await page.click('#btn-replay-build');
+  await page.waitForFunction(() => document.querySelector('#twin')?.getAttribute('data-build-reveal') === 'playing', null, { timeout: 8000, polling: 100 });
+  await page.waitForTimeout(350);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.querySelector('#twin')?.getAttribute('data-build-reveal') === 'done', null, { timeout: 4000, polling: 100 });
+  const revealSkip = await page.evaluate(() => ({
+    step: document.querySelector('#steps li.active')?.getAttribute('data-step'),
+    state: document.querySelector('#twin')?.getAttribute('data-build-reveal') ?? '',
+    shot: document.querySelector('.shot-btn.active')?.getAttribute('data-shot') ?? '',
+    hud: document.querySelector('#hud-worst')?.textContent ?? '',
+  }));
+  check(
+    'Replay build restarts the reveal and Esc skips it back to the focused orbit',
+    revealSkip.state === 'done' && revealSkip.step === 'twin' && revealSkip.shot === 'bottleneck' && /Blow Moulder 1/.test(revealSkip.hud),
+    `state=${revealSkip.state} shot=${revealSkip.shot} hud="${revealSkip.hud.replace(/\s+/g, ' ').trim().slice(0, 46)}"`,
+  );
+
+  // Mid-reveal + final screenshots for the proof folder.
+  await page.click('#btn-replay-build');
+  await page.waitForFunction(() => document.querySelector('#twin')?.getAttribute('data-build-reveal') === 'playing', null, { timeout: 8000, polling: 100 });
+  await page.waitForTimeout(1100);
+  await shot('16-reveal-mid.png');
+  await page.waitForFunction(() => document.querySelector('#twin')?.getAttribute('data-build-reveal') === 'done', null, { timeout: 14000, polling: 100 });
+  await page.waitForTimeout(300);
+  await shot('16-reveal-final.png');
+
+  // Reduced motion: the reveal jumps straight to the final state (no playing phase).
+  const rmCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+  const rmPage = await rmCtx.newPage();
+  rmPage.setDefaultTimeout(180000);
+  rmPage.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(`[reduced-motion] ${msg.text()}`);
+  });
+  rmPage.on('pageerror', (err) => pageErrors.push(`[reduced-motion] ${String(err)}`));
+  await rmPage.goto(base, { waitUntil: 'domcontentloaded' });
+  await rmPage.waitForSelector('#det-slip-sample', { timeout: 90000 });
+  await rmPage.click('#det-slip-sample');
+  await rmPage.waitForSelector('#det-review-wrap table tbody tr', { timeout: 30000 });
+  await rmPage.click('#det-approve');
+  await rmPage.waitForSelector('#det-anomaly[data-kind="reject_rate"]', { timeout: 15000 });
+  await rmPage.waitForFunction(() => !document.querySelector('#det-show-twin')?.disabled, null, { timeout: 15000, polling: 100 });
+  const rmT0 = Date.now();
+  await rmPage.click('#det-show-twin');
+  await rmPage.waitForFunction(() => !document.querySelector('#stage-twin')?.hasAttribute('hidden'), null, { timeout: 15000, polling: 100 });
+  const rm = await rmPage.evaluate(() => ({
+    step: document.querySelector('#steps li.active')?.getAttribute('data-step'),
+    state: document.querySelector('#twin')?.getAttribute('data-build-reveal') ?? '',
+    shot: document.querySelector('.shot-btn.active')?.getAttribute('data-shot') ?? '',
+    hud: document.querySelector('#hud-worst')?.textContent ?? '',
+  }));
+  const rmMs = Date.now() - rmT0;
+  check(
+    'reduced motion: build reveal jumps straight to the final focused state',
+    rm.step === 'twin' && rm.state === 'done' && rm.shot === 'bottleneck' && /Blow Moulder 1/.test(rm.hud) && rmMs < 3000,
+    `state=${rm.state} shot=${rm.shot} ${rmMs}ms`,
+  );
+  await rmCtx.close();
+
   // AI-attributable errors are never acceptable — not even when the
   // deterministic app happens to keep working. Isolate them from the global
   // error checks so a hidden failed AI call cannot slip through the gate.

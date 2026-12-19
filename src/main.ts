@@ -1938,6 +1938,8 @@ function focusAsset(id: number): void {
   if (twin) {
     twin.focusAsset(id);
     setViewUi(twin.getView());
+    // P3.7: cinematic build reveal of the existing twin, landing on this machine's orbit.
+    twin.playBuildReveal({ assetId: id });
   }
   syncShotUi('bottleneck');
   syncPlay(false);
@@ -3007,6 +3009,12 @@ $('#csv-chips').addEventListener('click', (e) => {
 
 $('#btn-capture').addEventListener('click', () => void openCapture());
 $('#cap-back').addEventListener('click', () => setStep('twin'));
+
+// P3.7 "Replay build": replay the cinematic build reveal on the current machine (or the worst one).
+$('#btn-replay-build').addEventListener('click', () => {
+  const id = selectedId ?? worstOffender(viewCart.assets)?.id ?? null;
+  if (id != null) focusAsset(id);
+});
 
 /** Toggle 01 Capture between the Shift Loss Detective (default) and the floor-sketch scanner. */
 function setCapTab(tab: 'detective' | 'sketch'): void {
