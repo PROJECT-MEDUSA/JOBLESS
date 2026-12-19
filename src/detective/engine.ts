@@ -18,6 +18,7 @@ import type {
   InvestigationSuggestion,
   MachineCalc,
   MachineFieldKey,
+  QuoteTier,
   ShiftDraft,
   ShiftMachineRow,
   ShiftSnapshot,
@@ -343,6 +344,29 @@ function guardSlipMeta(raw: DetectiveSlipWire['slip_meta']): { handwritten?: boo
   return Object.keys(out).length ? out : undefined;
 }
 
+const QUOTE_TIERS: readonly QuoteTier[] = ['verified', 'two-pass agreed', 'pass-1 only', 'unverified'];
+const MACHINE_FIELD_KEYS: readonly MachineFieldKey[] = [
+  'machine',
+  'runtimeMin',
+  'outputUnits',
+  'rejectedUnits',
+  'energyKwh',
+];
+
+function guardQuoteTiers(
+  raw: Partial<Record<MachineFieldKey, QuoteTier>> | undefined,
+): Partial<Record<MachineFieldKey, QuoteTier>> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const out: Partial<Record<MachineFieldKey, QuoteTier>> = {};
+  for (const key of MACHINE_FIELD_KEYS) {
+    const tier = raw[key];
+    if (typeof tier === 'string' && QUOTE_TIERS.includes(tier as QuoteTier)) {
+      out[key] = tier as QuoteTier;
+    }
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 export interface DraftMeta {
   source: DraftSource;
   sourceLabel: string;
@@ -357,6 +381,7 @@ export function draftFromSlip(wire: DetectiveSlipWire, meta: DraftMeta): ShiftDr
     const rejectedUnits = fieldNum(mw.rejected_units, 0, 10_000_000);
     const energyKwh = fieldNum(mw.energy_kwh, 0, 1_000_000);
     const stops = guardStops(mw.stops);
+    const quoteTiers = guardQuoteTiers(mw.quote_tiers);
     return {
       key: `row-${i + 1}`,
       machine: fieldStr(mw.machine) || `Machine ${i + 1}`,
@@ -381,6 +406,7 @@ export function draftFromSlip(wire: DetectiveSlipWire, meta: DraftMeta): ShiftDr
       crops: guardCrops(mw.crops),
       corrected: [],
       ...(stops ? { stops } : {}),
+      ...(quoteTiers ? { quoteTiers } : {}),
     };
   });
 
@@ -403,6 +429,7 @@ export function draftFromSlip(wire: DetectiveSlipWire, meta: DraftMeta): ShiftDr
     approved: false,
     approvedAt: null,
     ...(slipMeta ? { slip_meta: slipMeta } : {}),
+    ...(wire.needs_supervisor === true ? { needs_supervisor: true } : {}),
   };
 }
 
@@ -936,6 +963,7 @@ export function detectAnomaly(args: AnomalyArgs): AnomalyResult {
     confidence: { score, label, basis: basisParts.join(' ') },
     unknowns,
     thresholds: { ...THRESHOLDS },
+    ...(claim ? { claim } : {}),
   };
 }
 

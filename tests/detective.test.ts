@@ -482,3 +482,22 @@ describe('snapshotFromDraft', () => {
     });
   });
 });
+
+describe('claim rule block', () => {
+  it('returns the claim assessment (n, crossing, material) when >= 3 priors match', () => {
+    const tags = { sku: 'pet-line-1', line: 'Line 1', dataset: 'synthetic-demo', shiftName: 'Night' };
+    const draft = { ...draftOf(NIGHT_MACHINES), ...tags };
+    const tagged = { ...BASELINE, ...tags };
+    const prior = [tagged, tagged, tagged];
+    const a = detectAnomaly({ draft, baseline: null, inputs: FULL_INPUTS, prior });
+    expect(a.kind).toBe('reject_rate');
+    expect(a.claim).toEqual({ n: 3, crossing: true, material: true });
+    expect(a.costDeltaNpr).toBe(4249.8);
+  });
+
+  it('omits the claim block on the single-baseline path', () => {
+    const a = detectAnomaly({ draft: draftOf(NIGHT_MACHINES), baseline: BASELINE, inputs: FULL_INPUTS });
+    expect(a.kind).toBe('reject_rate');
+    expect(a.claim).toBeUndefined();
+  });
+});

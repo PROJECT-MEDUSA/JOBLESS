@@ -271,6 +271,8 @@ export interface DetectiveSlipMachineWire {
   crops?: CropMap;
   /** Optional stop segments read from the slip (reason may be unclassified). */
   stops?: Array<{ reason?: string; minutes?: number }>;
+  /** Per-field OCR quote tier after an optional second look. */
+  quote_tiers?: Partial<Record<MachineFieldKey, QuoteTier>>;
 }
 
 export interface DetectiveSlipWire {
@@ -288,14 +290,18 @@ export interface DetectiveSlipWire {
   warnings?: string[];
   /** Reader provenance: handwritten slip / degraded photo (second-look triggers). */
   slip_meta?: { handwritten?: boolean; degraded?: boolean };
+  /** True when a second look disagreed — supervisor must confirm before approval. */
+  needs_supervisor?: boolean;
 }
 
-/** One numeric field where pass-1 and pass-2 disagreed. */
+/** One field where pass-1 and pass-2 disagreed. */
 export interface SecondLookDispute {
   machine: string;
   field: string;
-  pass1: number | null;
-  pass2: number | null;
+  /** Candidate value from pass 1 (number for numeric fields, text for text fields). */
+  pass1: number | string | null;
+  /** Candidate value from pass 2 (number for numeric fields, text for text fields). */
+  pass2: number | string | null;
 }
 
 export interface SecondLookReconciliation {
