@@ -1,19 +1,57 @@
-# Paper Twin — Shift Loss Review assistant
+# Paper Twin
+
+**Shift-loss review assistant for paper-run factories.** Photograph a paper shift log → AI reads it into a draft with confidence and quoted paper text → supervisor corrects and approves → deterministic cost maths, one supported anomaly and a cautious next step → Excel packet.
 
 Catalyst 2026 · Biratnagar · Track: AI Agents and Workflow Automation · Niche 2C (Research & decision assistants) · Team **JOBLESS**
 
-Paper Twin turns a photographed paper shift log into a supervisor-approved loss review: one anomaly, its rupee cost, one safe next-shift check, and an Excel packet.
+## What it does
 
-- **AI** reads mixed Nepali/English entries, quotes every number, flags weak reads and investigates with bounded tools.
-- **The engine** owns every rupee figure — deterministic formulas shown line by line.
-- **The supervisor** corrects and approves before any maths runs.
+- **01 Capture — Shift loss check.** Photo of a shift log (or the labelled synthetic sample) → editable draft with per-field confidence + verbatim quotes → **Approve numbers** → deterministic engine computes reject rate, downtime and losses, prints the formulas line by line, and surfaces one supported anomaly against an explicit baseline → one cautious investigation step → affected machine on the 16×16 factory map → confirmed-shift `.xlsx`. A floor-sketch scanner (photo → 16×16 grid → 3D twin) lives on a second tab.
+- **02 Twin.** 3D factory floor (Three.js): orbit / walk, Natural / Risk / Burn lenses, cutaway, worst-offender HUD with one-click fix, rail tour, 16×16 floor-plan editor, DDA raycast view.
+- **03 What-If.** Merge a messy shift log (CSV / TSV / pasted / `.xlsx`), cost-model playbook with ranked savings, scenario shocks, stress test, fix & compare.
+- **04 Workbook.** Live view of the 5-sheet Excel model (Read Me · Dashboard · Data · Map · Path) with formula tracing, parity and recalc proof, then export `.xlsx` (956 live formulas, 31 checks, no macros).
 
-## Status
+## Run
 
-Repository just created; the application code is being imported in reviewed slices during the event window. Run instructions and full documentation follow with the import.
+Node 20+.
 
-- [docs/PROVENANCE.md](docs/PROVENANCE.md) — origin, dates, organiser ruling status
-- [docs/AI_DISCLOSURE.md](docs/AI_DISCLOSURE.md) — AI tools and models used
+```powershell
+npm install
+npm run dev                        # http://127.0.0.1:5173
+npm run build && npm run preview   # http://127.0.0.1:4173
+npm test                           # vitest (224 tests)
+npm run e2e                        # needs preview running + Chrome (CHROME_PATH)
+node scripts/e2e-detective.mjs     # detective workflow checks
+```
+
+Optional AI gateway (shift-log photo reading + investigation):
+
+```powershell
+$env:AI_PROVIDER='gemini'; $env:GEMINI_API_KEY='...'; npm run ai
+# open http://127.0.0.1:4173/?ai=1
+```
+
+Without the gateway the app is fully offline and deterministic; an uploaded photo is not read (it says so) and the labelled sample or hand entry works.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/detective/` | deterministic engine, types, 2-sheet `.xlsx` writer |
+| `src/ui/` | detective panel, slip reader, triage, workbook view, twin view, grid canvas |
+| `src/ai/` + `server/ai-proxy.mjs` | optional AI client, guards, local gateway |
+| `src/scene/`, `src/twin.ts`, `src/rail.ts` | 3D twin |
+| `src/export.ts`, `templates/` | 5-sheet Excel export (golden-template patcher) |
+| `src/capture.ts`, `src/dda.ts`, `src/compiler.ts` | sketch rectification, DDA raycast, floor compilation |
+| `tests/` | vitest suite (224 tests, 18 files) |
+| `scripts/` | e2e checks, sample generators, Excel verification |
+| `docs/` | AI setup/security, sources, proof, runbook |
+
+## Honesty notes
+
+- Every plant is a sample. The detective fixtures in `public/samples/detective/` are synthetic and labelled; figures such as NPR +4,249.8 are modelled on labelled example inputs — not measured savings.
+- AI reads the draft and proposes prose only. All money calculations are deterministic (`src/detective/engine.ts`), and the numbers on screen come from the engine.
+- No API keys in the repo. See [docs/AI_DISCLOSURE.md](docs/AI_DISCLOSURE.md) and [docs/PROVENANCE.md](docs/PROVENANCE.md).
 
 ## Team
 
