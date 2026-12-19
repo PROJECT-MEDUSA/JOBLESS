@@ -18,6 +18,32 @@ export type VisionFieldLike = VisionField;
 
 export type MachineFieldKey = 'machine' | 'runtimeMin' | 'outputUnits' | 'rejectedUnits' | 'energyKwh';
 
+/**
+ * Stop-segment reasons. Controllable reasons (breakdown, material_wait,
+ * changeover) are PRICED into downtime loss. External reasons (power_cut,
+ * planned) are shown as minutes but NEVER priced. Unclassified minutes are
+ * unpriced and block supervisor approval until classified.
+ */
+export type StopReason = 'breakdown' | 'material_wait' | 'changeover' | 'power_cut' | 'planned' | 'unclassified';
+
+export interface StopSegment {
+  reason: StopReason;
+  minutes: number;
+}
+
+/** One supervisor edit of an extracted value, logged from → to. */
+export interface FieldAuditEntry {
+  /** Field key, e.g. "rejectedUnits" or "stops[0].reason". */
+  field: string;
+  by: string;
+  at: string;
+  from: number | string | null;
+  to: number | string | null;
+}
+
+/** OCR quote provenance tier (see engine.quoteTier). */
+export type QuoteTier = 'verified' | 'two-pass agreed' | 'pass-1 only' | 'unverified';
+
 export interface CropRect {
   /** Percent of the slip image, 0..100. */
   x: number;
@@ -44,6 +70,16 @@ export interface ShiftMachineRow {
   crops?: CropMap;
   /** Fields the supervisor edited by hand. */
   corrected: MachineFieldKey[];
+  /**
+   * Optional stop segments. When present, downtime minutes = sum of stops;
+   * only controllable reasons are priced. When absent, downtime falls back to
+   * (shift length − runtime) and is priced as before.
+   */
+  stops?: StopSegment[];
+  /** From → to log of supervisor edits (extends `corrected`). */
+  audit?: FieldAuditEntry[];
+  /** Per-field OCR quote tier after an optional second look. */
+  quoteTiers?: Partial<Record<MachineFieldKey, QuoteTier>>;
 }
 
 export type DraftSource = 'synthetic-sample' | 'live-ai' | 'manual';
@@ -63,6 +99,14 @@ export interface ShiftDraft {
   warnings: string[];
   approved: boolean;
   approvedAt: string | null;
+  /** Baseline-match tags (optional). `dataset` enforces provenance: no mixing. */
+  sku?: string;
+  line?: string;
+  dataset?: string;
+  /** Slip provenance from the reader: handwritten / degraded photo. */
+  slip_meta?: { handwritten?: boolean; degraded?: boolean };
+  /** Set when a second look disagreed — supervisor must confirm before approval. */
+  needs_supervisor?: boolean;
 }
 
 /** Cost & timing inputs. `null` = unknown — the UI must show "unknown" and ask, never guess. */
@@ -83,6 +127,8 @@ export interface SnapshotMachine {
   outputUnits: number | null;
   rejectedUnits: number | null;
   energyKwh: number | null;
+  /** Optional stop segments (same semantics as the draft row). */
+  stops?: StopSegment[];
 }
 
 /** A baseline or previously confirmed shift, explicitly supplied by the user. */
@@ -91,6 +137,24 @@ export interface ShiftSnapshot {
   origin: 'saved-confirmed' | 'synthetic-sample' | 'manual';
   shiftLengthMin: number | null;
   machines: SnapshotMachine[];
+  /** Baseline-match tags (optional). */
+  sku?: string;
+  line?: string;
+  dataset?: string;
+  shiftName?: string;
+}
+
+/**
+ * Baseline match key. A prior shift matches only when its tags agree; the
+ * `dataset` tag is a provenance lock — 'synthetic-demo' compares only to
+ * 'synthetic-demo', and 'user-upload' is permanently read-through (never a
+ * baseline).
+ */
+export interface BaselineKey {
+  sku?: string;
+  line?: string;
+  dataset?: string;
+  shiftName?: string;
 }
 
 export interface MachineCalc {
@@ -99,15 +163,21 @@ export interface MachineCalc {
   outputUnits: number | null;
   rejectedUnits: number | null;
   energyKwh: number | null;
-  /** rejected / (output + rejected) * 100 */
+  /** rejected / (output + rejected) * 100 — output = GOOD units; gross = output + rejected. */
   rejectRatePct: number | null;
-  /** shiftLengthMin - runtimeMin (clamped at 0) */
+  /** Sum of stop minutes when stops exist, else shiftLengthMin - runtimeMin (clamped at 0). */
   downtimeMin: number | null;
+  /** Stop minutes with controllable reasons (priced). Fallback downtime counts as controllable. */
+  controllableDowntimeMin: number | null;
+  /** Stop minutes with external reasons (power_cut, planned) — shown, NEVER priced. */
+  externalDowntimeMin: number | null;
+  /** Unclassified stop minutes — unpriced; blocks approval until classified. */
+  unclassifiedDowntimeMin: number | null;
   /** rejectedUnits * unitMarginNpr */
   rejectedLossNpr: number | null;
-  /** (downtimeMin / 60) * downtimeNprHr */
+  /** (controllableDowntimeMin / 60) * downtimeNprHr */
   downtimeLossNpr: number | null;
-  /** energyKwh * tariffNprKwh */
+  /** energyKwh * tariffNprKwh — the energy cost change term (optional; null = unknown, never 0). */
   energyLossNpr: number | null;
   /** Sum of the known terms above; null when no term is known. */
   totalLossNpr: number | null;
@@ -132,6 +202,7 @@ export type AnomalyKind =
   | 'downtime'
   | 'output'
   | 'none'
+  | 'below-materiality'
   | 'needs-approval'
   | 'needs-baseline'
   | 'insufficient-data';
@@ -157,10 +228,18 @@ export interface AnomalyResult {
   delta: number | null;
   /** Relative change in %; null when baseline is 0 or unknown. */
   deltaPct: number | null;
-  /** Supported shift-loss cost change (current − baseline); null when a cost input is unknown. */
+  /** Extra cost vs baseline (current − baseline); null when a cost input is unknown. */
   costDeltaNpr: number | null;
   costDeltaFormula: string | null;
   costDeltaUnknownReason: string | null;
+  /** Pre-registered claim-rule assessment (present when >= 3 matching priors were used). */
+  claim?: {
+    /** Number of matching prior baselines behind the rolling median. */
+    n: number;
+    crossing: boolean;
+    /** null when cost inputs are incomplete (metric-only, cost unknown). */
+    material: boolean | null;
+  };
   /** Human-readable substitution lines, e.g. "Reject rate now = 372 ÷ (4320 + 372) = 7.93%". */
   formulaLines: string[];
   /** Provenance line: which slip vs which baseline. */
@@ -190,6 +269,8 @@ export interface DetectiveSlipMachineWire {
   rejected_units: VisionField;
   energy_kwh: VisionField;
   crops?: CropMap;
+  /** Optional stop segments read from the slip (reason may be unclassified). */
+  stops?: Array<{ reason?: string; minutes?: number }>;
 }
 
 export interface DetectiveSlipWire {
@@ -205,6 +286,25 @@ export interface DetectiveSlipWire {
   notes: string[];
   overall_confidence: number;
   warnings?: string[];
+  /** Reader provenance: handwritten slip / degraded photo (second-look triggers). */
+  slip_meta?: { handwritten?: boolean; degraded?: boolean };
+}
+
+/** One numeric field where pass-1 and pass-2 disagreed. */
+export interface SecondLookDispute {
+  machine: string;
+  field: string;
+  pass1: number | null;
+  pass2: number | null;
+}
+
+export interface SecondLookReconciliation {
+  /** Merged wire: agreed values kept, disagreed values nulled. */
+  wire: DetectiveSlipWire;
+  disputes: SecondLookDispute[];
+  needsSupervisor: boolean;
+  /** ONE Nepali confirmation question when supervisor input is needed. */
+  question: string | null;
 }
 
 export interface DetectiveSampleFile {
@@ -215,4 +315,10 @@ export interface DetectiveSampleFile {
   /** Relative URL of the synthetic slip image shown as the source picture. */
   image: string;
   response: DetectiveSlipWire;
+  /** Baseline-match tags carried into the draft (provenance lock). */
+  sku?: string;
+  line?: string;
+  dataset?: string;
+  /** Relative URLs of the synthetic baseline files for the rolling-median demo. */
+  baselines?: string[];
 }

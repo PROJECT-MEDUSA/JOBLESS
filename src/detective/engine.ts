@@ -8,6 +8,7 @@
  */
 import type {
   AnomalyResult,
+  BaselineKey,
   CostBreakdown,
   CostInputs,
   CropMap,
@@ -21,6 +22,8 @@ import type {
   ShiftMachineRow,
   ShiftSnapshot,
   SnapshotMachine,
+  StopReason,
+  StopSegment,
   VisionFieldLike,
 } from './types';
 
@@ -29,6 +32,88 @@ export const THRESHOLDS = {
   downtimeDeltaMin: 15,
   outputShortfallPct: 5,
 } as const;
+
+/**
+ * Pre-registered claim rule: an anomaly is SUPPORTED only when n >= 3 matching
+ * prior baselines AND >= 1 metric crossing AND (when cost inputs are complete)
+ * materiality. Crossing = reject Δ >= +1.0 pp AND current >= 1.5× baseline; OR
+ * downtime Δ >= +15 min; OR output shortfall <= -5%. Materiality = extra cost
+ * >= NPR 1,000 OR >= 10% of baseline cost.
+ */
+export const CLAIM_RULE = {
+  minBaselines: 3,
+  maxPriorShifts: 7,
+  rejectRatio: 1.5,
+  materialityNpr: 1000,
+  materialityPct: 10,
+} as const;
+
+export const STOP_REASONS: readonly StopReason[] = [
+  'breakdown',
+  'material_wait',
+  'changeover',
+  'power_cut',
+  'planned',
+  'unclassified',
+];
+
+/** Controllable reasons are priced into downtime loss. */
+export const CONTROLLABLE_STOP_REASONS: readonly StopReason[] = ['breakdown', 'material_wait', 'changeover'];
+
+/** External reasons are shown as minutes but NEVER priced (no toggle exists). */
+export const EXTERNAL_STOP_REASONS: readonly StopReason[] = ['power_cut', 'planned'];
+
+export const STOP_REASON_LABELS: Record<StopReason, string> = {
+  breakdown: 'Breakdown (controllable)',
+  material_wait: 'Material wait (controllable)',
+  changeover: 'Changeover (controllable)',
+  power_cut: 'Power cut (external — not priced)',
+  planned: 'Planned stop (external — not priced)',
+  unclassified: 'Unclassified — classify to price',
+};
+
+export function isControllableStop(reason: StopReason): boolean {
+  return CONTROLLABLE_STOP_REASONS.includes(reason);
+}
+
+export function isExternalStop(reason: StopReason): boolean {
+  return EXTERNAL_STOP_REASONS.includes(reason);
+}
+
+export interface StopTotals {
+  total: number;
+  controllable: number;
+  external: number;
+  unclassified: number;
+}
+
+/** Sum stop minutes by controllability. Pure; ignores invalid entries. */
+export function stopTotals(stops: ReadonlyArray<StopSegment> | undefined): StopTotals {
+  const out: StopTotals = { total: 0, controllable: 0, external: 0, unclassified: 0 };
+  if (!stops) return out;
+  for (const s of stops) {
+    if (!s || typeof s.minutes !== 'number' || !Number.isFinite(s.minutes) || s.minutes < 0) continue;
+    out.total += s.minutes;
+    if (isControllableStop(s.reason)) out.controllable += s.minutes;
+    else if (isExternalStop(s.reason)) out.external += s.minutes;
+    else out.unclassified += s.minutes;
+  }
+  out.total = r2(out.total);
+  out.controllable = r2(out.controllable);
+  out.external = r2(out.external);
+  out.unclassified = r2(out.unclassified);
+  return out;
+}
+
+/** Non-zero unclassified stop minutes block approval until classified. */
+export function unclassifiedStopMinutes(m: { stops?: StopSegment[] }): number {
+  return stopTotals(m.stops).unclassified;
+}
+
+/** True when any machine row carries non-zero unclassified stop minutes. */
+export function draftHasUnclassifiedStops(draft: ShiftDraft): boolean {
+  return draft.machines.some((m) => unclassifiedStopMinutes(m) > 0);
+}
 
 export const SUGGESTION_SAFETY =
   'Investigation suggestion only — requires supervisor review. Do not change machine settings or perform maintenance based on this output.';
@@ -80,22 +165,62 @@ export function missingCostInputs(inputs: CostInputs): string[] {
   return out;
 }
 
-export function computeMachineCost(
-  m: Pick<SnapshotMachine, 'machine' | 'runtimeMin' | 'outputUnits' | 'rejectedUnits' | 'energyKwh'>,
-  inputs: CostInputs,
-): MachineCalc {
+/**
+ * Average tariff from the last NEA bill = (bill total − demand charge) ÷ kWh.
+ * This is an AVERAGE, not a marginal rate: it excludes ToD bands and the demand
+ * charge. Returns null when any input is missing or kWh <= 0 — never invented.
+ */
+export function averageTariffFromBill(
+  billTotalNpr: number | null,
+  demandChargeNpr: number | null,
+  kwh: number | null,
+): number | null {
+  if (billTotalNpr === null || demandChargeNpr === null || kwh === null) return null;
+  if (!Number.isFinite(billTotalNpr) || !Number.isFinite(demandChargeNpr) || !Number.isFinite(kwh)) return null;
+  if (kwh <= 0) return null;
+  return r2((billTotalNpr - demandChargeNpr) / kwh);
+}
+
+/** Label shown wherever the bill-derived average tariff appears. */
+export const AVERAGE_TARIFF_LABEL =
+  'average tariff from last NEA bill (not marginal; excludes ToD bands + demand charge)';
+
+type MachineCostInput = Pick<
+  SnapshotMachine,
+  'machine' | 'runtimeMin' | 'outputUnits' | 'rejectedUnits' | 'energyKwh' | 'stops'
+>;
+
+export function computeMachineCost(m: MachineCostInput, inputs: CostInputs): MachineCalc {
   const missing: string[] = [];
 
   const rate = rejectRatePct(m.outputUnits, m.rejectedUnits);
   if (rate === null) missing.push('Output / rejected units');
 
   let downtimeMin: number | null = null;
-  if (inputs.shiftLengthMin === null) {
+  let controllableDowntimeMin: number | null = null;
+  let externalDowntimeMin: number | null = null;
+  let unclassifiedDowntimeMin: number | null = null;
+
+  const hasStops = Array.isArray(m.stops) && m.stops.length > 0;
+  if (hasStops) {
+    // Downtime minutes = sum of stops; only controllable minutes are priced.
+    const t = stopTotals(m.stops);
+    downtimeMin = t.total;
+    controllableDowntimeMin = t.controllable;
+    externalDowntimeMin = t.external;
+    unclassifiedDowntimeMin = t.unclassified;
+    if (t.unclassified > 0) missing.push('Unclassified stop minutes — classify to price');
+  } else if (inputs.shiftLengthMin === null) {
     missing.push('Shift length (min)');
   } else if (m.runtimeMin === null) {
     missing.push('Runtime (min)');
   } else {
+    // Legacy fallback: no stop segments recorded. The derived minutes are
+    // priced as before (treated as controllable) so behaviour is unchanged.
     downtimeMin = Math.max(0, r2(inputs.shiftLengthMin - m.runtimeMin));
+    controllableDowntimeMin = downtimeMin;
+    externalDowntimeMin = 0;
+    unclassifiedDowntimeMin = 0;
   }
 
   let rejectedLossNpr: number | null = null;
@@ -108,9 +233,9 @@ export function computeMachineCost(
   }
 
   let downtimeLossNpr: number | null = null;
-  if (downtimeMin !== null) {
+  if (controllableDowntimeMin !== null) {
     if (inputs.downtimeNprHr === null) missing.push('Downtime cost (NPR/hr)');
-    else downtimeLossNpr = r2((downtimeMin / 60) * inputs.downtimeNprHr);
+    else downtimeLossNpr = r2((controllableDowntimeMin / 60) * inputs.downtimeNprHr);
   }
 
   let energyLossNpr: number | null = null;
@@ -133,6 +258,9 @@ export function computeMachineCost(
     energyKwh: m.energyKwh,
     rejectRatePct: rate,
     downtimeMin,
+    controllableDowntimeMin,
+    externalDowntimeMin,
+    unclassifiedDowntimeMin,
     rejectedLossNpr,
     downtimeLossNpr,
     energyLossNpr,
@@ -142,10 +270,7 @@ export function computeMachineCost(
   };
 }
 
-export function computeCosts(
-  rows: ReadonlyArray<Pick<SnapshotMachine, 'machine' | 'runtimeMin' | 'outputUnits' | 'rejectedUnits' | 'energyKwh'>>,
-  inputs: CostInputs,
-): CostBreakdown {
+export function computeCosts(rows: ReadonlyArray<MachineCostInput>, inputs: CostInputs): CostBreakdown {
   const machines = rows.map((r) => computeMachineCost(r, inputs));
   const totals = machines.map((m) => m.totalLossNpr).filter((v): v is number => v !== null);
   return {
@@ -196,6 +321,28 @@ function guardCrops(raw: CropMap | undefined): CropMap | undefined {
   return Object.keys(out).length ? out : undefined;
 }
 
+function guardStops(raw: Array<{ reason?: string; minutes?: number }> | undefined): StopSegment[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: StopSegment[] = [];
+  for (const s of raw) {
+    if (!s || typeof s !== 'object') continue;
+    const minutes = typeof s.minutes === 'number' && Number.isFinite(s.minutes) && s.minutes >= 0 && s.minutes <= 1440 ? r2(s.minutes) : null;
+    if (minutes === null) continue;
+    const reason = STOP_REASONS.includes(s.reason as StopReason) ? (s.reason as StopReason) : 'unclassified';
+    out.push({ reason, minutes });
+    if (out.length >= 24) break;
+  }
+  return out.length ? out : undefined;
+}
+
+function guardSlipMeta(raw: DetectiveSlipWire['slip_meta']): { handwritten?: boolean; degraded?: boolean } | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const out: { handwritten?: boolean; degraded?: boolean } = {};
+  if (typeof raw.handwritten === 'boolean') out.handwritten = raw.handwritten;
+  if (typeof raw.degraded === 'boolean') out.degraded = raw.degraded;
+  return Object.keys(out).length ? out : undefined;
+}
+
 export interface DraftMeta {
   source: DraftSource;
   sourceLabel: string;
@@ -209,6 +356,7 @@ export function draftFromSlip(wire: DetectiveSlipWire, meta: DraftMeta): ShiftDr
     const outputUnits = fieldNum(mw.output_units, 0, 10_000_000);
     const rejectedUnits = fieldNum(mw.rejected_units, 0, 10_000_000);
     const energyKwh = fieldNum(mw.energy_kwh, 0, 1_000_000);
+    const stops = guardStops(mw.stops);
     return {
       key: `row-${i + 1}`,
       machine: fieldStr(mw.machine) || `Machine ${i + 1}`,
@@ -232,11 +380,13 @@ export function draftFromSlip(wire: DetectiveSlipWire, meta: DraftMeta): ShiftDr
       },
       crops: guardCrops(mw.crops),
       corrected: [],
+      ...(stops ? { stops } : {}),
     };
   });
 
   const shiftLen = fieldNum(wire.shift.shift_length_min, 30, 1440);
   const overall = Math.max(0, Math.min(1, Number.isFinite(wire.overall_confidence) ? wire.overall_confidence : 0));
+  const slipMeta = guardSlipMeta(wire.slip_meta);
 
   return {
     source: meta.source,
@@ -252,6 +402,7 @@ export function draftFromSlip(wire: DetectiveSlipWire, meta: DraftMeta): ShiftDr
     warnings: Array.isArray(wire.warnings) ? wire.warnings.slice(0, 8) : [],
     approved: false,
     approvedAt: null,
+    ...(slipMeta ? { slip_meta: slipMeta } : {}),
   };
 }
 
@@ -311,8 +462,109 @@ export function snapshotFromDraft(draft: ShiftDraft, label?: string): ShiftSnaps
       outputUnits: m.outputUnits,
       rejectedUnits: m.rejectedUnits,
       energyKwh: m.energyKwh,
+      ...(m.stops && m.stops.length ? { stops: m.stops.map((s) => ({ ...s })) } : {}),
     })),
+    shiftName: draft.shiftName || undefined,
+    ...(draft.sku !== undefined ? { sku: draft.sku } : {}),
+    ...(draft.line !== undefined ? { line: draft.line } : {}),
+    ...(draft.dataset !== undefined ? { dataset: draft.dataset } : {}),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Baseline matching + rolling median (provenance-locked)
+// ---------------------------------------------------------------------------
+
+/** Build the baseline-match key from a draft's tags. */
+export function baselineKeyOf(draft: ShiftDraft): BaselineKey {
+  return {
+    ...(draft.sku !== undefined ? { sku: draft.sku } : {}),
+    ...(draft.line !== undefined ? { line: draft.line } : {}),
+    ...(draft.dataset !== undefined ? { dataset: draft.dataset } : {}),
+    ...(draft.shiftName ? { shiftName: draft.shiftName } : {}),
+  };
+}
+
+/**
+ * Provenance lock: a 'user-upload' snapshot is permanently read-through and
+ * never matches as a baseline. Datasets never mix — when either side declares
+ * a dataset, both must declare the same one. sku / line / shiftName must match
+ * (normalised) whenever the key specifies them.
+ */
+export function matchesBaselineKey(snap: ShiftSnapshot, key: BaselineKey): boolean {
+  // 'user-upload' is permanently read-through — never a baseline.
+  if (snap.dataset === 'user-upload') return false;
+  if (key.dataset !== undefined || snap.dataset !== undefined) {
+    if (key.dataset !== snap.dataset) return false;
+  }
+  for (const f of ['sku', 'line', 'shiftName'] as const) {
+    const k = key[f];
+    if (k === undefined) continue;
+    const s = snap[f];
+    if (s === undefined || normName(s) !== normName(k)) return false;
+  }
+  return true;
+}
+
+function medianOf(values: Array<number | null | undefined>): number | null {
+  const nums = values.filter((v): v is number => typeof v === 'number' && Number.isFinite(v)).sort((a, b) => a - b);
+  if (!nums.length) return null;
+  const mid = Math.floor(nums.length / 2);
+  return nums.length % 2 === 1 ? r2(nums[mid]) : r2((nums[mid - 1] + nums[mid]) / 2);
+}
+
+/**
+ * Rolling baseline = per-machine-field median of the last <= 7 prior shifts
+ * matching the key. Returns null when nothing matches. Stop segments are not
+ * medianed (they are categorical); the rolling baseline uses the runtime
+ * fallback for downtime.
+ */
+export function rollingBaseline(prior: ShiftSnapshot[], key: BaselineKey): ShiftSnapshot | null {
+  const matching = prior.filter((s) => matchesBaselineKey(s, key));
+  if (!matching.length) return null;
+  const last = matching.slice(-CLAIM_RULE.maxPriorShifts);
+
+  const names: string[] = [];
+  for (const s of last) {
+    for (const m of s.machines) {
+      if (!names.some((n) => normName(n) === normName(m.machine))) names.push(m.machine);
+    }
+  }
+
+  const machines: SnapshotMachine[] = names.map((name) => {
+    const rows = last
+      .map((s) => s.machines.find((m) => normName(m.machine) === normName(name)))
+      .filter((m): m is SnapshotMachine => !!m);
+    return {
+      machine: name,
+      runtimeMin: medianOf(rows.map((r) => r.runtimeMin)),
+      outputUnits: medianOf(rows.map((r) => r.outputUnits)),
+      rejectedUnits: medianOf(rows.map((r) => r.rejectedUnits)),
+      energyKwh: medianOf(rows.map((r) => r.energyKwh)),
+    };
+  });
+
+  return {
+    label: `Rolling median of last ${last.length} matching shift${last.length === 1 ? '' : 's'}`,
+    origin: last.every((s) => s.origin === 'synthetic-sample') ? 'synthetic-sample' : 'saved-confirmed',
+    shiftLengthMin: medianOf(last.map((s) => s.shiftLengthMin)),
+    machines,
+    ...(key.sku !== undefined ? { sku: key.sku } : {}),
+    ...(key.line !== undefined ? { line: key.line } : {}),
+    ...(key.dataset !== undefined ? { dataset: key.dataset } : {}),
+    ...(key.shiftName !== undefined ? { shiftName: key.shiftName } : {}),
+  };
+}
+
+/** Materiality gate of the claim rule (only evaluated when cost inputs are complete). */
+export function materialityMet(extraCostNpr: number, baselineCostNpr: number | null): boolean {
+  if (!Number.isFinite(extraCostNpr)) return false;
+  if (extraCostNpr >= CLAIM_RULE.materialityNpr) return true;
+  return (
+    baselineCostNpr !== null &&
+    baselineCostNpr > 0 &&
+    extraCostNpr >= (CLAIM_RULE.materialityPct / 100) * baselineCostNpr
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -325,6 +577,13 @@ export interface AnomalyArgs {
   inputs: CostInputs;
   baselineLabel?: string;
   resolveAssetId?: (machineName: string) => number | null;
+  /**
+   * Optional prior confirmed shifts. When >= 3 match the baseline key, the
+   * pre-registered claim rule applies against their rolling median. Without
+   * priors, the single-baseline behaviour is unchanged (back-compat).
+   */
+  prior?: ShiftSnapshot[];
+  baselineKey?: BaselineKey;
 }
 
 type MetricKind = 'reject_rate' | 'downtime' | 'output';
@@ -375,7 +634,7 @@ function emptyAnomaly(kind: AnomalyResult['kind'], headline: string, extra: Part
 }
 
 export function detectAnomaly(args: AnomalyArgs): AnomalyResult {
-  const { draft, baseline, inputs, baselineLabel, resolveAssetId } = args;
+  const { draft, inputs, baselineLabel, resolveAssetId } = args;
 
   if (!draft.approved) {
     return emptyAnomaly(
@@ -387,6 +646,23 @@ export function detectAnomaly(args: AnomalyArgs): AnomalyResult {
       },
     );
   }
+
+  // Claim-rule path: >= 3 matching priors -> compare against their rolling median.
+  let baseline = args.baseline;
+  let claimN = 0;
+  if (args.prior && args.prior.length) {
+    const key = args.baselineKey ?? baselineKeyOf(draft);
+    const matching = args.prior.filter((s) => matchesBaselineKey(s, key));
+    if (matching.length >= CLAIM_RULE.minBaselines) {
+      const rolling = rollingBaseline(matching, key);
+      if (rolling && rolling.machines.length) {
+        baseline = rolling;
+        claimN = Math.min(matching.length, CLAIM_RULE.maxPriorShifts);
+      }
+    }
+  }
+  const claimMode = claimN >= CLAIM_RULE.minBaselines;
+
   if (!baseline || !baseline.machines.length) {
     return emptyAnomaly(
       'needs-baseline',
@@ -431,7 +707,13 @@ export function detectAnomaly(args: AnomalyArgs): AnomalyResult {
         : null;
 
     const candidates: Candidate[] = [];
-    if (rejectDelta !== null && rejectDelta >= THRESHOLDS.rejectDeltaPp) {
+    // Claim rule crossing for reject rate needs BOTH Δ >= +1.0 pp AND
+    // current >= 1.5× baseline; the single-baseline path keeps Δ-only.
+    const rejectRatioOk =
+      m.rejectRatePct !== null &&
+      b.rejectRatePct !== null &&
+      m.rejectRatePct >= CLAIM_RULE.rejectRatio * b.rejectRatePct;
+    if (rejectDelta !== null && rejectDelta >= THRESHOLDS.rejectDeltaPp && (!claimMode || rejectRatioOk)) {
       candidates.push({ metric: 'reject_rate', severity: rejectDelta / THRESHOLDS.rejectDeltaPp });
     }
     if (downtimeDelta !== null && downtimeDelta >= THRESHOLDS.downtimeDeltaMin) {
@@ -473,13 +755,21 @@ export function detectAnomaly(args: AnomalyArgs): AnomalyResult {
         },
       );
     }
-    const basis =
-      'Heuristic: no machine crossed the anomaly thresholds against the supplied baseline.';
-    return emptyAnomaly('none', 'No supported anomaly against this baseline — keep collecting confirmed shifts.', {
-      source,
-      unknowns,
-      confidence: { score: 0.3, label: 'low', basis },
-    });
+    const basis = claimMode
+      ? `Claim rule: ${claimN} matching prior baselines (rolling median); no machine crossed the pre-registered thresholds.`
+      : 'Heuristic: no machine crossed the anomaly thresholds against the supplied baseline.';
+    return emptyAnomaly(
+      'none',
+      claimMode
+        ? 'No supported anomaly — within normal range'
+        : 'No supported anomaly against this baseline — keep collecting confirmed shifts.',
+      {
+        source,
+        unknowns,
+        confidence: { score: 0.3, label: 'low', basis },
+        ...(claimMode ? { claim: { n: claimN, crossing: false, material: null } } : {}),
+      },
+    );
   }
 
   // Prefer the anomaly with the largest supported positive cost change; fall back to severity.
@@ -498,6 +788,16 @@ export function detectAnomaly(args: AnomalyArgs): AnomalyResult {
   const shiftLen = effInputs.shiftLengthMin as number;
   const margin = effInputs.unitMarginNpr;
   const downRate = effInputs.downtimeNprHr;
+
+  // Pre-registered claim rule: a crossing is SUPPORTED only when materiality
+  // passes too (materiality is evaluated only when cost inputs are complete).
+  let claim: AnomalyResult['claim'];
+  if (claimMode) {
+    const inputsComplete = missingCostInputs(effInputs).length === 0;
+    const material =
+      inputsComplete && costDeltaNpr !== null ? materialityMet(costDeltaNpr, b.totalLossNpr) : null;
+    claim = { n: claimN, crossing: true, material };
+  }
 
   let kind: AnomalyResult['kind'];
   let metricLabel: string;
@@ -582,11 +882,18 @@ export function detectAnomaly(args: AnomalyArgs): AnomalyResult {
     confFields = ['outputUnits'];
   }
 
-  // Cost change line (only when both machines have every cost term).
+  // Crossing but below materiality (inputs complete) -> metric shift, not a
+  // supported anomaly. Inputs incomplete -> metric-only with cost "unknown".
+  if (claim && claim.material === false) {
+    kind = 'below-materiality';
+    headline = `Metric shift — below materiality threshold (${m.machine}: extra cost NPR ${fmtSigned(costDeltaNpr)} is under NPR ${fmtNum(CLAIM_RULE.materialityNpr)} and under ${CLAIM_RULE.materialityPct}% of baseline cost)`;
+  }
+
+  // Extra cost vs baseline line (only when both machines have every cost term).
   let costDeltaFormula: string | null = null;
   let costDeltaUnknownReason: string | null = null;
   if (costDeltaNpr !== null && m.totalLossNpr !== null && b.totalLossNpr !== null) {
-    costDeltaFormula = `Shift loss now NPR ${fmtNum(m.totalLossNpr)} - baseline NPR ${fmtNum(b.totalLossNpr)} = NPR ${fmtSigned(costDeltaNpr)} (rejected + downtime + energy)`;
+    costDeltaFormula = `Extra cost vs baseline = NPR ${fmtNum(m.totalLossNpr)} - NPR ${fmtNum(b.totalLossNpr)} = NPR ${fmtSigned(costDeltaNpr)} (rejected + controllable downtime + energy cost change)`;
   } else {
     const missingHere = Array.from(new Set([...m.missing, ...b.missing, ...missingInputs]));
     costDeltaUnknownReason = missingHere.length

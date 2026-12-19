@@ -164,6 +164,7 @@ const KIND_LABEL: Record<AnomalyResult['kind'], string> = {
   reject_rate: 'SUPPORTED ANOMALY · REJECT RATE',
   downtime: 'SUPPORTED ANOMALY · DOWNTIME',
   output: 'SUPPORTED ANOMALY · OUTPUT',
+  'below-materiality': 'METRIC SHIFT · BELOW MATERIALITY THRESHOLD',
   none: 'NO SUPPORTED ANOMALY',
   'needs-approval': 'STEP 2 NEEDED · APPROVE VALUES',
   'needs-baseline': 'STEP 3 NEEDED · CHOOSE A BASELINE',
