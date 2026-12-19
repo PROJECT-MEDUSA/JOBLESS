@@ -128,3 +128,21 @@ npm run test:robust   # capture robustness + parity + import suites (once added)
 npm run e2e           # Playwright e2e against the preview build
 npm run verify:xlsx   # Excel COM parity (see troubleshooting for systemprofile Desktop)
 ```
+
+
+---
+
+## 6. 3D build reveal (P3.7)
+
+When the twin is focused from the Detective (**Show in 3D Twin**, `#det-show-twin`) or via **Replay build** (`#btn-replay-build` in the twin rail bar), the existing Three.js twin plays a ~6.5 s build-up: floor tiles sweep in, machines rise/drop, the rail path draws itself, then the camera dollies to the affected machine with an orange halo pulse and lands in the normal bottleneck orbit.
+
+- **Skip:** click the canvas or press `Esc` — the reveal lands on its normal final state (focused machine, bottleneck orbit).
+- **Replay:** `#btn-replay-build` replays it for the selected machine (or the worst offender).
+- **Reduced motion:** with `prefers-reduced-motion: reduce` the reveal jumps straight to the final state (`data-build-reveal="done"`, no `playing` phase).
+- **State attribute:** `#twin[data-build-reveal]` is `playing` during the timeline and `done` afterwards (used by the e2e checks; no per-frame assertions).
+- **Pure timeline math:** `buildRevealWeights`, `buildRevealStagger`, `resolveRevealTarget` in `src/twin.ts` (tested in `tests/twin-reveal.test.ts`).
+- **No new assets / no AI / no new deps:** it animates the real twin built from the live cartridge (not the Blender GLBs).
+
+Verify: `node scripts/e2e.mjs` includes three checks (reveal plays and finishes within ~10 s; Replay build + Esc skip; reduced motion jumps to done in <250 ms) and writes `out/e2e/16-reveal-mid.png` and `out/e2e/16-reveal-final.png`.
+
+If the reveal looks like it never plays on a software-GL machine, check `prefers-reduced-motion` first — the app honours it and goes straight to the final state.
