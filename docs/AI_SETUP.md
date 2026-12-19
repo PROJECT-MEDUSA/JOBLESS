@@ -96,9 +96,7 @@ reachable from the network.
 
 ### Turn it on in the browser
 
-The browser only talks to the gateway when `window.__PT_AI_ENDPOINT__` is set
-**and** AI is enabled. A normal page load (no query string) sets nothing and
-makes **no** request to the gateway.
+The browser only talks to the **local** gateway when `window.__PT_AI_ENDPOINT__` is set (by `?ai=1` / `?ai=<url>` or devtools) **and** AI is enabled. A normal page load (no query string) sets no local endpoint and makes **no** request to the local gateway; at boot `discoverAiEndpoint()` only probes the same-origin hosted health route `GET /api/ai/health` (short timeout, never throws, returns `offline` on 404/error). If an explicit local endpoint is set but unhealthy, discovery falls through to the hosted probe. See §7 for the hosted proxy.
 
 **Option A — devtools console:**
 ```js
@@ -140,18 +138,18 @@ Request body (Content-Type: application/json, max ~4 MB):
 
 ```json
 {
-  "task": "sketch | explain | playbook | log | report | voice | logvision | triage | shiftloss",
+  "task": "sketch | explain | playbook | log | report | voice | logvision | triage | shiftloss | agent",
   "input": { "...": "..." },
   "model": "optional-model-override"
 }
 ```
 
-- `task` must be one of the nine names (`logvision` = paper-slip photo reader, 45 s gateway timeout; `triage` = AI patch proposals priced by the engine, 25 s gateway timeout; `shiftloss` = Shift Loss Detective photo reader, 45 s gateway timeout); `input` is required; `model` is optional
+- `task` must be one of the ten names (`logvision` = paper-slip photo reader, 45 s gateway timeout; `triage` = AI patch proposals priced by the engine, 25 s gateway timeout; `shiftloss` = Shift Loss Detective photo reader, 45 s gateway timeout; `agent` = one model call for the 2-turn investigation orchestrator, `input.messages` array of `{role, content}`, capped at 40 messages / 20 000 chars each, with one JSON-only retry inside the gateway); `input` is required; `model` is optional
   and must be a string.
 - `logvision`, `sketch` and `shiftloss` require `input.image` — a base64 **image data URL**
   (`data:image/png;base64,...` or JPEG). Sent as an `image_url` content part with
   `detail: 'low'` (slip photos are downscaled in the browser to JPEG first).
-  `shiftloss` also accepts `input.asset_names` (string[]) as a spelling hint and returns
+  `shiftloss` also accepts `input.asset_names` (string[]) as a spelling hint and `input.mode: 'secondlook'` (a second, independent read of the same image for reconciliation when the first pass looks handwritten/degraded/low-confidence) and returns
   only shift header fields plus per-machine `runtime_min`, `output_units`,
   `rejected_units`, optional `energy_kwh` — each `{value, confidence, quote}` with `value: null`
   when a field is not written or unreadable. The reply is a draft: nothing enters the cost
@@ -253,3 +251,18 @@ Nothing breaks. The deterministic core does not import, call or require this
 server. With no key set, `npm run ai` still starts and health reports
 `hasKey:false`; `POST /ai` returns `503`. The app's capture → twin → cost model
 → Excel export flow continues to run offline with no network access.
+
+---
+
+## 7. Hosted proxy (Cloudflare Pages Function)
+
+The same optional AI layer can run as a same-origin Cloudflare Pages Function so a hosted demo needs no local gateway. **It is code-complete in the repo but not deployed yet** (deploy needs a Cloudflare login and the host secret).
+
+- **Routes:**
+  - `POST /api/ai` — body `{ task, input }`; tasks `shiftloss` (including `input.mode: 'secondlook'`, which uses a separate second-look prompt at temperature 0) and `agent` (one model call per request; the client orchestrator drives the two turns). Other tasks are rejected (`400`).
+  - `GET /api/ai/health` — served by `functions/api/ai/health.ts`, which re-exports the same handler from `functions/api/ai.ts`; returns `{ ok, hasKey, provider, models }` and never the key.
+- **Model and secret:** **Gemini 3.5 Flash Lite** (`gemini-3.5-flash-lite`) through Gemini's OpenAI-compatible endpoint. The key lives only in the `GEMINI_API_KEY` Cloudflare Pages secret (`env.GEMINI_API_KEY`); it is never returned, logged, or included in error strings. With no key, `POST /api/ai` returns `503` and `/api/ai/health` reports `hasKey: false`.
+- **Limits and guards:** origin allowlist (the hosted origin itself plus the local preview origins `http://127.0.0.1:4173` / `http://localhost:4173`; requests without an `Origin` header are allowed for non-browser clients); JSON `POST` only; request body capped at **6 MB**; upstream timeout **25 s** per attempt; **one retry** on `429` / `502` / `503` (400 ms delay); `maxOutputTokens` 4096; per-IP rate limit **30 requests / 60 s** as an in-memory `Map` — **best-effort only**, scoped to a single isolate, resets on cold start and is not shared across isolates or regions (not a global quota).
+- **Client discovery:** at boot `discoverAiEndpoint()` (`src/ai/discovery.ts`) probes the local gateway first if `window.__PT_AI_ENDPOINT__` is set (`?ai=1`), then the same-origin `GET /api/ai/health`; on success the endpoint is `/api` and the pill `#det-ai-mode` reads **"Live AI · hosted proxy"** (with the banner "Demo data — not a real plant"). Local gateway shows "Live AI · local gateway"; no healthy endpoint shows "AI offline · deterministic mode". `?ai=1` still selects the local gateway at `http://127.0.0.1:8787`.
+- **Offline behaviour:** with no reachable endpoint the agent falls back to a deterministic brief with no network call, the Detective synthetic sample works offline, and an uploaded slip photo is not read (the UI says so).
+- **Deploy note:** `public/_redirects` keeps `/api/*` out of the SPA fallback; `public/_headers` sets `/sw.js` no-cache and `/assets/*` immutable. Set the secret in the Cloudflare dashboard (`GEMINI_API_KEY`); never commit a key or a `.env` file. No deploy has been performed yet and no live URL is claimed.

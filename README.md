@@ -1,15 +1,18 @@
 # Paper Twin
 
-**Shift-loss review assistant for paper-run factories.** Photograph a paper shift log → AI reads it into a draft with confidence and quoted paper text → supervisor corrects and approves → deterministic cost maths, one supported anomaly and a cautious next step → Excel packet.
+**Shift-loss review assistant for paper-run factories.** Photograph a paper shift log → AI reads it into a draft with confidence and quoted paper text (second look when handwritten or degraded) → supervisor corrects and approves → deterministic cost maths, one supported anomaly and a cautious next step → evidence-bound investigation brief (English + Nepali) → next-shift recurrence card → Excel packet with live formulas.
 
 Catalyst 2026 · Biratnagar · Track: AI Agents and Workflow Automation · Niche 2C (Research & decision assistants) · Team **JOBLESS**
 
 ## What it does
 
-- **01 Capture — Shift loss check.** Photo of a shift log (or the labelled synthetic sample) → editable draft with per-field confidence + verbatim quotes → **Approve numbers** → deterministic engine computes reject rate, downtime and losses, prints the formulas line by line, and surfaces one supported anomaly against an explicit baseline → one cautious investigation step → affected machine on the 16×16 factory map → confirmed-shift `.xlsx`. A floor-sketch scanner (photo → 16×16 grid → 3D twin) lives on a second tab.
+- **01 Capture — Shift loss check (hero flow).** Photo of a shift log (or the labelled synthetic sample) → editable draft with per-field confidence + verbatim quotes → **Approve values for calculation** → deterministic engine computes reject rate, downtime and losses, prints the formulas line by line, and surfaces one supported anomaly against an explicit baseline under the claim rule (n≥3 rolling-median priors + crossing + materiality) → one cautious investigation step → affected machine on the 16×16 factory map → confirmed-shift `.xlsx` with live Excel formulas. Cost-model truth: per-machine stops (controllable priced; power cut / planned shown never priced; unclassified unpriced and blocks approval), an NEA bill helper labelled "average tariff from last NEA bill (not marginal; excludes ToD bands + demand charge)", an edit audit trail, a claim-rule line (n / crossing / material), quote-tier badges (`verified` / `two-pass agreed` / `pass-1 only` / `unverified`) and a second look when the slip looks handwritten or degraded (agree → accept; disagree → value blanked + `needs_supervisor` + one Nepali question). A floor-sketch scanner (photo → 16×16 grid → 3D twin) lives on a second tab.
+- **Investigate.** `#det-investigate` runs a 2-turn evidence-bound agent (optional model; max 2 model calls + 1 retry) over pure read-only tools (`compare_baseline`, `check_consistency`, `search_sources` over the 12-entry `public/knowledge/plant_sources.json`, `what_if`). It shows a trace timeline (Check → Compare → Sources → What-if), claims / hypothesis / alternatives / checks with evidence chips, an English + Nepali brief, what-if chips and latency/model-call meta. Every item needs ≥1 valid evidence ID; the numeric guard normalises Devanagari digits/commas/%/NPR/रु/Rs and rejects any rupee token, ungrounded number or maintenance imperative. Offline or on any model failure it fails closed to a deterministic brief built from engine facts (no network call).
+- **Next shift (return loop).** Confirmed shifts can be saved to a local ledger (`pt.detective.history.v1`, on this device only; `synthetic-demo` eligible, `plant-a` only with consent, `user-upload` permanently read-through). `#det-next-shift` loads the synthetic 5th shift and shows the recurrence verdict (Recurred / Improved / Not enough data / metric recheck — cost unknown / Crossed — below materiality), a bilingual EN/NE next-shift card (copy + print), and export/import of history JSON.
 - **02 Twin.** 3D factory floor (Three.js): orbit / walk, Natural / Risk / Burn lenses, cutaway, worst-offender HUD with one-click fix, rail tour, 16×16 floor-plan editor, DDA raycast view.
 - **03 What-If.** Merge a messy shift log (CSV / TSV / pasted / `.xlsx`), cost-model playbook with ranked savings, scenario shocks, stress test, fix & compare.
 - **04 Workbook.** Live view of the 5-sheet Excel model (Read Me · Dashboard · Data · Map · Path) with formula tracing, parity and recalc proof, then export `.xlsx` (956 live formulas, 31 checks, no macros).
+- **Optional AI transport.** A local gateway (`server/ai-proxy.mjs`; `AI_PROVIDER=openai|gemini|groq`) or a same-origin Cloudflare Pages Function (`functions/api/ai.ts`, Gemini 3.5 Flash Lite, `GEMINI_API_KEY` host secret — **not deployed yet**). The client discovers the endpoint at boot (`discoverAiEndpoint()`; pill `#det-ai-mode`: "Live AI · hosted proxy" / "Live AI · local gateway" / "AI offline · deterministic mode"); `?ai=1` still selects the local gateway. With no endpoint the app is fully offline and deterministic.
 
 ## Run
 
@@ -19,9 +22,10 @@ Node 20+.
 npm install
 npm run dev                        # http://127.0.0.1:5173
 npm run build && npm run preview   # http://127.0.0.1:4173
-npm test                           # vitest suite (engine, export/parity, capture, AI guards + red-team)
-npm run e2e                        # needs preview running + Chrome (CHROME_PATH)
-node scripts/e2e-detective.mjs     # detective workflow checks
+npm test                           # vitest suite: 430 tests in 24 files (engine, export/parity, capture, detective, hosted proxy Function, AI guards + red-team + agent)
+npm run e2e                        # 54 checks; needs preview running + Chrome (CHROME_PATH)
+node scripts/e2e-detective.mjs     # 36 Shift Loss Detective workflow checks (needs preview + Chrome)
+node scripts/ai-perf.mjs           # bundle budget check (entry ≤180 kB, total initial JS+CSS ≤360 kB gzip)
 ```
 
 Optional AI gateway (shift-log photo reading + investigation):
@@ -31,11 +35,11 @@ $env:AI_PROVIDER='gemini'; $env:GEMINI_API_KEY='...'; npm run ai
 # open http://127.0.0.1:4173/?ai=1
 ```
 
-Without the gateway the app is fully offline and deterministic; an uploaded photo is not read (it says so) and the labelled sample or hand entry works.
+Without a reachable gateway the app is fully offline and deterministic; an uploaded photo is not read (it says so) and the labelled synthetic sample or hand entry works. A hosted proxy (`functions/api/ai.ts`, `POST /api/ai`, `GET /api/ai/health`) is in the repo for deployment but is not live yet; when deployed the client discovers it automatically (`docs/AI_SETUP.md`).
 
 ## Hosted demo
 
-Live URL: **pending deploy** — (record the hosted demo URL here once deployed). Until then, run locally with `npm run demo` (build + preview on `http://127.0.0.1:4173`).
+Live URL: **pending deploy** — the hosted proxy code (`functions/api/ai.ts`, `functions/api/ai/health.ts`) and hosting config (`public/_headers`, `public/_redirects`) are in the repo, but nothing is deployed yet (deploy needs a Cloudflare login and the `GEMINI_API_KEY` host secret). Record the hosted demo URL here once deployed. Until then, run locally with `npm run demo` (build + preview on `http://127.0.0.1:4173`).
 
 ## CI
 
@@ -45,21 +49,27 @@ Live URL: **pending deploy** — (record the hosted demo URL here once deployed)
 
 | Path | What |
 |---|---|
-| `src/detective/` | deterministic engine, types, 2-sheet `.xlsx` writer |
+| `src/detective/` | deterministic engine, types, 2-sheet live-formula `.xlsx` writer, local history ledger (`history.ts`), follow-up recurrence verdict + bilingual next-shift card (`followup.ts`) |
 | `src/ui/` | detective panel, slip reader, triage, workbook view, twin view, grid canvas |
-| `src/ai/` + `server/ai-proxy.mjs` | optional AI client, guards, local gateway |
+| `src/ai/` | optional AI client, guards, second-look slip reader (`shiftloss.ts`), 2-turn investigation agent (`agent.ts`), endpoint discovery (`discovery.ts`), local gateway client |
+| `server/ai-proxy.mjs` | optional local AI gateway (`AI_PROVIDER=openai|gemini|groq`) |
+| `functions/api/ai.ts`, `functions/api/ai/health.ts` | hosted Cloudflare Pages Function proxy (`POST /api/ai` tasks `shiftloss` incl. `mode:'secondlook'` + `agent`; `GET /api/ai/health`; `GEMINI_API_KEY` host secret) — **not deployed yet** |
+| `public/knowledge/plant_sources.json` | 12-entry plant reference corpus for the agent's `search_sources` tool (no URLs, no rupee tokens) |
+| `public/samples/detective/` | synthetic labelled detective fixtures: night sample, 3 rolling-median night baselines, next-night shift + slip SVGs (see its `README.md`) |
 | `src/scene/`, `src/twin.ts`, `src/rail.ts` | 3D twin |
 | `src/export.ts`, `templates/` | 5-sheet Excel export (golden-template patcher) |
 | `src/capture.ts`, `src/dda.ts`, `src/compiler.ts` | sketch rectification, DDA raycast, floor compilation |
-| `tests/` | vitest suite — engine, export/parity, capture, AI guards, and a 15-test prompt-injection red-team suite (`ai-redteam.test.ts`) |
-| `scripts/` | e2e checks, sample generators, Excel verification |
-| `docs/` | AI setup/security, sources, proof, runbook |
+| `tests/` | vitest suite — 430 tests in 24 files: engine, export/parity, capture, detective (`detective` 26, `detective-xlsx` 21, `detective-history` 35, `detective-followup` 28), hosted proxy Function (`functions-ai.test.ts` 33: `/api/ai` + `/api/ai/health`, origin allowlist, body caps, retries, key redaction, rate limit), AI guards + 15-test prompt-injection red-team (`ai-redteam.test.ts`), `ai-agent.test.ts` 46 (31 unit + 15 scenarios), `ai-shiftloss.test.ts` 37, discovery 12 |
+| `scripts/` | e2e checks (`e2e.mjs` 54, `e2e-detective.mjs` 36), bundle budget (`ai-perf.mjs`), sample generators, Excel verification |
+| `docs/` | AI setup/security, sources, proof, runbook, eval plan, claims register |
 
 ## Honesty notes
 
-- Every plant is a sample. The detective fixtures in `public/samples/detective/` are synthetic and labelled; figures such as NPR +4,249.8 are modelled on labelled example inputs — not measured savings.
-- AI reads the draft and proposes prose only. All money calculations are deterministic (`src/detective/engine.ts`), and the numbers on screen come from the engine.
-- No API keys in the repo. See [docs/AI_DISCLOSURE.md](docs/AI_DISCLOSURE.md), [docs/PROVENANCE.md](docs/PROVENANCE.md), [docs/CLAIMS.md](docs/CLAIMS.md) (what is and is not claimed) and [docs/AI_EVAL.md](docs/AI_EVAL.md) (eval plan; live OCR/agent numbers pending).
+- Every plant is a sample. The detective fixtures in `public/samples/detective/` are synthetic and labelled; figures such as NPR +4,249.8 (night shift vs 3-baseline rolling median) and NPR +4,395.3 (next-night recurrence card) are modelled on labelled example inputs — not measured savings.
+- AI reads the draft and proposes investigation prose only. All money calculations are deterministic (`src/detective/engine.ts`), and the numbers on screen come from the engine. The agent's numeric guard rejects rupee tokens, ungrounded numbers and maintenance imperatives; its deterministic fallback needs no network.
+- Live eval numbers are still pending: the 15-slip OCR benchmark and a live-gateway end-to-end agent run need an API key (`docs/AI_EVAL.md`). The 15 deterministic agent scenarios (mocked model, no network) and the 15-test red-team suite are implemented and passing.
+- The hosted proxy is code-complete but **not deployed**; no live URL is claimed. The history ledger is stored on this device only (localStorage); `user-upload` shifts are never stored as baselines.
+- No API keys in the repo. See [docs/AI_DISCLOSURE.md](docs/AI_DISCLOSURE.md), [docs/PROVENANCE.md](docs/PROVENANCE.md), [docs/CLAIMS.md](docs/CLAIMS.md) (what is and is not claimed) and [docs/AI_EVAL.md](docs/AI_EVAL.md) (eval plan; live OCR/live-gateway agent numbers pending).
 
 ## Team
 

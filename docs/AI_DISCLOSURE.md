@@ -11,9 +11,11 @@ Every member of the team can explain the parts they committed.
 
 ## Runtime AI in the product (optional, off by default)
 
-- The app's optional AI layer talks to a local gateway (`server/ai-proxy.mjs`). The default model is **Gemini 3.5 Flash Lite** (Google) for both text and vision tasks; earlier experiments with OpenAI and OpenRouter (GLM / Gemma) are not used in the product path.
-- The AI layer only reads paper shift logs into a draft and proposes investigation prose. All money calculations are done by the deterministic engine (`src/detective/engine.ts`) and never by a model.
-- With no gateway or no key, the app runs fully offline in deterministic mode.
+- **Hosted proxy (code present, not deployed yet):** `functions/api/ai.ts` (Cloudflare Pages Function, `POST /api/ai`, `GET /api/ai/health`) uses **Gemini 3.5 Flash Lite** (`gemini-3.5-flash-lite`) via the `GEMINI_API_KEY` host secret. It serves the `shiftloss` task (including `input.mode: 'secondlook'`) and the `agent` task. The client discovers it automatically at boot via `discoverAiEndpoint()`.
+- **Optional local gateway:** `server/ai-proxy.mjs` supports `AI_PROVIDER=openai|gemini|groq`. The code default is `openai` (`gpt-4o-mini` text / `gpt-4o` vision); event runs used `AI_PROVIDER=gemini` with `gemini-3.5-flash-lite`. It is selected with `?ai=1` (or `window.__PT_AI_ENDPOINT__`) and binds to `127.0.0.1` only.
+- OpenRouter / GLM / Gemma experiments were not part of the product path.
+- The AI layer only reads paper shift logs into a draft (with a second look when the slip looks handwritten or degraded), proposes investigation prose through the evidence-bound 2-turn agent (max 2 model calls + 1 retry), and proposes twin-side patches priced by the engine. All money calculations are done by the deterministic engine (`src/detective/engine.ts`) and never by a model; the agent guard rejects rupee tokens, ungrounded numbers and maintenance imperatives.
+- With no gateway, no hosted proxy, or no key, the app runs fully offline in deterministic mode: the synthetic sample works, an uploaded photo is not read (the UI says so), the agent fails closed to a deterministic brief built from engine facts with no network call, and the twin-side triage falls back to the deterministic top-3 plan.
 
 ## Sponsor tools
 
@@ -21,7 +23,7 @@ None used (ElevenLabs, Scrimba, gen.xyz, n8n: not used).
 
 ## Keys
 
-API keys are provided through environment variables only and are never committed to this repository.
+API keys are provided through environment variables (local gateway) or host secrets (Cloudflare Pages `GEMINI_API_KEY`) only and are never committed to this repository or exposed to the browser.
 
 ## Key rotation
 

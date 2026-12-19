@@ -3,8 +3,8 @@
 **Setup on stage:** laptop on `http://127.0.0.1:4173` with the **PET preset** (`1`), desktop Excel open to a blank window (no file), stopwatch running, fresh backup `.xlsx` files (from `demo-kit/`) and the backup video on the Desktop, the paper sketch and a paper slip on the table.
 
 **Two AI modes — pick one before you walk on:**
-- **Live AI (preferred):** `npm run ai` running in a second terminal with a provider key (health shows `hasKey: true`), Wi-Fi on, open `http://127.0.0.1:4173/?ai=1`. The night-shift paper slip is photographed or on the Desktop to drop on `#cap-slip-drop`.
-- **Offline (fallback):** Wi-Fi off / airplane mode. Open the plain URL. The slip sample button `#btn-cap-slip-sample-night` loads the cached read of the same slip (**cached read — offline sample**), and AI triage falls back to the deterministic top-3 plan with the same engine-priced numbers.
+- **Live AI (preferred):** `npm run ai` running in a second terminal with a provider key (health shows `hasKey: true`), Wi-Fi on, open `http://127.0.0.1:4173/?ai=1`. The AI pill (`#det-ai-mode`) reads **"Live AI · local gateway"**. A paper-slip photo is photographed or on the Desktop to drop on `#det-slip-drop` in `01 Capture` → **Shift loss check**. (When the hosted proxy is deployed the pill reads **"Live AI · hosted proxy"**; no `?ai=1` is needed.)
+- **Offline (fallback):** Wi-Fi off / airplane mode. Open the plain URL; the pill reads **"AI offline · deterministic mode"**. `#det-slip-sample` loads the labelled synthetic draft, **Investigate with AI** builds the deterministic evidence-bound brief with no network call, and AI triage falls back to the deterministic top-3 plan.
 
 `[STAGE]` = what you do with your hands. **Bold** = the numbers to say out loud. Say them slowly; they are the proof. All figures are on the **PET sample** and are **modelled, not measured**.
 
@@ -22,7 +22,7 @@
 
 ## 0:20–0:50 — Draw the plant / load the PET sample
 
-`[STAGE: click 01 Capture in the top bar (or press C). Click the PET sketch chip. Let the scan sweep run. Point at the seed count, the confidence, and the per-cell review strip / honesty line. Click Build twin. (If a judge drew a sheet, photograph that instead; if the camera is weak, press 1 for the PET preset and say so.)]`
+`[STAGE: click 01 Capture in the top bar (or press C). Click the Floor sketch → 3D twin tab, then the PET sketch chip. Let the scan sweep run. Point at the seed count, the confidence, and the per-cell review strip / honesty line. Click Build twin. (If a judge drew a sheet, photograph that instead; if the camera is weak, press 1 for the PET preset and say so.)]`
 
 > "Step one: the plant. This is a photo of a 16×16 sketch — black is walls, red is the bottleneck, blue is machines. The corners snap, a homography flattens the page, and every cell gets a confidence score. Cells it isn't sure about are flagged here so I can fix them — it shows what it got wrong instead of hiding it. All of this runs locally: no server, no upload. Build twin: sixteen by sixteen in, a hundred-step walkthrough rail out. This is the PET sample: four machines, plant burning **NPR 7,671** an hour, worst line **Blow Moulder 1 at NPR 3,289** an hour, risk **65.3 percent**."
 
@@ -36,19 +36,15 @@
 
 ---
 
-## 1:20–1:55 — New AI flow: paper slip → verified triage
+## 1:20–1:55 — Paper slip → Shift Loss Detective → next-shift card
 
-`[STAGE: click 01 Capture. Scroll to "Read a paper slip · AI" (#cap-slip-panel). Drop the night-shift paper-slip photo on #cap-slip-drop (or browse #cap-slip-file / use #cap-slip-camera). Wait for the live read: status reads "AI read · 4 entries · 86% overall confidence"; the extracted-fields list shows confidence badges and quotes from the page, and the diff table lists the changes. IF LIVE AI IS UNAVAILABLE: click #btn-cap-slip-sample-night — it loads the cached read of the same slip, labelled "cached read — offline sample". Then click Apply to 3D Twin (#cap-slip-apply).]`
+`[STAGE: click 01 Capture → the Shift loss check tab (default). Click "Use synthetic sample slip (night shift)" (#det-slip-sample) — or drop the paper-slip photo on #det-slip-drop when live AI is on. Point at the four editable rows, the confidence badges and the quote from the slip. Click "Approve values for calculation" (#det-approve). Point at the anomaly: Blow Moulder 1 reject rate 7.93% vs 1.96%. Click "Load example inputs (labelled)" (#det-example-inputs) → extra cost NPR +4,249.8. Optional: set #det-baseline-src to "Rolling median of last 3 synthetic night baselines (n=3 claim rule)" and Approve again → claim line n=3, crossing yes, material yes. Click "Investigate with AI" (#det-investigate) → trace + evidence chips + English and Nepali brief. Click "Confirm shift & save as previous baseline" (#det-save-baseline) → ledger 4 confirmed shifts. Click "Load next shift → check recurrence" (#det-next-shift) → card Recurred, 4 priors, NPR +4,395.3. Click "Download confirmed shift (.xlsx)" (#det-export).]`
 
-> "Step three: the paper slip. This is the night-shift slip — handwritten, mixed Nepali and English. The AI reads it into typed fields, each with a confidence score and the quote from the page: Blow Moulder 1, load **97 percent**, **104 degrees**, **11 percent scrap**, **78 kilowatts**, a valve leak and a diesel generator. The diff shows **eight field changes**. Apply to the twin."
+> "Step three: the paper slip. The AI turns the shift log into a draft — every field with a confidence score and the quote from the page. I correct it and approve it; only then does the engine run. Blow Moulder 1: **372 rejected out of 4,692** — **7.93 percent** against a **1.96 percent** baseline, plus **5.97 points**. With the labelled example inputs, extra cost **NPR 4,249.8**. The claim line shows the rule: three priors, a crossing, materiality. Investigate: every claim cites an evidence chip, in English and Nepali. Confirm the shift, load the next night: **it recurred — 8.12 percent against 1.98, 4 priors, NPR 4,395.3 extra**. Every rupee is the deterministic engine; the workbook writes it as live formulas."
 
-`[STAGE: click 03 Shift & What-If. Find the "AI triage agent" panel (#ai-triage-panel). Click Run AI triage (#btn-ai-triage-run). Point at the top card #ai-triage-card-0: the patch chips, the engine reason, and the badge "VERIFIED BY ENGINE (−NPR 1,971/hr · NPR 4,919,616/yr)". Click Apply patch (#btn-ai-apply-top). If the live AI proposes a different patch, read the chips and the engine-priced number on the card — that is the engine's price for that patch; the offline deterministic plan gives the numbers below.]`
+**Fallback line if live AI is unavailable** `[say it while the deterministic brief is on screen]`:
 
-> "The slip makes the plant worse: **NPR 7,671 to 8,348** an hour; Blow Moulder 1 is now **NPR 3,966** an hour, risk **72.1 percent**. Now AI triage. It proposes a patch — load 68, temp 60, scrap 1.2, power 66 — but look at the badge: **verified by engine**. The deterministic engine prices the patch at **NPR 3,966 down to 1,995** an hour: **minus NPR 1,971 an hour, NPR 4.92 million a year**. If a proposal doesn't cut burn, the engine rejects it and Apply is greyed out. AI proposes; the engine verifies and prices. Apply patch: the plant drops to **NPR 6,377** an hour, risk **72.1 to 41.6**."
-
-**Fallback line if live AI is unavailable** `[say it while the cached sample read is on screen]`:
-
-> "Offline sample read — cached from the same slip. Same fields, same engine-priced patch. Live AI is optional; the engine is not."
+> "Offline — the sample slip is labelled synthetic, and the brief is the deterministic one built from engine facts with no network call. Live AI is optional; the engine is not."
 
 ---
 
@@ -97,7 +93,7 @@ The arc, in one line: *paper problem → sketch-to-twin-to-workbook → the one-
 
 ### 0:10–0:22 — Solution
 
-`[STAGE: 01 Capture → PET sketch chip → Build twin → back to 02 Twin. Point at the twin, then the 04 Workbook tab.]`
+`[STAGE: 01 Capture → Floor sketch → 3D twin tab → PET sketch chip → Build twin → back to 02 Twin. Point at the twin, then the 04 Workbook tab.]`
 
 > "Paper Twin turns that paper into two things they can use: a walkable 3D twin and a live Excel workbook. Capture snaps the corners, flattens the sketch and flags cells it isn't sure about; the twin extrudes the 16×16 grid into a hundred-step inspection rail. AI can read a paper slip and propose fixes — the deterministic engine verifies and prices every one."
 
@@ -158,10 +154,10 @@ The arc, in one line: *paper problem → sketch-to-twin-to-workbook → the one-
 | Colour lens (Twin) | `#lens-seg` buttons Natural / Risk / Burn (Burn = thermal-camera palette), or key `L` |
 | Apply the playbook to the worst line | **Apply Fix** button on the bottom dock (`#btn-hud-fix`) |
 | Ghost before/after halo | **Ghost** toggle top-right (`#tog-ghost`) or `G` |
-| Capture sample | `01 Capture` → chip **PET sketch** → **Build twin** |
-| Paper-slip AI read | `01 Capture` → **Read a paper slip · AI** (`#cap-slip-panel`): drop a photo (`#cap-slip-drop`), browse (`#cap-slip-file`) or use the camera (`#cap-slip-camera`) → review extracted fields + diff → **Apply to 3D Twin** (`#btn-cap-slip-apply`) |
-| Offline sample slips | `#btn-cap-slip-sample-morning` (Morning Shift — Normal) · `#btn-cap-slip-sample-night` (Night Shift — Blow Moulder Valve Leak & Diesel Fallback) → labelled **cached read — offline sample** |
-| Live AI gateway | `npm run ai` in a second terminal (provider key set; health `hasKey: true`) → open `http://127.0.0.1:4173/?ai=1`. Off: cached slip reads + deterministic triage fallback |
+| Capture sample | `01 Capture` → **Floor sketch → 3D twin** tab (`.cap-tab[data-cap-tab="sketch"]`) → chip **PET sketch** → **Build twin** |
+| Shift Loss Detective | `01 Capture` → **Shift loss check** tab (default): `#det-slip-sample` (labelled synthetic) or drop a photo on `#det-slip-drop` → edit → **Approve values for calculation** (`#det-approve`) → **Load example inputs (labelled)** (`#det-example-inputs`) → baseline `#det-baseline-src` = rolling median (n=3) → **Investigate with AI** (`#det-investigate`) → **Confirm shift & save as previous baseline** (`#det-save-baseline`) → **Load next shift → check recurrence** (`#det-next-shift`) → **Download confirmed shift (.xlsx)** (`#det-export`) |
+| AI mode pill | `#det-ai-mode`: "AI offline · deterministic mode" / "Live AI · local gateway" / "Live AI · hosted proxy" (hosted banner `#det-hosted-banner` appears only in hosted mode) |
+| Live AI gateway | `npm run ai` in a second terminal (provider key set; health `hasKey: true`) → open `http://127.0.0.1:4173/?ai=1`. Off: synthetic sample + deterministic brief + deterministic triage fallback. Hosted proxy (`functions/api/ai.ts`) is code-complete but **not deployed yet** |
 | AI triage | `03 Shift & What-If` → **AI triage agent** (`#ai-triage-panel`) → **Run AI triage** (`#btn-ai-triage-run`) → cards `#ai-triage-card-0`… → **Apply patch** (`#btn-ai-apply-top`, only on engine-verified cards) |
 | Messy log | `03 Shift & What-If` → chip **PET log** (or drop a CSV / paste from Excel / `.xlsx`) |
 | Parity proof | `04 Workbook` → **Re-verify workbook** (`#btn-parity`) |
@@ -176,8 +172,8 @@ The arc, in one line: *paper problem → sketch-to-twin-to-workbook → the one-
 ## Numbers on the card (PET sample, modelled)
 
 - **Baseline:** 4 machines · plant **NPR 7,671/hr** · worst **Blow Moulder 1 NPR 3,289/hr** (risk 65.3 %, burn = energy 900 + scrap 756 + risk 1,633). Apply Fix → line **1,933/hr**, plant **6,315/hr**, saved **NPR 1,356/hr = NPR 3.38M/yr** (× 2,496 h/yr = 48 h/wk × 52 wks).
-- **Night slip applied (8 field changes):** Blow Moulder 1 load 92→97 %, temp 91→104 °C, scrap 7→11 %, power 72→78 kW (+ Capsule Press 74→73 % / 71→72 °C, Preform QC 42→43 °C, Label Line 58→57 %). Plant **8,348/hr** · Blow Moulder 1 **3,966/hr** (risk 72.1 %).
-- **AI triage (engine-verified):** top card `#ai-triage-card-0` Blow Moulder 1 **3,966 → 1,995/hr**, **−NPR 1,971/hr · NPR 4,919,616/yr**, risk 72.1 → 41.6 %. Apply patch → plant **6,377/hr**. Other verified cards: Capsule Press −411/hr, Preform QC −116/hr. Offline, the deterministic top-3 plan shows the same engine-priced numbers. A live AI proposal may differ — always read the number on the card (the engine prices every proposal).
-- **Workbook:** 5 sheets (Read Me · Dashboard · Data · Map · Path) · 956 live formulas (6 / 21 / 729 / 0 / 200) · 31/31 checks (12 pre-flight + 19 post-build) · 0 error literals · 224/224 unit tests (18 files) · 22/22 Shift Loss Detective e2e checks · Excel 16.0 COM parity 4/4 presets + browser download.
+- **Shift Loss Detective (synthetic sample, modelled):** night shift Blow Moulder 1 428 min · 4,320 good · 372 rejected → **7.93 %** reject rate vs synthetic morning baseline **1.96 %** (**+5.97 pp**). Example inputs (tariff 8.55, margin 12, downtime 900/hr) → **extra cost NPR +4,249.8** (9,074.4 vs 4,824.6). Rolling median of 3 night baselines → claim rule **n=3**, crossing yes, material yes (7.93 % vs 1.96 %). Stops: controllable (breakdown / material wait / changeover) priced; external (power cut / planned) shown, never priced; unclassified blocks approval. Next shift 425 min · 4,300 · 380 → **8.12 %** vs **1.98 %** (n=4), verdict **Recurred**, extra **NPR +4,395.3**, bilingual EN/NE card with copy + print.
+- **AI triage (optional, `03 Shift & What-If`):** proposals are priced by the deterministic engine; a patch that does not strictly cut burn is rejected and Apply is disabled. Offline shows the deterministic top-3 plan — always read the number on the card.
+- **Workbook:** 5 sheets (Read Me · Dashboard · Data · Map · Path) · 956 live formulas (6 / 21 / 729 / 0 / 200) · 31/31 checks (12 pre-flight + 19 post-build) · 0 error literals · 430/430 unit tests (24 files) · 54/54 E2E + 36/36 Shift Loss Detective e2e checks · Excel 16.0 COM parity 4/4 presets + browser download.
 - **Other presets:** Cold Chain **NPR 13,791/hr** (6 machines) · Civic Campus **NPR 3,851/hr** (5) · Biratnagar Works **NPR 7,218/hr** (5, worst Injection Moulder NPR 2,261/hr, NEA 8.55 NPR/kWh — illustrative sample).
-- **Say this if asked what is real:** the Excel engine, tests, deterministic workbook and offline PWA are real; the plant and all NPR figures are modelled sample data; there is no customer and no signed pilot yet; live AI needs a key via the local proxy.
+- **Say this if asked what is real:** the Excel engine, tests, deterministic workbook and offline PWA are real; the plant and all NPR figures are modelled sample data; there is no customer and no signed pilot yet; live AI needs a key via the local proxy (or the hosted proxy once deployed).

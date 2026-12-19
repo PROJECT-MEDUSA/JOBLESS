@@ -18,11 +18,15 @@ Without the AI gateway the app is fully offline and deterministic; an uploaded p
 
 - **Modelled:** all cost figures in demos and presets (e.g. the "Biratnagar Works" composite and figures such as NPR +4,249.8) are computed from labelled example inputs and published/assumed parameters (tariff, margin, downtime rate — see `docs/SOURCES.md`). They are **not measured savings** at any customer site.
 - **Measured:** test counts, parity results, bundle sizes and workbook facts in `docs/PROOF.md` come from actual command runs on the dates stated there.
-- **Pending:** live OCR/agent eval numbers (`docs/AI_EVAL.md`), the hosted demo URL, and the Detective `.xlsx` live-formula recalc proof (`docs/PROOF.md` §9) are explicitly marked pending — never filled with estimates.
+- **Pending:** live OCR/agent eval numbers (`docs/AI_EVAL.md`), the hosted demo URL (nothing deployed yet), and key-rotation times (`docs/AI_DISCLOSURE.md`) are explicitly marked pending — never filled with estimates. The Detective `.xlsx` live-formula recalc proof is recorded separately in `docs/PROOF.md` §9.
 
 ## The deterministic engine owns the money
 
-All money calculations are done by `src/detective/engine.ts` (and the twin-side cost model), never by a model. The AI layer reads the draft and proposes investigation prose only; every rupee figure on screen comes from the engine, and the workbook carries live formulas, not model-written numbers. This is enforced structurally: guarded AI output (`guardDetectiveSlip`) carries no money fields at all, and the 15-test red-team suite (`tests/ai-redteam.test.ts`) locks that 0 ungrounded rupees reach any guarded field.
+All money calculations are done by `src/detective/engine.ts` (and the twin-side cost model), never by a model. The AI layer reads the draft and proposes investigation prose only; every rupee figure on screen comes from the engine, and the workbook carries live formulas, not model-written numbers. This is enforced structurally:
+
+- Guarded AI slip output (`guardDetectiveSlip`) carries no money fields at all; the 15-test red-team suite (`tests/ai-redteam.test.ts`) locks that 0 ungrounded rupees reach any guarded field.
+- The investigation agent (`src/ai/agent.ts`) is evidence-bound and fail-closed. Its four tools are pure functions over engine results (`compare_baseline`, `check_consistency`, `search_sources`, `what_if`); every claim, hypothesis, alternative, brief line and check must cite ≥1 valid evidence ID. The numeric guard (`guardAgentFinal`) normalises Devanagari digits, commas, `%`, `NPR`, `रु` and `Rs`, rejects **any rupee/currency token** in model-written text, rejects any number not grounded in tool evidence, and rejects maintenance/settings imperatives. On any failure (offline, malformed reply, guard rejection, timeout) it fails closed to a deterministic brief built from engine facts. Money figures appear only in the engine evidence blocks rendered beside the brief, never as model-authored rupees.
+- The 46-test agent suite (`tests/ai-agent.test.ts`: 31 unit + 15 scenarios, mocked model, no network) covers evidence-ID enforcement, numeric normalisation, rupee-token rejection, imperative rejection and fail-closed fallback.
 
 ## Synthetic-demo labelling
 
@@ -32,28 +36,46 @@ All money calculations are done by `src/detective/engine.ts` (and the twin-side 
 
 ## User-upload read-through
 
-A user-uploaded slip photo is read **through** the local AI gateway into a draft (`live-ai` origin) — it is never silently trusted: per-field confidence and verbatim quotes are shown, the supervisor must approve, and the guard rejects malformed responses outright. Uploaded images are not committed to the repo; real handwritten slips enter the eval corpus only with consent (`docs/AI_EVAL.md`).
+A user-uploaded slip photo is read **through** the optional AI transport (local gateway or, when deployed, the hosted proxy) into a draft (`live-ai` origin) — it is never silently trusted: per-field confidence and verbatim quotes are shown, the supervisor must approve, and the guard rejects malformed responses outright. In the return-loop ledger, `user-upload` shifts are **permanently read-through**: they are never stored as baselines and never compared against another dataset. Uploaded images are not committed to the repo; real handwritten slips enter the eval corpus only with consent (`docs/AI_EVAL.md`).
 
 ## Provenance lock
 
 Draft origin (`synthetic-sample` / `live-ai` / `manual`) and baseline origin (`saved-confirmed` / `synthetic-sample` / `manual`) travel with the data into the comparison, the anomaly's provenance line ("which slip vs which baseline") and the exported workbook. Synthetic baselines are labelled as such in the UI. Repo-level provenance (prototype import vs hackathon work) is locked in `docs/PROVENANCE.md`.
 
+The return-loop ledger (`src/detective/history.ts`, `localStorage` key `pt.detective.history.v1`, on this device only, max 200 entries) keeps the same lock: a shift only compares to its own key (same sku + line + dataset + shift type). `synthetic-demo` shifts are always baseline-eligible; `plant-a` shifts become baselines only with explicit `consent: true`; `user-upload` is permanently read-through (never stored, never a baseline). Importing a history JSON drops non-eligible entries, and invalid entries reject the whole import.
+
 ## The claim rule (n≥3 + crossing + materiality)
 
-The assistant is conservative about what it will assert:
+The assistant is conservative about what it will assert (`CLAIM_RULE` in `src/detective/followup.ts`, `THRESHOLDS`/`materialityMet` in `src/detective/engine.ts`):
 
-- **Crossing:** a single-shift anomaly is only surfaced when a metric crosses an explicit threshold against the supplied baseline — reject rate ≥ 1.0 pp worse, downtime ≥ 15 min worse, or output ≥ 5% short (`THRESHOLDS` in `src/detective/engine.ts`).
-- **Materiality:** among crossing candidates the engine prefers the one with a supported **positive cost change**; without cost inputs it falls back to severity and says the cost change is unknown.
-- **n≥3:** repeated/trend claims require at least **3 supervisor-confirmed shifts**. With fewer, the engine reports "no supported anomaly — keep collecting confirmed shifts" rather than asserting a pattern. This is a product claim policy, not a statistical guarantee.
+- **n≥3 and rolling median:** a claim needs at least **3 prior supervisor-confirmed shifts** with the same sku + line + dataset + shift type. The baseline is the **rolling median of the last ≤7** matching confirmed shifts (per-machine per-field median; unknown stays unknown), with the flagged shift excluded. With fewer than 3 priors the verdict is `Not enough data` (single-shift engine: no supported anomaly — keep collecting confirmed shifts). This is a product claim policy, not a statistical guarantee.
+- **Crossing:** a metric must cross an explicit threshold against that baseline — reject rate Δ ≥ **+1.0 pp AND** current ≥ **1.5×** baseline; or downtime Δ ≥ **+15 min**; or output shortfall ≤ **−5%**.
+- **Materiality:** when cost inputs are complete, extra cost must be ≥ **NPR 1,000 or ≥ 10%** of baseline cost. Crossing without materiality is reported as `below-materiality` (next-shift verdict `Crossed — below materiality`), not as a supported claim. When cost inputs are incomplete the verdict is `metric recheck — cost unknown` — the metric is shown, the rupee impact is unknown.
+- **Verdicts (`src/detective/followup.ts`):** `Recurred` (n≥3, crossing, material), `Improved` (n≥3, no crossing), `Not enough data`, `metric recheck — cost unknown`, `Crossed — below materiality`.
 - No baseline → `needs-baseline`; nothing comparable → `insufficient-data`. The engine never fabricates an anomaly to fill the slot.
+
+## Stops, energy and the average-tariff label
+
+- **Stops:** each machine row can carry stop segments with a reason. Controllable stops (`breakdown`, `material_wait`, `changeover`) are priced as downtime loss. External stops (`power_cut`, `planned`) are shown but **never priced**. `unclassified` stop minutes are unpriced and **block approval** until a supervisor classifies them.
+- **Energy is optional:** a missing meter reading stays unknown (`null` in the engine, blank + status text in `.xlsx`, never 0 and never estimated).
+- **Average tariff:** the NEA bill helper computes an average tariff from the last bill and labels it **"average tariff from last NEA bill (not marginal; excludes ToD bands + demand charge)"**. The 8.55 NPR/kWh figure is a labelled prefill only, not a measured plant tariff.
+
+## Second look on risky slips
+
+When the first read looks risky (`needsSecondLook`: handwritten or degraded `slip_meta`, non-Latin script, or printed confidence below 0.85), `aiReadShiftSlipWithSecondLook` re-reads the same image (`mode: 'secondlook'`) and reconciles the two passes (`reconcileSecondLook`):
+
+- **Agree → accept** (value kept, quote tier `two-pass agreed` or `verified` when the quote is a whole-token match in the crop transcript).
+- **Disagree → value `null`**, `needs_supervisor: true`, and one Nepali question for the supervisor.
+- **Quote tiers:** `verified` (whole-token crop match) / `two-pass agreed` / `pass-1 only` / `unverified`.
+- Stops are preserved by the guard; `slip_meta.handwritten` / `slip_meta.degraded` are kept as booleans only.
 
 ## What is NOT claimed
 
 - **No diagnostic accuracy claim.** The OCR/AI read is a draft aid; exact-match and quote-match rates are **pending live run** (`docs/AI_EVAL.md`), not published accuracies.
 - **No measured savings.** Every NPR figure in demos is modelled on labelled inputs; no customer-measured saving is claimed anywhere.
 - **No fixed confidence.** Per-field confidence is a heuristic shown for review, clamped to 0..1 by the guard; it is not a calibrated probability and must not be quoted as one.
-- **No autonomous action.** Investigation suggestions carry the safety line: supervisor review required; do not change machine settings or perform maintenance based on the output (`SUGGESTION_SAFETY`).
-- **No cloud dependency.** No keys in the repo, no analytics, no CDN; the AI gateway is local and optional.
+- **No autonomous action.** Investigation suggestions carry the safety line: supervisor review required; do not change machine settings or perform maintenance based on the output (`SUGGESTION_SAFETY`; the agent guard rejects maintenance imperatives, and the next-shift card carries the same observation-only safety line in EN + NE).
+- **No required cloud dependency.** No keys in the repo, no analytics, no CDN. The AI layer is optional and off unless an endpoint is reachable: a local gateway (`server/ai-proxy.mjs`, loopback only) or, when deployed, a same-origin Cloudflare Pages Function (`functions/api/ai.ts`) that holds `GEMINI_API_KEY` as a host secret. The hosted proxy is **not deployed yet**; with neither endpoint the app is fully offline and deterministic.
 
 ## Import boundary
 

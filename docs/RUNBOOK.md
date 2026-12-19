@@ -36,7 +36,7 @@ The PWA ships in `public/`:
 |---|---|
 | `public/manifest.webmanifest` | name, `#0E0E10` theme, `standalone`, icons |
 | `public/icons/icon.svg`, `icon-192.png`, `icon-512.png` | app icons (SVG is dependency-free; PNGs are generated from the same geometry) |
-| `public/sw.js` | service worker, cache `paper-twin-v1` |
+| `public/sw.js` | service worker, cache `paper-twin-v5` |
 | `src/pwa.ts` | registration, install prompt, online/offline events |
 
 ### Steps
@@ -45,7 +45,7 @@ The PWA ships in `public/`:
 2. Open DevTools (`F12`) → **Application** → **Service Workers**.
    Confirm `sw.js` is listed as **activated and is running**.
    In the Console, `await navigator.serviceWorker.ready` resolves and `!!navigator.serviceWorker.controller` is `true` after the first load (the SW calls `clients.claim()`).
-3. Check **Application → Cache Storage → `paper-twin-v1`**: it should contain `/`, `/index.html`, `/manifest.webmanifest`, `/icons/*`, `/samples/*`, the hashed `/assets/*` JS/CSS chunks, fonts (`.woff2`/`.woff`) and `golden-template-*.xlsx`.
+3. Check **Application → Cache Storage → `paper-twin-v5`**: it should contain `/`, `/index.html`, `/manifest.webmanifest`, `/icons/*`, `/samples/*`, the hashed `/assets/*` JS/CSS chunks, fonts (`.woff2`/`.woff`) and `golden-template-*.xlsx`.
    The worker discovers the built asset names from the HTML/CSS/JS at install time, so the **first** offline reload works without a warm-up reload.
 4. Go offline: **Network** tab → Throttling → **Offline** (or **Application → Service Workers → Offline**).
 5. Reload the page (`Ctrl+R`). It is served from the cache (navigation is network-first, falling back to cached `/index.html`).
@@ -56,12 +56,12 @@ The PWA ships in `public/`:
    // any onOffline handler wired through initPwa() should show the OFFLINE badge
    ```
 
-> **Test after a fresh build?** Always load the page once **online** after `npm run build` so the browser installs/updates the SW and fills `paper-twin-v1`, then toggle offline. If you changed `public/sw.js`, the browser picks it up on the next navigation (new SW installs, `skipWaiting`, old caches deleted on activate).
+> **Test after a fresh build?** Always load the page once **online** after `npm run build` so the browser installs/updates the SW and fills `paper-twin-v5`, then toggle offline. If you changed `public/sw.js`, the browser picks it up on the next navigation (new SW installs, `skipWaiting`, old caches deleted on activate).
 
 ### Caching strategy (quick reference)
 
 - **install** — precaches `/`, `/index.html`, `/manifest.webmanifest`, icons and sample files, then follows the built HTML → JS/CSS → fonts/xlsx references and caches them; `skipWaiting()`.
-- **activate** — deletes every cache whose name is not `paper-twin-v1`; `clients.claim()`.
+- **activate** — deletes every cache whose name is not `paper-twin-v5`; `clients.claim()`.
 - **fetch** — only same-origin `GET`; `sw.js` is never cached; cross-origin requests are ignored.
   - `request.mode === 'navigate'` → **network-first**, fallback to cached `/index.html` then `/`.
   - everything else → **cache-first**; on miss fetch, cache when `res.ok`, and fall back to the cached copy if the network fails.
@@ -98,7 +98,7 @@ export function initPwa(handlers?: {
 | Symptom | Fix |
 |---|---|
 | **Port 4173 already in use** (`strictPort`) | Find and stop the old preview: `netstat -ano \| findstr :4173` then `taskkill /PID <pid> /F`. Or run on another port: `npm run preview -- --port 4174`. |
-| **Fonts look like fallback system fonts offline** | Fonts are bundled (`@fontsource/space-grotesk`, `@fontsource/jetbrains-mono`) and precached by the SW. If missing: go online, DevTools → Application → Storage → **Clear site data**, reload once so `paper-twin-v1` is rebuilt, then retest offline. Confirm `*.woff2` entries exist in Cache Storage. |
+| **Fonts look like fallback system fonts offline** | Fonts are bundled (`@fontsource/space-grotesk`, `@fontsource/jetbrains-mono`) and precached by the SW. If missing: go online, DevTools → Application → Storage → **Clear site data**, reload once so `paper-twin-v5` is rebuilt, then retest offline. Confirm `*.woff2` entries exist in Cache Storage. |
 | **Old build still shows after rebuild** | The SW is cache-first for assets and network-first for the page. DevTools → Application → Service Workers → **Unregister**, then Storage → **Clear site data**, hard reload (`Ctrl+Shift+R`). Or bump `VERSION` in `public/sw.js`. |
 | **Excel COM automation fails** (`verify:xlsx`, "Microsoft Excel cannot access the file", `0x800A03EC`, or a missing `Desktop` folder error under a service/automation session) | Excel needs a desktop profile folder when driven via COM in a non-interactive session. In an **elevated** (Administrator) Command Prompt / PowerShell: `mkdir "C:\Windows\System32\config\systemprofile\Desktop"` (and for 32-bit Office also `mkdir "C:\Windows\SysWOW64\config\systemprofile\Desktop"`). Then re-run `npm run verify:xlsx`. On a normal interactive desktop session this is usually not needed. |
 | **3D is slow / choppy** | Software WebGL (no GPU, remote desktop, headless e2e, battery saver) is slow — this is expected and is why the app has a low-power WebGL path. On the demo laptop: enable Chrome *Settings → System → Use graphics acceleration when available*, close other GPU-heavy tabs, and open the app with `?low=1` (or set `window.__PT_LOW_POWER__ = true`) to force the low-power renderer if the frame rate drops. The automated e2e run uses software WebGL and is intentionally slow. |

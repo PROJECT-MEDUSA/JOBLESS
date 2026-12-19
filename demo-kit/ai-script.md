@@ -1,10 +1,9 @@
 # Optional AI inserts for the hidden drawer
 
-**The primary AI flow is now in `demo-script.md` (beat 1:20–1:55):** the paper-slip reader (`#cap-slip-panel`) and the AI triage agent (`#ai-triage-panel`). This file keeps the older optional inserts for the hidden drawer (`#ai-section`), which is off the stage path.
+**The primary AI flow is now in `demo-script.md` (beat 1:20–1:55):** the Shift Loss Detective paper-slip reader (`01 Capture` → **Shift loss check**) and its evidence-bound investigation brief; the AI triage agent (`#ai-triage-panel`) remains an optional beat in `03 Shift & What-If`. This file keeps the older optional inserts for the hidden drawer (`#ai-section`), which is off the stage path.
 
 **This insert is optional.** The 3-minute spine in `demo-script.md` already
-stands alone (and its slip → triage beat works offline via cached sample reads +
-the deterministic top-3 plan). Only use these drawer inserts if the AI gateway
+stands alone (and its paper-slip beat now lives in the Shift Loss Detective: `01 Capture` → **Shift loss check**; offline the labelled synthetic sample + deterministic evidence-bound brief work with no network call, and triage falls back to the deterministic top-3 plan). Only use these drawer inserts if the AI gateway
 is running **with a key** and the drawer controls are open. If either is missing,
 skip them — the demo is stronger for it.
 
@@ -12,10 +11,11 @@ skip them — the demo is stronger for it.
 > judged 3-minute demo uses only the paper-slip reader and AI triage (and only
 > when live AI is configured). The deterministic path already gives you the
 > Shift brief (.md), the printable Shift receipt and the Excel workbook with no
-> gateway at all. Proof that the core does not depend on it: **177/177** unit
-> tests pass with no gateway running (15 files, including 29 `ai`, 21
-> `ai-triage`, 14 `ai-logvision` and 14 `ai-guard` tests), and the E2E run is
-> 53/53 with no gateway.
+> gateway at all. Proof that the core does not depend on it: **430/430** unit
+> tests pass with no gateway running (24 files, including 46 `ai-agent`, 37
+> `ai-shiftloss`, 33 `functions-ai`, 35 `detective-history`, 28
+> `detective-followup`, 29 `ai`, 21 `ai-triage`, 14 `ai-logvision` and 14
+> `ai-guard` tests), and the E2E runs are 54/54 + 36/36 with no gateway.
 
 **Setup:** `npm run ai` in one terminal (health shows `hasKey: true`), `npm run
 preview` in another, open `http://127.0.0.1:4173`, PET preset (`1`). Keep

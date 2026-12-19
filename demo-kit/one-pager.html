@@ -251,8 +251,8 @@
         <div class="kicker">The arithmetic, in the open <span>PET sample · modelled</span></div>
         <h3>Burn per hour = <em>energy + scrap loss + risk cost</em></h3>
         <div class="formula"><b>RISK</b> = ROUND(100 × (0.4·load + 0.3·scrap + 0.3·thermal), 1)<br><b>BURN</b> = ROUND(kW × tariff) + ROUND(scrap% × units/hr × margin) + ROUND(risk% × downtime)</div>
-        <p>Night-slip sample: plant <b>NPR 7,671 → 8,348/hr</b> once the slip's 8 field changes apply. Engine-verified triage prices Blow Moulder 1 at <b>NPR 3,966 → 1,995/hr</b>: <em>−NPR 1,971/hr · NPR 4.92M/yr</em> at 2,496 h/yr (48 h/wk × 52 wks). Plant after apply: <b>NPR 6,377/hr</b>.</p>
-        <div class="proof"><span>5 sheets</span> · 956 live formulas · 31/31 checks <span>(12 pre-flight + 19 post-build)</span> · 177/177 tests</div>
+        <p>Shift Loss Detective (synthetic sample): Blow Moulder 1 reject rate <b>7.93% vs 1.96%</b> baseline (+5.97 pp); with the labelled example inputs, extra cost vs baseline <b>NPR +4,249.8</b>. Next night's shift returns <b>Recurred</b> — 8.12% vs 1.98% (n=4), <b>NPR +4,395.3</b> extra. Every rupee comes from the deterministic engine, written as live formulas.</p>
+        <div class="proof"><span>5 sheets</span> · 956 live formulas · 31/31 checks <span>(12 pre-flight + 19 post-build)</span> · 430/430 tests</div>
       </section>
     </div>
 
@@ -262,7 +262,7 @@
         <h3><i>03</i> Why it's different</h3>
         <ul class="tick">
           <li><b>Engine-verified AI.</b> Every AI proposal must pass the deterministic engine or is rejected. A saving is shown only when the engine confirms a strictly lower burn; otherwise Apply is disabled. AI never touches the math.</li>
-          <li><b>Offline-first.</b> After first load the core runs in airplane mode as an installable PWA — no CDN, no cloud, no API key. Live AI is opt-in via a local proxy; without it, slip samples are cached reads and triage falls back to the deterministic top-3 plan.</li>
+          <li><b>Offline-first.</b> After first load the core runs in airplane mode as an installable PWA — no CDN, no cloud, no API key. Live AI is opt-in via a local proxy (or a hosted proxy when deployed); without it, the Detective synthetic sample works, an uploaded photo is not read, the investigation brief is deterministic and triage falls back to the deterministic top-3 plan.</li>
           <li><b>Excel-native.</b> A real, macro-free <code>.xlsx</code>, not a screenshot: 5 sheets, 956 live formulas, 0 error literals, byte-identical rebuilds. 4/4 preset workbooks and the browser download matched cell by cell in Excel 16.0, 0 mismatches.</li>
         </ul>
       </section>
@@ -280,7 +280,7 @@
 
       <section class="card honest">
         <h3><i>05</i> Honest status</h3>
-        <p><b>Real:</b> the Excel engine, 177/177 tests, deterministic workbook, offline-first PWA.</p>
+        <p><b>Real:</b> the Excel engine, 430/430 tests, deterministic workbook, offline-first PWA.</p>
         <p><b>Modelled:</b> every plant is a sample. "Biratnagar Works" is an illustrative composite from published Nepali industrial data and typical plastics-extrusion parameters; the burn model is a transparent heuristic. No customer, no signed pilot, no measured savings yet.</p>
       </section>
     </div>
