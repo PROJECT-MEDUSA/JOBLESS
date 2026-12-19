@@ -585,6 +585,143 @@
   overflow-wrap: anywhere;
 }
 
+/* ------------------------------------------------------------------ 10c P1.5 + P3 (AI pill, investigate, return loop) */
+.det-head-chips {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end;
+  gap: 6px; min-width: 0; max-width: 100%;
+}
+.det-ai-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+  border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-2);
+  color: var(--muted); font-family: var(--mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.06em; line-height: 1.3; text-transform: uppercase; white-space: nowrap;
+}
+.det-ai-pill::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+#det-ai-mode[data-mode="hosted"] { color: var(--ok-text); background: rgba(16, 128, 79, 0.1); border-color: rgba(16, 128, 79, 0.42); }
+#det-ai-mode[data-mode="local"] { color: var(--cold); background: rgba(61, 97, 132, 0.1); border-color: rgba(61, 97, 132, 0.42); }
+#det-ai-mode[data-mode="offline"] { color: var(--muted); background: var(--surface-2); border-color: var(--line-strong); }
+
+#det-hosted-banner {
+  margin-top: 10px; padding: 7px 10px; background: rgba(169, 101, 0, 0.08);
+  border: 1px solid rgba(169, 101, 0, 0.36); border-left: 3px solid var(--amber);
+  border-radius: 6px; color: var(--amber); font-size: 11.5px; font-weight: 600;
+  line-height: 1.45; overflow-wrap: anywhere;
+}
+
+.det-investigate-box { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line-strong); }
+#det-investigate { margin-bottom: 8px; }
+#det-investigate-out { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+#det-investigate-out:empty { display: none; }
+#det-investigate-meta {
+  align-self: flex-start; padding: 2px 8px; border: 1px solid var(--line-strong);
+  border-radius: 999px; background: var(--surface-2); color: var(--muted);
+  font-family: var(--mono); font-size: 10px; line-height: 1.4; overflow-wrap: anywhere;
+}
+#det-investigate-meta[data-fallback="true"] {
+  color: var(--amber); border-color: rgba(169, 101, 0, 0.36); background: rgba(169, 101, 0, 0.08);
+}
+.det-investigate-working, .det-investigate-error {
+  color: var(--muted); font-size: 11.5px; font-style: italic; line-height: 1.45; overflow-wrap: anywhere;
+}
+.det-investigate-error { color: var(--danger-text); }
+
+.det-trace { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.det-trace-step {
+  display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; min-width: 0;
+  background: var(--paper); border: 1px solid var(--line); border-left: 2px solid var(--line-strong);
+  border-radius: 4px;
+}
+.det-trace-step[data-step="check"] { border-left-color: var(--cold); }
+.det-trace-step[data-step="compare"] { border-left-color: var(--signal); }
+.det-trace-step[data-step="sources"] { border-left-color: var(--amber); }
+.det-trace-step[data-step="what_if"] { border-left-color: var(--ok); }
+.det-trace-label {
+  color: var(--ink); font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+  line-height: 1.4; overflow-wrap: anywhere;
+}
+.det-trace-detail { color: var(--muted); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+
+.ev-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 4px; vertical-align: middle; }
+.ev-chip {
+  display: inline-flex; align-items: center; padding: 1px 5px; border: 1px solid var(--line-strong);
+  border-radius: 3px; background: var(--surface); color: var(--muted); font-family: var(--mono);
+  font-size: 9px; font-weight: 600; line-height: 1.4; white-space: nowrap;
+}
+.det-invest-section { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.det-invest-title {
+  color: var(--muted); font-family: var(--mono); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.07em; line-height: 1.4; text-transform: uppercase;
+}
+.det-claims, .det-hypothesis, .det-alternatives, .det-checks, .det-brief-en, .det-brief-ne {
+  display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; min-width: 0;
+}
+.det-item {
+  display: flex; flex-direction: column; gap: 3px; padding: 5px 8px; min-width: 0;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 4px;
+}
+.det-item-text { color: var(--ink); font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.det-brief-ne .det-item-text { font-size: 12px; line-height: 1.6; }
+.det-whatif-row { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.det-whatif {
+  padding: 5px 8px; background: rgba(16, 128, 79, 0.06); border: 1px solid rgba(16, 128, 79, 0.28);
+  border-radius: 4px; color: var(--ok-text); font-family: var(--mono); font-size: 10.5px;
+  line-height: 1.45; overflow-wrap: anywhere;
+}
+
+.det-recurrence-card {
+  padding: 14px 14px 12px; min-width: 0; background: var(--surface);
+  border: 1px solid var(--line-strong); border-left: 4px solid var(--amber); border-radius: 8px;
+  box-shadow: var(--pt-shadow-1), var(--pt-det-inset);
+}
+.det-recurrence-card[data-verdict="Recurred"] { border-left-color: var(--signal); }
+.det-recurrence-card[data-verdict="Improved"] { border-left-color: var(--ok); }
+.det-verdict {
+  margin: 0 0 6px; color: var(--ink); font-size: 20px; font-weight: 800; letter-spacing: 0.02em;
+  line-height: 1.15; overflow-wrap: anywhere;
+}
+.det-recurrence-card[data-verdict="Recurred"] .det-verdict { color: var(--signal-hover); }
+.det-recurrence-card[data-verdict="Improved"] .det-verdict { color: var(--ok-text); }
+.det-recurrence-meta { color: var(--muted); font-family: var(--mono); font-size: 10.5px; line-height: 1.45; }
+.det-recurrence-extra {
+  margin-top: 3px; color: var(--ink); font-family: var(--mono); font-size: 12px; font-weight: 700;
+  line-height: 1.45; overflow-wrap: anywhere;
+}
+.det-recurrence-reasons {
+  margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 11.5px;
+  line-height: 1.5; overflow-wrap: anywhere;
+}
+.det-card-en, .det-card-ne {
+  margin-top: 10px; padding: 8px 10px; min-width: 0; background: var(--paper);
+  border: 1px solid var(--line); border-radius: 6px;
+}
+.det-card-en p, .det-card-ne p {
+  margin: 0 0 4px; color: var(--ink); font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere;
+}
+.det-card-en p:last-child, .det-card-ne p:last-child { margin-bottom: 0; }
+.det-card-ne p { font-size: 12px; line-height: 1.6; }
+.det-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+.det-ledger-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px;
+  padding-top: 10px; border-top: 1px dashed var(--line-strong); min-width: 0;
+}
+#det-ledger-badge {
+  flex: 1 1 200px; min-width: 0; color: var(--muted); font-family: var(--mono);
+  font-size: 10px; font-weight: 600; letter-spacing: 0.03em; line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#det-history-export, #det-history-import { flex: 0 0 auto; }
+
+@media print {
+  body.det-print-card > * { visibility: hidden; }
+  body.det-print-card #det-recurrence-card,
+  body.det-print-card #det-recurrence-card * { visibility: visible; }
+  body.det-print-card #det-recurrence-card {
+    position: absolute; left: 0; top: 0; width: 100%; margin: 0; box-shadow: none;
+  }
+  body.det-print-card #det-recurrence-card .det-card-actions { display: none; }
+}
+
 /* ------------------------------------------------------------------ 11 MOTION */
 @keyframes det-spin { to { transform: rotate(360deg); } }
 @keyframes det-dot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
@@ -627,6 +764,11 @@
   .det-stops-cell { min-width: 190px; max-width: 220px; }
   #det-confirm-supervisor { min-height: 44px; }
   #det-approve-block { font-size: 12px; }
+  .det-head-chips { justify-content: flex-start; }
+  .det-ai-pill { white-space: normal; }
+  #det-investigate, #det-next-shift, #det-card-copy, #det-card-print,
+  #det-history-export, #det-history-import { min-height: 44px; }
+  .det-ledger-row .det-btn, .det-card-actions .det-btn { flex: 1 1 auto; }
 }
 
 /* Reduced motion — kill decorative loops and hover lifts (tokens floor durations). */
@@ -638,4 +780,5 @@
   .det-drop:hover, .det-drop:focus-visible, .det-drop.dragover { transform: none; }
   .det-drop:hover::before, .det-drop:focus-visible::before, .det-drop.dragover::before { transform: none; }
   .det-stop-add, .det-stop-remove, .det-stop-reason, .det-stop-min, .det-bill-summary { transition: none; }
+  .det-trace-step, .det-whatif, .det-ai-pill, .det-verdict { transition: none; }
 }

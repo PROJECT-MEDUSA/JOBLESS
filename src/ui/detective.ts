@@ -45,6 +45,35 @@ import {
   guardDetectiveSlip,
   type SecondLookShiftLossResult,
 } from '../ai/shiftloss';
+import {
+  runInvestigation,
+  type EvidenceItem,
+  type InvestigationInput,
+  type InvestigationResult,
+  type PlantSource,
+} from '../ai/agent';
+import {
+  HISTORY_KEY,
+  entryMatchesKey,
+  exportHistory,
+  importHistory,
+  isBaselineEligible,
+  loadHistory,
+  medianOfEntries,
+  saveConfirmedShift,
+  type HistoryDataset,
+  type HistoryEntry,
+  type HistoryKey,
+  type HistoryMeta,
+} from '../detective/history';
+import {
+  nextShiftCard,
+  nextShiftCardText,
+  recurrenceVerdict,
+  type NextShiftCard,
+  type RecurrenceResult,
+  type RecurrenceVerdict,
+} from '../detective/followup';
 import { assetUrl, imageToRaster, loadImage } from '../samples';
 import { rasterToCanvas } from '../capture';
 
@@ -58,6 +87,7 @@ export interface DetectiveHooks {
   getMap(): DetectiveMap | null;
   resolveAssetId(name: string): number | null;
   onShowInTwin?(assetId: number): void;
+  getAiMode?(): 'hosted' | 'local' | 'offline';
   toast(msg: string, kind?: '' | 'warn' | 'err'): void;
   logAudit?(kind: string, label: string, detail?: string): void;
 }
@@ -71,6 +101,9 @@ export interface DetectiveHandle {
 const LS_KEY = 'pt.detective.savedShift.v1';
 const SAMPLE_SLIP_URL = 'samples/detective/night_shift.json';
 const SAMPLE_BASE_URL = 'samples/detective/morning_baseline.json';
+const NEXT_SHIFT_URL = 'samples/detective/next_night_shift.json';
+const NEXT_SHIFT_LABEL = 'Synthetic sample slip (next night shift) — NOT a real factory log';
+const PLANT_SOURCES_URL = 'knowledge/plant_sources.json';
 const SYNTHETIC_LABEL = 'Synthetic sample slip (night shift) — NOT a real factory log';
 const EXAMPLE_NOTE =
   'Example inputs: tariff 8.55 (NEA 11 kV normal, published), margin NPR 12, downtime NPR 900/hr — labelled examples, not from a real plant. Confirm before relying on them.';
@@ -202,6 +235,26 @@ function tierSpan(tier: QuoteTier): HTMLSpanElement {
   return s;
 }
 
+function isPlantSourceLike(v: unknown): v is PlantSource {
+  if (!isRecord(v)) return false;
+  return (
+    typeof v.id === 'string' &&
+    typeof v.title === 'string' &&
+    typeof v.publisher === 'string' &&
+    typeof v.snippet === 'string' &&
+    Array.isArray(v.tags) &&
+    (v.kind === 'reference' || v.kind === 'assumption' || v.kind === 'safety')
+  );
+}
+
+const VERDICT_LABEL: Record<RecurrenceVerdict, string> = {
+  Recurred: 'RECURRED',
+  Improved: 'IMPROVED',
+  'Not enough data': 'NOT ENOUGH DATA',
+  'metric recheck — cost unknown': 'METRIC RECHECK — COST UNKNOWN',
+  'Crossed — below materiality': 'CROSSED — BELOW MATERIALITY',
+};
+
 async function blobToDownscaledDataUrl(file: Blob): Promise<string> {
   if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
     throw new Error('Object URLs unavailable');
@@ -258,6 +311,13 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
   let destroyed = false;
   let lastAnomaly: AnomalyResult | null = null;
   let baselineLoading = false;
+  let currentAiMode: 'hosted' | 'local' | 'offline' = hooks.getAiMode?.() ?? 'offline';
+  let investigationSig = '';
+  let investigationRunId = 0;
+  let investigating = false;
+  let plantSourcesCache: PlantSource[] | null = null;
+  let loadingNextShift = false;
+  let lastRecurrenceCard: NextShiftCard | null = null;
 
   const toast = (msg: string, kind?: '' | 'warn' | 'err'): void => {
     try {
@@ -289,7 +349,19 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
   const honestyChip = el('span', 'det-honesty-chip', 'No data yet — start with the synthetic sample');
   honestyChip.id = 'det-honesty-chip';
   honestyChip.dataset.kind = 'synthetic';
-  head.append(titleWrap, honestyChip);
+  const aiPill = el('span', 'det-ai-pill', 'AI offline · deterministic mode');
+  aiPill.id = 'det-ai-mode';
+  aiPill.dataset.mode = 'offline';
+  const headChips = el('div', 'det-head-chips');
+  headChips.append(honestyChip, aiPill);
+  head.append(titleWrap, headChips);
+  const hostedBanner = el(
+    'div',
+    'det-hosted-banner',
+    'Demo data — not a real plant. AI runs through the hosted proxy; every rupee still comes from the deterministic engine.',
+  );
+  hostedBanner.id = 'det-hosted-banner';
+  hostedBanner.hidden = true;
 
   const stepsEl = el('div', 'det-steps');
   const stepDefs = [
@@ -515,9 +587,21 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
   resHead.append(el('h4', undefined, '4 · Supported anomaly & next step'), el('span', 'det-meta', 'ONE ANOMALY · WORKING SHOWN'));
   const resultHost = el('div', 'det-result-host');
   resultHost.id = 'det-result';
-  resCard.append(resHead, resultHost);
+  const investigateBox = el('div', 'det-investigate-box');
+  const investigateBtn = el('button', 'det-btn', 'Investigate with AI');
+  investigateBtn.id = 'det-investigate';
+  investigateBtn.type = 'button';
+  investigateBtn.disabled = true;
+  investigateBtn.title = 'Approve the values and get a decided anomaly first';
+  const investigateOut = el('div', 'det-investigate-out');
+  investigateOut.id = 'det-investigate-out';
+  investigateBox.append(investigateBtn, investigateOut);
+  resCard.append(resHead, resultHost, investigateBox);
 
   // --- Card 5: map ---------------------------------------------------------
+  const recurrenceHost = el('div', 'det-recurrence-host');
+  recurrenceHost.id = 'det-recurrence-host';
+  recurrenceHost.hidden = true;
   const mapCard = el('div', 'det-card det-map-card');
   const mapHead = el('div', 'det-card-head');
   mapHead.append(el('h4', undefined, 'Affected machine on the factory map'), el('span', 'det-meta', '16×16 FLOOR GRID'));
@@ -537,6 +621,11 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
   saveBtn.id = 'det-save-baseline';
   saveBtn.type = 'button';
   saveBtn.disabled = true;
+  const nextShiftBtn = el('button', 'det-btn', 'Load next shift → check recurrence');
+  nextShiftBtn.id = 'det-next-shift';
+  nextShiftBtn.type = 'button';
+  nextShiftBtn.disabled = true;
+  nextShiftBtn.title = 'Loads the synthetic 5th shift and checks whether the flagged anomaly recurred';
   const exportBtn = el('button', 'det-btn primary', 'Download confirmed shift (.xlsx)');
   exportBtn.id = 'det-export';
   exportBtn.type = 'button';
@@ -546,11 +635,27 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     'det-foot-note',
     'The .xlsx holds the confirmed values, the formulas and the anomaly as text — anything unknown is written as “unknown”, never estimated.',
   );
-  foot.append(saveBtn, exportBtn, footNote);
+  foot.append(saveBtn, nextShiftBtn, exportBtn, footNote);
+
+  const ledgerRow = el('div', 'det-ledger-row');
+  const ledgerBadge = el('span', 'det-ledger-badge', 'Ledger: on this device only · 0 confirmed shifts');
+  ledgerBadge.id = 'det-ledger-badge';
+  const historyExportBtn = el('button', 'det-btn ghost', 'Export history (.json)');
+  historyExportBtn.id = 'det-history-export';
+  historyExportBtn.type = 'button';
+  const historyImportBtn = el('button', 'det-btn ghost', 'Import history (.json)');
+  historyImportBtn.id = 'det-history-import';
+  historyImportBtn.type = 'button';
+  const historyFileInput = el('input');
+  historyFileInput.id = 'det-history-file';
+  historyFileInput.type = 'file';
+  historyFileInput.accept = 'application/json,.json';
+  historyFileInput.hidden = true;
+  ledgerRow.append(ledgerBadge, historyExportBtn, historyImportBtn, historyFileInput);
 
   colLeft.append(srcCard, revCard);
-  colRight.append(inpCard, resCard, mapCard);
-  root.append(head, stepsEl, grid, foot);
+  colRight.append(inpCard, resCard, recurrenceHost, mapCard);
+  root.append(head, stepsEl, hostedBanner, grid, foot, ledgerRow);
   host.append(root);
 
   // --- Helpers -------------------------------------------------------------
@@ -601,15 +706,98 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     loadingRow.hidden = true;
   };
 
+  function renderAiMode(mode: 'hosted' | 'local' | 'offline'): void {
+    currentAiMode = mode;
+    aiPill.dataset.mode = mode;
+    aiPill.textContent =
+      mode === 'hosted'
+        ? 'Live AI · hosted proxy'
+        : mode === 'local'
+          ? 'Live AI · local gateway'
+          : 'AI offline · deterministic mode';
+    hostedBanner.hidden = mode !== 'hosted';
+  }
+
+  const updateLedgerBadge = (): void => {
+    const n = loadHistory().length;
+    ledgerBadge.textContent = `Ledger: on this device only · ${n} confirmed shift${n === 1 ? '' : 's'}`;
+  };
+
+  const historyDatasetOf = (d: ShiftDraft): HistoryDataset =>
+    d.dataset === 'synthetic-demo'
+      ? 'synthetic-demo'
+      : d.dataset === 'plant-a'
+        ? 'plant-a'
+        : d.source === 'synthetic-sample'
+          ? 'synthetic-demo'
+          : 'user-upload';
+
+  const historyMetaFromDraft = (d: ShiftDraft, approvedAtOverride?: string): HistoryMeta => ({
+    sku: d.sku ?? '',
+    line: d.line ?? '',
+    dataset: historyDatasetOf(d),
+    shiftName: d.shiftName || '',
+    date: d.date || '',
+    approvedAt: approvedAtOverride ?? d.approvedAt ?? new Date().toISOString(),
+  });
+
+  const historyKeyFromDraft = (d: ShiftDraft): HistoryKey => {
+    const meta = historyMetaFromDraft(d);
+    return { sku: meta.sku, line: meta.line, dataset: meta.dataset, shiftName: meta.shiftName };
+  };
+
+  const snapshotFromHistoryEntry = (e: HistoryEntry): ShiftSnapshot => ({
+    label: e.snapshot.label,
+    origin: e.snapshot.origin,
+    shiftLengthMin: e.snapshot.shiftLengthMin,
+    machines: e.snapshot.machines,
+    ...(e.meta.sku ? { sku: e.meta.sku } : {}),
+    ...(e.meta.line ? { line: e.meta.line } : {}),
+    dataset: e.meta.dataset,
+    ...(e.meta.shiftName ? { shiftName: e.meta.shiftName } : {}),
+  });
+
+  const ledgerPriorsFor = (d: ShiftDraft): HistoryEntry[] => {
+    const key = historyKeyFromDraft(d);
+    let entries = loadHistory().filter((e) => entryMatchesKey(e, key) && isBaselineEligible(e.meta));
+    const curDate = (d.date || '').trim().toLowerCase();
+    const curShift = (d.shiftName || '').trim().toLowerCase();
+    if (curDate) {
+      entries = entries.filter(
+        (e) => !(e.meta.date.trim().toLowerCase() === curDate && e.meta.shiftName.trim().toLowerCase() === curShift),
+      );
+    }
+    return entries;
+  };
+
+  const rollingContext = (
+    d: ShiftDraft,
+  ): { baseline: ShiftSnapshot | null; prior: ShiftSnapshot[]; count: number } => {
+    const ledgerPriors = ledgerPriorsFor(d);
+    if (ledgerPriors.length >= 3) {
+      const last = ledgerPriors.slice(-7);
+      return {
+        baseline: medianOfEntries(last),
+        prior: last.map(snapshotFromHistoryEntry),
+        count: last.length,
+      };
+    }
+    const key = baselineKeyOf(d);
+    const sp = syntheticPriors.filter((s) => matchesBaselineKey(s, key));
+    if (sp.length >= 3) {
+      return { baseline: rollingBaseline(sp, key), prior: sp, count: Math.min(sp.length, 7) };
+    }
+    return { baseline: null, prior: [], count: sp.length };
+  };
+
   const rollingForDraft = (): ShiftSnapshot | null => {
     if (!draft) return null;
-    return rollingBaseline(syntheticPriors, baselineKeyOf(draft));
+    return rollingContext(draft).baseline;
   };
 
   const rollingLabel = (): string => {
     if (!draft) return 'Rolling median of last 3 matching synthetic night shifts (synthetic demo)';
-    const key = baselineKeyOf(draft);
-    const n = Math.min(syntheticPriors.filter((s) => matchesBaselineKey(s, key)).length, 7);
+    const n = rollingContext(draft).count;
     return `Rolling median of last ${n} matching synthetic night shifts (synthetic demo)`;
   };
 
@@ -634,15 +822,62 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
 
   const detectFor = (d: ShiftDraft, baseline: ShiftSnapshot | null): AnomalyResult => {
     const key = baselineMode === 'rolling' ? baselineKeyOf(d) : undefined;
+    let prior: ShiftSnapshot[] | undefined;
+    if (baselineMode === 'rolling') {
+      const rc = rollingContext(d);
+      prior = rc.prior.length ? rc.prior : undefined;
+    }
     return detectAnomaly({
       draft: d,
       baseline,
       inputs,
       baselineLabel: currentBaselineLabel(),
       resolveAssetId: (name) => hooks.resolveAssetId(name),
-      ...(key ? { prior: syntheticPriors, baselineKey: key } : {}),
+      ...(key ? { baselineKey: key } : {}),
+      ...(prior ? { prior } : {}),
     });
   };
+
+  function seedDemoHistory(items: Array<{ url: string; json: unknown }>, sampleMeta: Record<string, unknown>): void {
+    const entries: HistoryEntry[] = [];
+    items.forEach((item, idx) => {
+      const bj = item.json;
+      if (!isRecord(bj) || bj.source !== 'synthetic-sample' || !isRecord(bj.snapshot)) return;
+      const snap = snapshotFromSyntheticBaseline(bj, sampleMeta);
+      if (!snap) return;
+      const metaRaw = isRecord(bj.meta) ? bj.meta : {};
+      const str = (k: string, fallback?: unknown): string => {
+        const v = metaRaw[k];
+        if (typeof v === 'string') return v;
+        return typeof fallback === 'string' ? fallback : '';
+      };
+      const match = /night_(\d+)\.json/i.exec(item.url);
+      const num = match ? Number(match[1]) : idx + 1;
+      const day = String(14 + (Number.isFinite(num) && num > 0 ? num : idx + 1)).padStart(2, '0');
+      const savedAt = `2026-12-${day}T07:30:00.000Z`;
+      const meta: HistoryMeta = {
+        sku: str('sku', sampleMeta.sku),
+        line: str('line', sampleMeta.line),
+        dataset: 'synthetic-demo',
+        shiftName: str('shiftName', sampleMeta.shiftName),
+        date: str('date'),
+        approvedAt: str('approvedAt') || savedAt,
+      };
+      const snapshot: ShiftSnapshot = {
+        label: snap.label,
+        origin: 'synthetic-sample',
+        shiftLengthMin: snap.shiftLengthMin,
+        machines: snap.machines,
+      };
+      entries.push({ id: `demo-night-${num}`, meta, snapshot, savedAt });
+    });
+    if (!entries.length) return;
+    try {
+      importHistory(JSON.stringify({ version: 1, key: HISTORY_KEY, entries }));
+    } catch {
+      /* seeding is best-effort */
+    }
+  }
 
   // --- Rendering -----------------------------------------------------------
   function renderHonestyChip(): void {
@@ -1041,9 +1276,10 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     optSaved.textContent = savedBaseline
       ? `Previous confirmed shift — ${savedBaseline.label}`
       : 'Previous confirmed shift — none saved yet';
-    optRolling.disabled = syntheticPriors.length < 3;
-    rollingHint.hidden = syntheticPriors.length < 3;
-    rollingHint.textContent = `${syntheticPriors.length} matching night baselines loaded — choose the rolling median to apply the claim rule (n≥3).`;
+    const rollingCount = draft ? rollingContext(draft).count : syntheticPriors.length;
+    optRolling.disabled = rollingCount < 3;
+    rollingHint.hidden = rollingCount < 3;
+    rollingHint.textContent = `${rollingCount} matching night baselines loaded — choose the rolling median to apply the claim rule (n≥3).`;
     baseSelect.value = baselineMode;
     if (baselineMode === 'synthetic') {
       baseNote.textContent = baselineLoading
@@ -1241,10 +1477,535 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     return box;
   }
 
+  // --- Investigation (evidence-bound brief) --------------------------------
+  const evChips = (ids: readonly string[]): HTMLSpanElement => {
+    const wrap = el('span', 'ev-chips');
+    for (const id of ids) {
+      const chip = el('span', 'ev-chip', id);
+      chip.dataset.evidenceId = id;
+      wrap.append(chip);
+    }
+    return wrap;
+  };
+
+  const appendInvestItem = (
+    box: HTMLElement,
+    item: { text: string; evidence_ids: string[] },
+  ): void => {
+    const row = el('div', 'det-item');
+    row.append(el('span', 'det-item-text', item.text), evChips(item.evidence_ids));
+    box.append(row);
+  };
+
+  const investSection = (title: string, body: HTMLElement): HTMLElement => {
+    const wrap = el('div', 'det-invest-section');
+    wrap.append(el('div', 'det-invest-title', title), body);
+    return wrap;
+  };
+
+  const formatWhatIf = (ev: EvidenceItem): string => {
+    const d = ev.data;
+    if (d.available === false) return `${ev.label} — what-if unavailable`;
+    const num = (v: unknown): number | null =>
+      typeof v === 'number' && Number.isFinite(v) ? v : null;
+    const scenario = typeof d.scenario === 'string' ? d.scenario : '';
+    if (scenario === 'reject_rate_to_baseline') {
+      const cur = num(d.currentRejectRatePct);
+      const base = num(d.baselineRejectRatePct);
+      const diff = num(d.rejectedLossDifferenceNpr);
+      const parts: string[] = [ev.label];
+      if (cur !== null && base !== null) parts.push(`reject rate ${fmtNum(cur)}% → ${fmtNum(base)}%`);
+      if (diff !== null) parts.push(`rejected loss difference ${fmtNum(diff)}`);
+      return parts.join(' · ');
+    }
+    if (scenario === 'controllable_downtime_to_baseline') {
+      const cur = num(d.currentControllableDowntimeMin);
+      const base = num(d.baselineControllableDowntimeMin);
+      const diff = num(d.downtimeLossDifferenceNpr);
+      const parts: string[] = [ev.label];
+      if (cur !== null && base !== null) parts.push(`controllable downtime ${fmtNum(cur)} min → ${fmtNum(base)} min`);
+      if (diff !== null) parts.push(`downtime loss difference ${fmtNum(diff)}`);
+      return parts.join(' · ');
+    }
+    if (scenario === 'output_to_baseline') {
+      const cur = num(d.currentOutputUnits);
+      const base = num(d.baselineOutputUnits);
+      const shortfall = num(d.outputShortfallUnits);
+      const pct = num(d.outputDeltaPct);
+      const parts: string[] = [ev.label];
+      if (cur !== null && base !== null) parts.push(`output ${fmtNum(cur)} → ${fmtNum(base)}`);
+      if (shortfall !== null) parts.push(`shortfall ${fmtNum(shortfall)} units`);
+      if (pct !== null) parts.push(`${fmtSigned(pct)}%`);
+      return parts.join(' · ');
+    }
+    const parts: string[] = [ev.label];
+    for (const [k, v] of Object.entries(d)) {
+      if (k === 'available' || k === 'scenario' || k === 'machine' || k === 'reason') continue;
+      if (typeof v === 'number' && Number.isFinite(v)) parts.push(`${k} ${fmtNum(v)}`);
+    }
+    return parts.join(' · ');
+  };
+
+  function renderInvestigation(result: InvestigationResult): void {
+    investigateOut.replaceChildren();
+    const meta = el('div', 'det-investigate-meta');
+    meta.id = 'det-investigate-meta';
+    meta.dataset.fallback = result.usedFallback ? 'true' : 'false';
+    meta.dataset.modelCalls = String(result.modelCalls);
+    meta.textContent = result.usedFallback
+      ? `deterministic brief · AI offline · ${result.latencyMs} ms`
+      : `live AI · ${result.modelCalls} model call${result.modelCalls === 1 ? '' : 's'} · ${result.latencyMs} ms`;
+    investigateOut.append(meta);
+
+    // Trace timeline
+    const trace = el('div', 'det-trace');
+    trace.id = 'det-trace';
+    const stepName: Record<string, string> = {
+      check: 'Check',
+      compare: 'Compare',
+      sources: 'Sources',
+      what_if: 'What-if',
+    };
+    for (const step of result.trace) {
+      const row = el('div', 'det-trace-step');
+      row.dataset.step = step.step;
+      row.append(el('span', 'det-trace-label', `${stepName[step.step] ?? step.step} · ${step.label}`));
+      row.append(el('span', 'det-trace-detail', step.detail));
+      if (step.evidence_ids.length) row.append(evChips(step.evidence_ids));
+      trace.append(row);
+    }
+    if (!result.trace.length) trace.append(el('div', 'det-trace-step', 'No trace steps recorded.'));
+    investigateOut.append(trace);
+
+    // What-if evidence chips (engine arithmetic only)
+    const whatIf = result.evidence.filter((e) => e.tool === 'what_if');
+    if (whatIf.length) {
+      const wrap = el('div', 'det-whatif-row');
+      wrap.append(el('div', 'det-invest-title', 'What-if (engine arithmetic only)'));
+      for (const ev of whatIf) {
+        const chip = el('div', 'det-whatif', formatWhatIf(ev));
+        chip.dataset.evidenceId = ev.id;
+        wrap.append(chip);
+      }
+      investigateOut.append(wrap);
+    }
+
+    // Claims
+    const claims = el('div', 'det-claims');
+    claims.id = 'det-claims';
+    for (const item of result.final.claims) appendInvestItem(claims, item);
+    investigateOut.append(investSection('Claims', claims));
+
+    // Hypothesis (first item)
+    const hypothesis = el('div', 'det-hypothesis');
+    const hypItem = result.final.hypothesis[0];
+    if (hypItem) appendInvestItem(hypothesis, hypItem);
+    else hypothesis.append(el('div', 'det-item-text', 'No hypothesis proposed.'));
+    investigateOut.append(investSection('Hypothesis (unconfirmed)', hypothesis));
+
+    // Alternatives
+    const alternatives = el('div', 'det-alternatives');
+    for (const item of result.final.alternatives) appendInvestItem(alternatives, item);
+    if (!result.final.alternatives.length) {
+      alternatives.append(el('div', 'det-item-text', 'No alternatives recorded.'));
+    }
+    investigateOut.append(investSection('Alternatives', alternatives));
+
+    // Observation-only checks
+    const checks = el('div', 'det-checks');
+    for (const item of result.final.checks) appendInvestItem(checks, item);
+    investigateOut.append(investSection('Observation-only checks', checks));
+
+    // Brief EN
+    const briefEn = el('div', 'det-brief-en');
+    for (const item of result.final.brief_en) appendInvestItem(briefEn, item);
+    investigateOut.append(investSection('Brief (English)', briefEn));
+
+    // Brief NE (Devanagari)
+    const briefNe = el('div', 'det-brief-ne');
+    briefNe.lang = 'ne';
+    for (const item of result.final.brief_ne) appendInvestItem(briefNe, item);
+    investigateOut.append(investSection('Brief (Nepali)', briefNe));
+  }
+
+  const canInvestigateNow = (): boolean =>
+    !!draft?.approved &&
+    !!lastAnomaly &&
+    lastAnomaly.kind !== 'needs-approval' &&
+    lastAnomaly.kind !== 'needs-baseline';
+
+  function syncInvestigateButton(can: boolean): void {
+    if (investigating) {
+      investigateBtn.disabled = true;
+      investigateBtn.textContent = 'Investigating…';
+      investigateBtn.title = 'Investigation in progress…';
+      return;
+    }
+    investigateBtn.disabled = !can;
+    investigateBtn.textContent = 'Investigate with AI';
+    investigateBtn.title = can
+      ? 'Run an evidence-bound investigation (deterministic offline, AI when reachable)'
+      : 'Approve the values and get a decided anomaly first';
+  }
+
+  const investigationSignature = (d: ShiftDraft, a: AnomalyResult): string => {
+    try {
+      return JSON.stringify({
+        kind: a.kind,
+        machine: a.machine,
+        current: a.current,
+        baseline: a.baseline,
+        delta: a.delta,
+        cost: a.costDeltaNpr,
+        claim: a.claim ?? null,
+        approved: d.approved,
+        baselineMode,
+        baselineLabel: currentBaselineLabel() ?? null,
+        inputs,
+        machines: d.machines.map((m) => [
+          m.machine,
+          m.runtimeMin,
+          m.outputUnits,
+          m.rejectedUnits,
+          m.energyKwh,
+          m.stops ?? null,
+        ]),
+      });
+    } catch {
+      return '';
+    }
+  };
+
+  const loadPlantSources = async (): Promise<PlantSource[]> => {
+    if (plantSourcesCache) return plantSourcesCache;
+    try {
+      const res = await fetch(assetUrl(PLANT_SOURCES_URL), { cache: 'no-store' });
+      if (!res.ok) return [];
+      const json: unknown = await res.json();
+      const list = Array.isArray(json) ? json.filter(isPlantSourceLike) : [];
+      plantSourcesCache = list;
+      return list;
+    } catch {
+      return [];
+    }
+  };
+
+  const runInvestigate = async (): Promise<void> => {
+    if (investigating) return;
+    const d = draft;
+    const anomaly = lastAnomaly;
+    if (!d || !anomaly || !d.approved) return;
+    if (anomaly.kind === 'needs-approval' || anomaly.kind === 'needs-baseline') return;
+    investigating = true;
+    const runId = ++investigationRunId;
+    investigateBtn.disabled = true;
+    investigateBtn.textContent = 'Investigating…';
+    investigateBtn.title = 'Investigation in progress…';
+    investigateOut.replaceChildren(
+      el('div', 'det-investigate-working', 'Running deterministic checks and building an evidence-bound brief…'),
+    );
+    try {
+      const baseline = currentBaseline();
+      const baselineLabel = currentBaselineLabel();
+      const effInputs: CostInputs = {
+        ...inputs,
+        shiftLengthMin: inputs.shiftLengthMin ?? d.shiftLengthMin ?? baseline?.shiftLengthMin ?? null,
+      };
+      const sources = await loadPlantSources();
+      if (destroyed || runId !== investigationRunId) return;
+      const hasTags = !!(d.sku || d.line || d.dataset || baselineMode === 'rolling');
+      const rc = baselineMode === 'rolling' ? rollingContext(d) : null;
+      const priorForInvest =
+        rc && rc.prior.length >= 3 ? rc.prior : syntheticPriors.length >= 3 ? syntheticPriors : undefined;
+      const input: InvestigationInput = {
+        anomaly,
+        draftMachines: d.machines,
+        baseline,
+        baselineLabel,
+        inputs: effInputs,
+        shiftLengthMin: effInputs.shiftLengthMin,
+        approved: d.approved,
+        sourceLabel: d.sourceLabel,
+        source: d.source,
+        sources,
+        ...(priorForInvest ? { prior: priorForInvest } : {}),
+        ...(hasTags ? { baselineKey: baselineKeyOf(d) } : {}),
+      };
+      const offline =
+        currentAiMode === 'offline' ||
+        !(typeof window !== 'undefined' && window.__PT_AI_ENDPOINT__);
+      const deps = offline
+        ? {
+            sources,
+            callModel: async () => ({ ok: false, error: 'AI offline — deterministic mode' }),
+          }
+        : { sources };
+      const result = await runInvestigation(input, deps);
+      if (destroyed || runId !== investigationRunId) return;
+      renderInvestigation(result);
+      audit(
+        'detective',
+        'Investigation brief generated',
+        `${result.usedFallback ? 'deterministic fallback' : 'live AI'} · ${result.modelCalls} model call(s) · ${result.latencyMs} ms`,
+      );
+    } catch (err) {
+      if (destroyed || runId !== investigationRunId) return;
+      investigateOut.replaceChildren(
+        el(
+          'div',
+          'det-investigate-error',
+          `Investigation failed: ${err instanceof Error ? err.message : 'unknown error'}`,
+        ),
+      );
+    } finally {
+      if (!destroyed && runId === investigationRunId) {
+        investigating = false;
+        syncInvestigateButton(canInvestigateNow());
+      }
+    }
+  };
+
+  // --- Return loop: recurrence card + history ledger -----------------------
+  function clearRecurrence(): void {
+    recurrenceHost.replaceChildren();
+    recurrenceHost.hidden = true;
+    lastRecurrenceCard = null;
+  }
+
+  const copyCardText = async (): Promise<void> => {
+    if (!lastRecurrenceCard) return;
+    const text = nextShiftCardText(lastRecurrenceCard);
+    let copied = false;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.append(ta);
+        ta.select();
+        copied = document.execCommand('copy');
+        ta.remove();
+      } catch {
+        copied = false;
+      }
+    }
+    toast(copied ? 'Card copied (EN + NE)' : 'Could not copy the card — select the text manually.', copied ? '' : 'warn');
+  };
+
+  const printRecurrenceCard = (): void => {
+    const cleanup = (): void => document.body.classList.remove('det-print-card');
+    try {
+      document.body.classList.add('det-print-card');
+      window.print();
+    } catch {
+      cleanup();
+    }
+    window.setTimeout(cleanup, 800);
+    try {
+      window.addEventListener('afterprint', cleanup, { once: true });
+    } catch {
+      /* afterprint unavailable */
+    }
+  };
+
+  function renderRecurrence(rec: RecurrenceResult): void {
+    const card = el('div', 'det-recurrence-card');
+    card.id = 'det-recurrence-card';
+    card.dataset.verdict = rec.verdict;
+    card.dataset.priorCount = String(rec.priorCount);
+    card.dataset.extraCost = rec.extraCostNpr === null ? '' : String(rec.extraCostNpr);
+    const head = el('div', 'det-card-head');
+    head.append(el('h4', undefined, 'Next shift — recurrence check'), el('span', 'det-meta', 'ON THIS DEVICE ONLY'));
+    card.append(head);
+    const verdict = el('div', 'det-verdict', VERDICT_LABEL[rec.verdict] ?? rec.verdict);
+    verdict.dataset.verdict = rec.verdict;
+    card.append(verdict);
+    card.append(
+      el(
+        'div',
+        'det-recurrence-meta',
+        `Compared against ${rec.priorCount} prior confirmed shift${rec.priorCount === 1 ? '' : 's'}`,
+      ),
+    );
+    card.append(
+      el(
+        'div',
+        'det-recurrence-extra',
+        rec.extraCostNpr === null
+          ? 'Extra cost vs baseline: unknown'
+          : `Extra cost vs baseline: NPR ${fmtSigned(rec.extraCostNpr)}`,
+      ),
+    );
+    if (rec.reasons.length) {
+      const ul = el('ul', 'det-recurrence-reasons');
+      for (const r of rec.reasons) ul.append(el('li', undefined, r));
+      card.append(ul);
+    }
+    const crossing = rec.crossings[0] ?? null;
+    let metricLine: string | undefined;
+    if (crossing) {
+      metricLine =
+        crossing.metric === 'reject_rate'
+          ? `${crossing.machine} reject rate ${fmtNum(crossing.current)}% vs ${fmtNum(crossing.baseline)}% (${fmtSigned(crossing.delta)} pp)`
+          : crossing.metric === 'downtime'
+            ? `${crossing.machine} downtime ${fmtNum(crossing.current)} min vs ${fmtNum(crossing.baseline)} min (${fmtSigned(crossing.delta)} min)`
+            : `${crossing.machine} output ${fmtNum(crossing.current)} vs ${fmtNum(crossing.baseline)} (${fmtSigned(crossing.delta)}%)`;
+    }
+    const cardText = nextShiftCard({
+      machine: crossing?.machine ?? lastAnomaly?.machine ?? 'Blow Moulder 1',
+      verdict: rec.verdict,
+      lastShifts: rec.priorCount,
+      ...(metricLine ? { metricLine } : {}),
+    });
+    lastRecurrenceCard = cardText;
+    const enBlock = el('div', 'det-card-en');
+    for (const line of cardText.en) enBlock.append(el('p', undefined, line));
+    const neBlock = el('div', 'det-card-ne');
+    neBlock.lang = 'ne';
+    for (const line of cardText.ne) neBlock.append(el('p', undefined, line));
+    card.append(enBlock, neBlock);
+    const actions = el('div', 'det-card-actions');
+    const copyBtn = el('button', 'det-btn', 'Copy card (EN + NE)');
+    copyBtn.id = 'det-card-copy';
+    copyBtn.type = 'button';
+    const printBtn = el('button', 'det-btn', 'Print card');
+    printBtn.id = 'det-card-print';
+    printBtn.type = 'button';
+    actions.append(copyBtn, printBtn);
+    card.append(actions);
+    on(copyBtn, 'click', () => void copyCardText());
+    on(printBtn, 'click', () => printRecurrenceCard());
+    recurrenceHost.replaceChildren(card);
+    recurrenceHost.hidden = false;
+  }
+
+  const downloadHistory = (): void => {
+    try {
+      const text = exportHistory();
+      const blob = new Blob([text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'paper-twin-history.json';
+      document.body.append(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => {
+        try {
+          URL.revokeObjectURL(url);
+        } catch {
+          /* already revoked */
+        }
+      }, 1000);
+      toast('History exported as paper-twin-history.json');
+      audit('export', 'Shift Loss Detective: history exported', 'paper-twin-history.json');
+    } catch (err) {
+      toast(`History export failed: ${err instanceof Error ? err.message : 'unknown error'}`, 'err');
+    }
+  };
+
+  const importHistoryFile = async (file: File | null): Promise<void> => {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const res = importHistory(text);
+      if (!res.ok) {
+        toast(`History import failed: ${res.error ?? 'invalid file'}`, 'err');
+        return;
+      }
+      updateLedgerBadge();
+      syncInputsUi();
+      renderResult();
+      toast(`Imported ${res.imported ?? 0} shift(s)`);
+      audit('correct', 'Shift Loss Detective: history imported', `${res.imported ?? 0} shift(s)`);
+    } catch (err) {
+      toast(`History import failed: ${err instanceof Error ? err.message : 'unknown error'}`, 'err');
+    }
+  };
+
+  const loadNextShift = async (): Promise<void> => {
+    if (loadingNextShift || !draft?.approved) return;
+    loadingNextShift = true;
+    nextShiftBtn.disabled = true;
+    try {
+      const res = await fetch(assetUrl(NEXT_SHIFT_URL), { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json: unknown = await res.json();
+      if (destroyed) return;
+      if (!isRecord(json) || json.source !== 'synthetic-sample') {
+        throw new Error('Not a synthetic next-shift file');
+      }
+      const wire = guardDetectiveSlip(json.response);
+      if (!wire) throw new Error('Next shift rejected by guard');
+      const imageUrl = typeof json.image === 'string' ? assetUrl(json.image) : null;
+      const nextDraft = draftFromSlip(wire, {
+        source: 'synthetic-sample',
+        sourceLabel: NEXT_SHIFT_LABEL,
+        imageUrl,
+      });
+      const metaRaw = isRecord(json.meta) ? json.meta : {};
+      const strTag = (k: 'sku' | 'line' | 'dataset'): string | undefined => {
+        const top = json[k];
+        if (typeof top === 'string') return top;
+        const mv = metaRaw[k];
+        return typeof mv === 'string' ? mv : undefined;
+      };
+      const sku = strTag('sku');
+      const line = strTag('line');
+      const dataset = strTag('dataset');
+      if (sku !== undefined) nextDraft.sku = sku;
+      if (line !== undefined) nextDraft.line = line;
+      if (dataset !== undefined) nextDraft.dataset = dataset;
+      nextDraft.approved = false;
+      nextDraft.approvedAt = null;
+      draft = nextDraft;
+      supervisorQuestion = null;
+      setPreview(imageUrl);
+      setStatus(
+        'Next synthetic shift loaded — synthetic data, not a real factory log. Approve its values to compare.',
+        'offline',
+      );
+      renderAll();
+      const flaggedMeta = historyMetaFromDraft(nextDraft, new Date().toISOString());
+      const flaggedSnap = snapshotFromDraft(nextDraft, 'Next shift (flagged)');
+      const effInputs: CostInputs = {
+        ...inputs,
+        shiftLengthMin: inputs.shiftLengthMin ?? nextDraft.shiftLengthMin ?? 480,
+      };
+      const rec = recurrenceVerdict({ snapshot: flaggedSnap, meta: flaggedMeta }, loadHistory(), effInputs);
+      renderRecurrence(rec);
+      toast(`Next shift loaded — recurrence verdict: ${rec.verdict}.`);
+      audit('detective', 'Next shift recurrence checked', `${rec.verdict} · ${rec.priorCount} prior shift(s)`);
+    } catch (err) {
+      if (destroyed) return;
+      toast(`Next shift failed: ${err instanceof Error ? err.message : 'unknown error'}`, 'err');
+    } finally {
+      loadingNextShift = false;
+      if (!destroyed) renderFoot();
+    }
+  };
+
   function renderResult(): void {
     lastAnomaly = null;
     resultHost.replaceChildren();
     if (!draft) {
+      if (investigationSig !== '') {
+        investigationSig = '';
+        investigationRunId++;
+        investigating = false;
+      }
+      investigateOut.replaceChildren();
+      syncInvestigateButton(false);
       resultHost.append(
         el('div', 'det-result-empty', 'Nothing to compare yet — load a slip, approve its values, and choose a baseline.'),
       );
@@ -1256,7 +2017,15 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     const baseline = currentBaseline();
     const a = detectFor(draft, baseline);
     lastAnomaly = a;
+    const sig = investigationSignature(draft, a);
+    if (sig !== investigationSig) {
+      investigationSig = sig;
+      investigationRunId++;
+      investigating = false;
+      investigateOut.replaceChildren();
+    }
     resultHost.append(buildAnomalyBlock(a), buildSuggestionBlock(suggestionFor(a)));
+    syncInvestigateButton(canInvestigateNow());
     renderSteps();
     renderMap();
     renderFoot();
@@ -1313,8 +2082,10 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
   }
 
   function renderFoot(): void {
-    saveBtn.disabled = !draft?.approved;
-    exportBtn.disabled = !draft?.approved;
+    const approved = !!draft?.approved;
+    saveBtn.disabled = !approved;
+    exportBtn.disabled = !approved;
+    nextShiftBtn.disabled = !approved || loadingNextShift;
   }
 
   function renderAll(): void {
@@ -1358,18 +2129,30 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
       toast('Approve the values first.', 'warn');
       return;
     }
-    const label = `Confirmed shift — ${draft.shiftName || 'Shift'}${draft.date ? ` · ${draft.date}` : ''}`;
-    const snap = snapshotFromDraft(draft, label);
+    const d = draft;
+    const label = `Confirmed shift — ${d.shiftName || 'Shift'}${d.date ? ` · ${d.date}` : ''}`;
+    const snap = snapshotFromDraft(d, label);
     if (!saveSavedBaseline(snap)) {
       toast('Could not save the baseline (storage unavailable).', 'warn');
       return;
     }
     savedBaseline = snap;
+    const meta = historyMetaFromDraft(d, d.approvedAt || new Date().toISOString());
+    const ledgerRes = saveConfirmedShift(snap, meta);
+    updateLedgerBadge();
     // Keep the current comparison on screen — the saved shift becomes the
     // "previous confirmed shift" option for the next one.
     syncInputsUi();
     renderResult();
-    toast(`Saved “${snap.label}” as the previous confirmed shift — pick it in the baseline list next time.`);
+    if (ledgerRes.stored) {
+      toast(`Saved “${snap.label}” as the previous confirmed shift and added to the ledger.`);
+    } else if (ledgerRes.reason) {
+      toast(`Saved as previous baseline — ${ledgerRes.reason}`, 'warn');
+    } else if (ledgerRes.error) {
+      toast(`Saved as previous baseline, but the ledger did not store it: ${ledgerRes.error}`, 'warn');
+    } else {
+      toast(`Saved “${snap.label}” as the previous confirmed shift — pick it in the baseline list next time.`);
+    }
     audit('correct', 'Shift Loss Detective: shift saved as baseline', snap.label);
   };
 
@@ -1475,22 +2258,28 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
       // priors empty — never fail the sample load because of a baseline fetch.
       if (Array.isArray(json.baselines)) {
         const urls = json.baselines.filter((u): u is string => typeof u === 'string');
-        const loaded = await Promise.all(
+        const fetched = await Promise.all(
           urls.map(async (u) => {
             try {
               const r = await fetch(assetUrl(u), { cache: 'no-store' });
               if (!r.ok) return null;
               const bj: unknown = await r.json();
-              return snapshotFromSyntheticBaseline(bj, metaRaw);
+              return { url: u, json: bj };
             } catch {
               return null;
             }
           }),
         );
         if (destroyed || my !== seq) return;
-        syntheticPriors = loaded.filter((s): s is ShiftSnapshot => s !== null);
+        const valid = fetched.filter((x): x is { url: string; json: unknown } => x !== null);
+        syntheticPriors = valid
+          .map((x) => snapshotFromSyntheticBaseline(x.json, metaRaw))
+          .filter((s): s is ShiftSnapshot => s !== null);
+        seedDemoHistory(valid, metaRaw);
+        updateLedgerBadge();
       }
 
+      clearRecurrence();
       setPreview(imageUrl);
       if (inputs.shiftLengthMin === null && draft.shiftLengthMin !== null) inputs.shiftLengthMin = draft.shiftLengthMin;
       setStatus(
@@ -1513,6 +2302,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     const names = hooks.getMachineNames();
     draft = emptyDraft(names);
     supervisorQuestion = null;
+    clearRecurrence();
     setPreview(null);
     setStatus('Manual entry — every field starts unknown. Type only what the supervisor confirms.', 'idle');
     toast('Manual entry started — type the confirmed values.');
@@ -1528,6 +2318,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     inFlight = ctrl;
     draft = null;
     supervisorQuestion = null;
+    clearRecurrence();
     setPreview(dataUrl);
     renderAll();
     setStatus('Reading the slip with AI… (18 s timeout)', 'working');
@@ -1623,6 +2414,7 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
     seq++;
     draft = null;
     supervisorQuestion = null;
+    clearRecurrence();
     setPreview(null);
     loadingRow.hidden = true;
     setStatus('No slip loaded — try the synthetic sample, or enter values by hand.', 'idle');
@@ -1671,6 +2463,20 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
   on(approveBtn, 'click', () => approve());
   on(saveBtn, 'click', () => saveAsBaseline());
   on(exportBtn, 'click', () => void exportXlsx());
+  on(nextShiftBtn, 'click', () => void loadNextShift());
+  on(investigateBtn, 'click', () => void runInvestigate());
+  on(historyExportBtn, 'click', () => downloadHistory());
+  on(historyImportBtn, 'click', () => historyFileInput.click());
+  on(historyFileInput, 'change', () => {
+    const file = historyFileInput.files?.[0] ?? null;
+    historyFileInput.value = '';
+    void importHistoryFile(file);
+  });
+  on(window, 'pt-ai-mode', (ev) => {
+    const ce = ev as CustomEvent<{ mode?: string }>;
+    const m = ce.detail?.mode;
+    if (m === 'hosted' || m === 'local' || m === 'offline') renderAiMode(m);
+  });
   on(showTwinBtn, 'click', () => {
     const id = lastAnomaly?.assetId ?? null;
     if (id !== null) hooks.onShowInTwin?.(id);
@@ -1752,14 +2558,17 @@ export function mountDetective(host: HTMLElement, hooks: DetectiveHooks): Detect
 
   on(baseSelect, 'change', () => {
     const v = baseSelect.value;
+    const rollingCount = draft ? rollingContext(draft).count : syntheticPriors.length;
     baselineMode =
-      v === 'saved' ? 'saved' : v === 'manual' ? 'manual' : v === 'rolling' ? (syntheticPriors.length >= 3 ? 'rolling' : 'synthetic') : 'synthetic';
+      v === 'saved' ? 'saved' : v === 'manual' ? 'manual' : v === 'rolling' ? (rollingCount >= 3 ? 'rolling' : 'synthetic') : 'synthetic';
     syncInputsUi();
     renderManualBaseline();
     renderResult();
   });
 
   // --- Boot ----------------------------------------------------------------
+  renderAiMode(hooks.getAiMode?.() ?? 'offline');
+  updateLedgerBadge();
   renderAll();
   void loadSyntheticBaseline();
 

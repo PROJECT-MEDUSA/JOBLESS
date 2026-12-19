@@ -529,6 +529,152 @@ try {
   await mpage.screenshot({ path: path.join(outDir, 'detective-mobile.png'), timeout: 120000 });
   await mobCtx.close();
 
+  // --- P1.5 + P3 checks in a fresh context (clean ledger, offline AI) ---
+  const p2Ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, acceptDownloads: true });
+  const p2page = await openPage(p2Ctx);
+
+  // 17 — AI pill offline + hosted banner hidden
+  const aiPillInfo = await p2page.evaluate(() => ({
+    exists: !!document.querySelector('#det-ai-mode'),
+    mode: document.querySelector('#det-ai-mode')?.getAttribute('data-mode') ?? '',
+    text: document.querySelector('#det-ai-mode')?.textContent ?? '',
+    bannerHidden: document.querySelector('#det-hosted-banner')?.hasAttribute('hidden'),
+  }));
+  check(
+    'AI mode pill reports offline deterministic mode and hosted banner is hidden',
+    aiPillInfo.exists &&
+      aiPillInfo.mode === 'offline' &&
+      /AI offline · deterministic mode/.test(aiPillInfo.text) &&
+      aiPillInfo.bannerHidden === true,
+    `mode=${aiPillInfo.mode} "${aiPillInfo.text}"`,
+  );
+
+  await p2page.click('#det-slip-sample');
+  await p2page.waitForSelector('#det-review-wrap table tbody tr', { timeout: 30000 });
+  await p2page.click('#det-example-inputs');
+  await p2page.waitForTimeout(150);
+  await p2page.click('#det-approve');
+  await p2page.waitForSelector('#det-anomaly[data-kind="reject_rate"]', { timeout: 15000 });
+
+  // 18 — Investigate offline -> deterministic evidence-bound brief
+  await p2page.click('#det-investigate');
+  await p2page.waitForSelector('#det-investigate-out .det-claims', { timeout: 30000 });
+  const invest = await p2page.evaluate(() => {
+    const steps = [...document.querySelectorAll('#det-trace .det-trace-step')].map((s) => ({
+      step: s.getAttribute('data-step') ?? '',
+    }));
+    const meta = document.querySelector('#det-investigate-meta');
+    const claims = document.querySelector('#det-investigate-out .det-claims');
+    const ne = document.querySelector('.det-brief-ne');
+    return {
+      steps,
+      fallback: meta?.getAttribute('data-fallback') ?? '',
+      metaText: meta?.textContent ?? '',
+      claimCount: claims?.querySelectorAll('.det-item').length ?? 0,
+      evChips: claims?.querySelectorAll('.ev-chip[data-evidence-id]').length ?? 0,
+      neText: ne?.textContent ?? '',
+      neLang: ne?.getAttribute('lang') ?? '',
+      checks: !!document.querySelector('.det-checks'),
+      hypothesis: !!document.querySelector('.det-hypothesis'),
+      alternatives: !!document.querySelector('.det-alternatives'),
+    };
+  });
+  check(
+    'Investigate offline builds an evidence-bound deterministic brief with trace, chips and Devanagari',
+    invest.steps.length >= 2 &&
+      invest.steps.some((s) => s.step === 'check') &&
+      invest.steps.some((s) => s.step === 'compare') &&
+      invest.fallback === 'true' &&
+      /deterministic brief/.test(invest.metaText) &&
+      invest.claimCount > 0 &&
+      invest.evChips > 0 &&
+      /[\u0900-\u097F]/.test(invest.neText) &&
+      invest.neLang === 'ne' &&
+      invest.checks === true &&
+      invest.hypothesis === true &&
+      invest.alternatives === true,
+    `steps=${invest.steps.map((s) => s.step).join(',')} chips=${invest.evChips} fallback=${invest.fallback}`,
+  );
+
+  // 19 — Return loop: ledger badge + next shift recurrence card
+  await p2page.click('#det-save-baseline');
+  await p2page.waitForTimeout(200);
+  const ledgerInfo = await p2page.evaluate(() => ({
+    badge: document.querySelector('#det-ledger-badge')?.textContent ?? '',
+  }));
+  check(
+    'saving a confirmed shift adds it to the local ledger (3 seeded + 1 saved = 4)',
+    /on this device only/.test(ledgerInfo.badge) && /\b4\b/.test(ledgerInfo.badge),
+    ledgerInfo.badge,
+  );
+
+  await p2page.click('#det-next-shift');
+  await p2page.waitForSelector('#det-recurrence-card[data-verdict="Recurred"]', { timeout: 30000 });
+  const recInfo = await p2page.evaluate(() => {
+    const card = document.querySelector('#det-recurrence-card');
+    return {
+      verdict: card?.getAttribute('data-verdict') ?? '',
+      priorCount: card?.getAttribute('data-prior-count') ?? '',
+      extraAttr: card?.getAttribute('data-extra-cost') ?? '',
+      reasons: [...document.querySelectorAll('#det-recurrence-card .det-recurrence-reasons li')].map(
+        (li) => li.textContent ?? '',
+      ),
+      extra: document.querySelector('#det-recurrence-card .det-recurrence-extra')?.textContent ?? '',
+      en: document.querySelector('#det-recurrence-card .det-card-en')?.textContent ?? '',
+      ne: document.querySelector('#det-recurrence-card .det-card-ne')?.textContent ?? '',
+      copy: !!document.querySelector('#det-card-copy'),
+      print: !!document.querySelector('#det-card-print'),
+    };
+  });
+  check(
+    'next shift recurrence card: Recurred, 4 priors, NPR +4,395.3, EN/NE card + copy',
+    recInfo.verdict === 'Recurred' &&
+      recInfo.priorCount === '4' &&
+      recInfo.reasons.some((r) => /Blow Moulder 1/.test(r)) &&
+      /Recurred/.test(recInfo.en) &&
+      /दोहोरियो/.test(recInfo.ne) &&
+      /4,?395\.3/.test(recInfo.extra) &&
+      recInfo.copy === true &&
+      recInfo.print === true,
+    `verdict=${recInfo.verdict} priors=${recInfo.priorCount} extra="${recInfo.extra}"`,
+  );
+
+  // 20 — History export JSON
+  const [histDl] = await Promise.all([
+    p2page.waitForEvent('download', { timeout: 30000 }),
+    p2page.click('#det-history-export'),
+  ]);
+  const histName = histDl.suggestedFilename();
+  const histPath = await histDl.path();
+  let histEntries = -1;
+  try {
+    const parsed = histPath ? JSON.parse(fs.readFileSync(histPath, 'utf8')) : null;
+    histEntries = parsed && Array.isArray(parsed.entries) ? parsed.entries.length : -1;
+  } catch {
+    histEntries = -1;
+  }
+  check(
+    'history export downloads paper-twin-history.json with the ledger entries',
+    histName === 'paper-twin-history.json' && histEntries >= 4,
+    `${histName} entries=${histEntries}`,
+  );
+
+  // 21 — Rolling ledger baseline on the next shift -> 8.12% vs 1.98% (n=4)
+  await p2page.selectOption('#det-baseline-src', 'rolling');
+  await p2page.waitForTimeout(150);
+  await p2page.click('#det-approve');
+  await p2page.waitForSelector('#det-anomaly[data-kind="reject_rate"]', { timeout: 15000 });
+  const nextRoll = await p2page.evaluate(() => ({
+    headline: document.querySelector('.det-anomaly-headline')?.textContent ?? '',
+    claimN: document.querySelector('.det-claim')?.getAttribute('data-n') ?? '',
+  }));
+  check(
+    'next shift with rolling ledger baseline shows 8.12% vs 1.98% (claim n=4)',
+    /8\.12%/.test(nextRoll.headline) && /1\.98%/.test(nextRoll.headline) && nextRoll.claimN === '4',
+    `${nextRoll.headline} | n=${nextRoll.claimN}`,
+  );
+  await p2Ctx.close();
+
   check('no console errors', consoleErrors.length === 0, consoleErrors.slice(0, 2).join(' | '));
   check('no page errors', pageErrors.length === 0, pageErrors.slice(0, 2).join(' | '));
 } catch (err) {

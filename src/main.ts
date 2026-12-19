@@ -55,6 +55,7 @@ import { looksLikeXlsx, pastedTableToCsv, xlsxToCsv } from './import';
 import { initPwa, isStandalone } from './pwa';
 // Optional AI layer — small client is always available; heavy modules load on demand.
 import { aiHealth, isAiEnabled } from './ai/client';
+import { discoverAiEndpoint } from './ai/discovery';
 import type { AiSketchResult } from './ai/sketch';
 import type { AiPanelHandle } from './ui/ai-panel';
 const aiLoaders = {
@@ -239,6 +240,7 @@ const paramLogged: Record<string, number> = {};
 // health probe — it stays false on plain offline loads and in e2e (no gateway),
 // so no AI handler ever issues a request there.
 let aiAvailable = false;
+let aiMode: 'hosted' | 'local' | 'offline' = 'offline';
 let aiHandle: AiPanelHandle | null = null;
 let aiProbePromise: Promise<void> | null = null;
 let pendingAiSketch: AiSketchResult | null = null;
@@ -682,6 +684,33 @@ function probeAiHealth(): Promise<void> {
   return aiProbePromise;
 }
 
+/**
+ * Boot-time endpoint discovery (local ?ai= gateway -> hosted /api proxy ->
+ * offline). Never throws; every probe is short and guarded inside
+ * discoverAiEndpoint so a static preview stays console-error-free.
+ */
+async function initAiDiscovery(): Promise<void> {
+  let res: Awaited<ReturnType<typeof discoverAiEndpoint>>;
+  try {
+    res = await discoverAiEndpoint();
+  } catch {
+    res = { endpoint: null, mode: 'offline' };
+  }
+  if (typeof window === 'undefined') return;
+  const existing = window.__PT_AI_ENDPOINT__;
+  if (res.endpoint && !(typeof existing === 'string' && existing.trim())) {
+    window.__PT_AI_ENDPOINT__ = res.endpoint;
+  }
+  aiMode = res.mode;
+  aiAvailable = res.mode !== 'offline';
+  syncAiPanel(aiAvailable ? 'AI READY' : 'AI OFFLINE · DETERMINISTIC MODE');
+  try {
+    window.dispatchEvent(new CustomEvent('pt-ai-mode', { detail: res }));
+  } catch {
+    /* CustomEvent unavailable — the pill keeps its boot value */
+  }
+}
+
 function showAiSketchNote(text: string | null): void {
   const note = document.querySelector<HTMLElement>('#stage-capture #ai-sketch-note');
   const noteText = document.querySelector<HTMLElement>('#stage-capture #ai-sketch-note-text');
@@ -993,6 +1022,7 @@ async function mountDetectivePanel(): Promise<void> {
         return partial ? partial.id : null;
       },
       onShowInTwin: (assetId) => focusAsset(assetId),
+      getAiMode: () => aiMode,
       toast: (msg, kind) => toast(msg, kind),
       logAudit: (kind, label, detail) => logAudit(kind, label, detail),
     });
@@ -4294,6 +4324,7 @@ function initPwaUi(): void {
 }
 
 applyAiOptIn();
+void initAiDiscovery();
 updateStressLabels();
 twin = initTwin();
 loadPreset('pet-plant', { silent: true });
