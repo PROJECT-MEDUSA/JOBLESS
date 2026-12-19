@@ -1,0 +1,100 @@
+/* Paper Twin demo kit — shared print styles.
+   Open any sheet in Chrome / Edge and press Ctrl+P. Keep scale at 100% (no "fit to page"). */
+
+:root {
+  --ground: #e7e2d7;
+  --paper: #faf8f3;
+  --ink: #16181d;
+  --muted: #5b616e;
+  --line: #d7d0c3;
+  --line-strong: #b5ad9e;
+  --accent: #1d4ed8;
+  --danger: #dc2626;
+  --warn: #d97706;
+  --ok: #15803d;
+  --sans: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* On-screen toolbar — hidden when printing */
+.kitbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 18px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 12px/1.3 var(--mono);
+}
+.kitbar a { color: #93c5fd; text-decoration: none; }
+.kitbar a:hover { text-decoration: underline; }
+.kitbar .kb-actions { display: flex; align-items: center; gap: 10px; }
+.kitbar button {
+  font: 700 12px var(--sans);
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 0;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+.kitbar .kb-hint { color: #94a3b8; font-weight: 500; }
+
+.sheet {
+  width: 210mm;
+  height: 297mm;
+  margin: 18px auto 28px;
+  background: var(--paper);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+  position: relative;
+  page-break-after: always;
+  break-after: page;
+}
+.sheet:last-of-type { page-break-after: auto; break-after: auto; }
+.sheet.a3 { width: 297mm; height: 420mm; }
+
+/* Blueprint paper texture for hero sheets */
+.sheet.blueprint {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(rgba(22, 24, 29, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(22, 24, 29, 0.045) 1px, transparent 1px);
+  background-size: 8mm 8mm;
+}
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 3.1mm;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+@media print {
+  body { background: #fff; }
+  .kitbar { display: none !important; }
+  .sheet { margin: 0 auto; box-shadow: none; }
+  .sheet + .sheet { page-break-before: always; break-before: page; }
+}
+
+@media screen and (max-width: 1100px) {
+  /* preview scaling for smaller laptop screens */
+  body { zoom: 0.72; }
+}

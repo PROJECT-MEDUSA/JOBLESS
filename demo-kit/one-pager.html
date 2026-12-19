@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Twin — one-page brief (A4)</title>
+<style>
+  /* Self-contained: no external fonts, images, scripts or network requests.
+     Print at 100% on A4, background graphics ON. */
+  @page { size: A4; margin: 0; }
+  :root {
+    /* Paper theme: matches the app and the judge card / judge sheet. */
+    --obsidian: #F7F4EC;
+    --panel: #F1ECE1;
+    --panel-2: #E9E3D6;
+    --bone: #1B1915;
+    --dim: #4F483E;
+    --faint: #6E665A;
+    --signal: #E8450C;
+    --signal-ink: #B3360A;
+    --signal-soft: #B3360A;
+    --line: rgba(27, 25, 21, 0.16);
+    --line-2: rgba(27, 25, 21, 0.38);
+    --display: "Bahnschrift", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --sans: "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
+    --mono: "Cascadia Mono", Consolas, "SF Mono", "Courier New", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #D8D2C6; color: var(--bone); font-family: var(--sans); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* screen-only toolbar */
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; max-width: 210mm; margin: 0 auto; padding: 9px 14px; font: 600 11px/1.3 var(--mono); letter-spacing: 0.06em; color: var(--dim); }
+  .toolbar button { font: 700 11px var(--sans); padding: 6px 14px; border: 1px solid var(--signal); background: var(--signal); color: #160700; border-radius: 3px; cursor: pointer; }
+  .nobar .toolbar { display: none; }
+
+  /* A4 sheet */
+  .sheet {
+    width: 210mm; height: 297mm; margin: 0 auto; padding: 8.5mm 11mm 6mm;
+    background: var(--obsidian); color: var(--bone);
+    display: flex; flex-direction: column; overflow: hidden; position: relative;
+  }
+  @media print {
+    html, body { background: var(--obsidian); }
+    .toolbar { display: none !important; }
+    .sheet { margin: 0; }
+  }
+
+  /* ---------- masthead ---------- */
+  .mast { display: flex; align-items: flex-end; justify-content: space-between; gap: 6mm; padding-bottom: 2.4mm; border-bottom: 0.7mm solid var(--bone); }
+  .lockup { display: flex; align-items: center; gap: 3mm; }
+  .lockup svg { width: 10.5mm; height: 10.5mm; flex: none; display: block; }
+  .name { font-family: var(--display); font-weight: 700; font-size: 19pt; line-height: 0.9; letter-spacing: 0.01em; color: var(--bone); }
+  .tag { margin-top: 1.4mm; font-family: var(--mono); font-weight: 700; font-size: 7.2pt; letter-spacing: 0.13em; color: var(--signal); }
+  .meta { text-align: right; font-family: var(--mono); font-size: 7.4pt; line-height: 1.5; letter-spacing: 0.05em; color: var(--dim); }
+  .meta b { display: block; color: var(--bone); font-weight: 700; letter-spacing: 0.08em; }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 2.4mm 0 2.1mm; }
+  .hero h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 20.5pt; line-height: 1.02; letter-spacing: -0.005em; color: var(--bone); }
+  .hero h1 em { font-style: normal; color: var(--signal); }
+  .deck { margin: 1.8mm 0 0; max-width: 182mm; font-size: 9pt; line-height: 1.38; color: var(--dim); }
+  .deck b { color: var(--bone); font-weight: 600; }
+
+  /* ---------- section headings ---------- */
+  h2 { display: flex; align-items: baseline; gap: 1.8mm; margin: 0 0 1.4mm; padding-bottom: 0.9mm; border-bottom: 0.3mm solid var(--line-2); font-family: var(--mono); font-weight: 700; font-size: 8.1pt; letter-spacing: 0.13em; text-transform: uppercase; color: var(--bone); }
+  h2 i { font-style: normal; color: var(--signal-soft); }
+  h2 small { margin-left: auto; font-size: 6.8pt; font-weight: 600; letter-spacing: 0.1em; color: var(--faint); text-align: right; }
+
+  p { margin: 0; font-size: 8.7pt; line-height: 1.4; color: var(--dim); }
+  p b { color: var(--bone); font-weight: 600; }
+  code { font-family: var(--mono); font-size: 0.88em; color: var(--bone); background: rgba(27, 25, 21, 0.07); padding: 0.15mm 0.8mm; border-radius: 0.6mm; white-space: nowrap; }
+
+  /* ---------- problem + stats ---------- */
+  .problem { margin-bottom: 2.4mm; }
+  .problem > p { margin-bottom: 1.6mm; }
+  .stats { display: grid; grid-template-columns: 1.06fr 1.04fr 1.02fr; border-top: 0.3mm solid var(--line-2); border-bottom: 0.3mm solid var(--line-2); }
+  .stat { padding: 1.4mm 2.2mm 1.4mm 0; }
+  .stat + .stat { padding-left: 2.8mm; border-left: 0.25mm solid var(--line); }
+  .stat span { display: block; font-family: var(--mono); font-weight: 700; font-size: 6.4pt; letter-spacing: 0.09em; color: var(--signal-soft); text-transform: uppercase; }
+  .stat b { display: block; margin-top: 0.7mm; font-family: var(--display); font-weight: 700; font-size: 13pt; line-height: 1.02; letter-spacing: -0.005em; color: var(--bone); }
+  .stat em { display: block; margin-top: 0.7mm; font-style: normal; font-size: 7pt; line-height: 1.28; color: var(--dim); }
+  .stat em i { font-style: normal; font-family: var(--mono); font-size: 6.3pt; color: var(--faint); }
+  .sources { margin-top: 1mm; font-family: var(--mono); font-size: 6.3pt; line-height: 1.38; letter-spacing: 0.01em; color: var(--faint); }
+
+  /* ---------- two-column body ---------- */
+  .cols { display: grid; grid-template-columns: 1.06fr 0.94fr; column-gap: 6mm; flex: 1; min-height: 0; }
+  .col { display: flex; flex-direction: column; gap: 2.4mm; min-width: 0; }
+
+  /* flow steps */
+  ol.flow { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1.9mm; }
+  ol.flow li { display: grid; grid-template-columns: 6.2mm 1fr; column-gap: 2.6mm; position: relative; }
+  ol.flow li:not(:last-child)::before { content: ""; position: absolute; left: 2.95mm; top: 6.6mm; bottom: -2.2mm; width: 0.3mm; background: var(--line-2); }
+  ol.flow .n { width: 6mm; height: 6mm; display: flex; align-items: center; justify-content: center; background: var(--signal); color: #160700; font-family: var(--display); font-weight: 700; font-size: 9.6pt; line-height: 1; position: relative; z-index: 1; }
+  ol.flow b { display: block; font-family: var(--display); font-weight: 700; font-size: 10.4pt; line-height: 1.08; letter-spacing: 0.01em; color: var(--bone); margin-bottom: 0.5mm; }
+  ol.flow b span { font-family: var(--mono); font-weight: 600; font-size: 6.4pt; letter-spacing: 0.09em; color: var(--faint); margin-left: 1.6mm; text-transform: uppercase; }
+  ol.flow p { font-size: 8.2pt; line-height: 1.34; }
+
+  /* ---------- math card (solid ink card on paper) ---------- */
+  .math { background: #1B1915; color: #F7F4EC; border-radius: 1.6mm; padding: 2.2mm 3.2mm 2.2mm; margin-top: auto; }
+  .math .kicker { display: flex; justify-content: space-between; align-items: baseline; gap: 2mm; font-family: var(--mono); font-weight: 700; font-size: 6.6pt; letter-spacing: 0.1em; color: #FF7A45; text-transform: uppercase; }
+  .math .kicker span { color: #C8C2B7; font-weight: 600; letter-spacing: 0.05em; }
+  .math h3 { margin: 0.8mm 0 1.2mm; font-family: var(--display); font-weight: 700; font-size: 10.4pt; line-height: 1.08; color: #F7F4EC; }
+  .math h3 em { font-style: normal; color: #FF7A45; }
+  .formula { margin: 0 0 1.3mm; padding: 1.1mm 1.6mm; background: rgba(247, 244, 236, 0.08); border-left: 0.7mm solid #FF7A45; border-radius: 0 0.8mm 0.8mm 0; font-family: var(--mono); font-weight: 600; font-size: 6.7pt; line-height: 1.42; color: #F7F4EC; }
+  .formula b { color: #FF7A45; font-weight: 700; }
+  .math p { font-size: 7.6pt; line-height: 1.38; color: #D9D4C9; }
+  .math p b { color: #F7F4EC; font-weight: 700; }
+  .math p em { font-style: normal; color: #FF7A45; font-weight: 700; }
+  .math .proof { display: flex; flex-wrap: wrap; gap: 0.6mm 2.6mm; margin-top: 1.2mm; padding-top: 1.1mm; border-top: 0.3mm solid rgba(247, 244, 236, 0.22); font-family: var(--mono); font-weight: 700; font-size: 6.7pt; letter-spacing: 0.03em; color: #FF7A45; }
+  .math .proof span { color: #C8C2B7; font-weight: 600; }
+
+  /* ---------- cards ---------- */
+  .card { background: var(--panel); border: 0.25mm solid var(--line); border-left: 1mm solid var(--signal); border-radius: 0 1.4mm 1.4mm 0; padding: 2mm 2.9mm 2.1mm; }
+  .card h3 { margin: 0 0 1.2mm; font-family: var(--mono); font-weight: 700; font-size: 7.8pt; letter-spacing: 0.12em; text-transform: uppercase; color: var(--bone); }
+  .card h3 i { font-style: normal; color: var(--signal-soft); margin-right: 1.2mm; }
+  .card h3 small { margin-left: auto; float: right; font-size: 6.3pt; font-weight: 600; letter-spacing: 0.08em; color: var(--faint); }
+  ul.tick { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1.2mm; }
+  ul.tick li { position: relative; padding-left: 3.6mm; font-size: 8.1pt; line-height: 1.35; color: var(--dim); }
+  ul.tick li::before { content: ""; position: absolute; left: 0; top: 1.25mm; width: 1.5mm; height: 1.5mm; background: var(--signal); }
+  ul.tick li b { color: var(--bone); font-weight: 600; }
+
+  /* pilot timeline */
+  .weeks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.1mm; margin: 0 0 1.5mm; }
+  .week { background: var(--obsidian); border: 0.25mm solid var(--line); border-radius: 1mm; padding: 1.1mm 1.2mm 1.2mm; }
+  .week span { display: block; font-family: var(--mono); font-weight: 700; font-size: 6.1pt; letter-spacing: 0.08em; color: var(--signal-soft); text-transform: uppercase; }
+  .week b { display: block; margin-top: 0.4mm; font-family: var(--display); font-weight: 700; font-size: 7.4pt; line-height: 1.12; color: var(--bone); }
+  .week em { display: block; margin-top: 0.4mm; font-style: normal; font-size: 6.7pt; line-height: 1.25; color: var(--dim); }
+  .metric { margin-top: 1.3mm; padding-top: 1.2mm; border-top: 0.25mm solid var(--line); font-size: 7.8pt; line-height: 1.36; color: var(--dim); }
+  .metric b { color: var(--bone); font-weight: 600; }
+  .metric em { font-style: normal; color: var(--signal-soft); font-weight: 700; }
+
+  /* honesty card */
+  .honest { border-left-color: var(--bone); }
+  .honest p { font-size: 7.6pt; line-height: 1.36; }
+  .honest p + p { margin-top: 0.8mm; }
+
+  /* ---------- footer ---------- */
+  .foot { margin-top: 2.2mm; padding-top: 2mm; border-top: 0.7mm solid var(--bone); display: grid; grid-template-columns: 1.15fr 0.85fr; column-gap: 6mm; align-items: start; }
+  .foot .team b { display: block; font-family: var(--display); font-weight: 700; font-size: 11pt; line-height: 1.12; color: var(--bone); }
+  .foot .team b em { font-style: normal; color: var(--signal); }
+  .foot .team p { margin-top: 0.8mm; font-size: 7.8pt; line-height: 1.4; color: var(--dim); }
+  .contact { border: 0.4mm dashed var(--line-2); border-radius: 1.4mm; padding: 1.5mm 2.2mm; }
+  .contact span { display: block; font-family: var(--mono); font-weight: 700; font-size: 6.2pt; letter-spacing: 0.1em; color: var(--signal-soft); text-transform: uppercase; }
+  .contact b { display: block; margin-top: 0.6mm; font-family: var(--display); font-weight: 700; font-size: 9.2pt; line-height: 1.2; color: var(--bone); }
+  .contact em { display: block; margin-top: 0.5mm; font-style: normal; font-family: var(--mono); font-size: 6.9pt; line-height: 1.4; color: var(--dim); }
+  .micro { display: flex; justify-content: space-between; gap: 4mm; margin-top: 1.4mm; font-family: var(--mono); font-size: 6.2pt; letter-spacing: 0.04em; color: var(--faint); text-transform: uppercase; }
+  .micro span { min-width: 0; }
+
+  /* ---------- narrow screens: fluid, single column, no horizontal overflow ---------- */
+  @media screen and (max-width: 860px) {
+    html, body { overflow-x: hidden; }
+    .toolbar { max-width: none; padding: 10px 14px; }
+    .sheet { width: 100%; max-width: 100%; height: auto; min-height: 0; padding: 18px 16px 20px; overflow: visible; }
+    .mast { flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+    .meta { text-align: left; }
+    .hero h1 { font-size: 24px; }
+    .deck { font-size: 13px; max-width: none; }
+    h2 { flex-wrap: wrap; font-size: 11px; }
+    h2 small { margin-left: 0; text-align: left; }
+    .stats { grid-template-columns: 1fr; }
+    .stat { padding: 9px 0; }
+    .stat + .stat { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+    .stat b { font-size: 22px; }
+    .stat em { font-size: 12px; }
+    .cols { grid-template-columns: 1fr; row-gap: 16px; }
+    .col { gap: 14px; }
+    .problem > p, ol.flow p, ul.tick li, .honest p, .metric, .foot .team p { font-size: 13px; }
+    ol.flow b { font-size: 15px; }
+    .card h3 { font-size: 11px; }
+    .math h3 { font-size: 16px; }
+    .formula { font-size: 10px; white-space: normal; overflow-wrap: anywhere; }
+    .math p { font-size: 12px; }
+    .math .proof { font-size: 10px; }
+    .weeks { grid-template-columns: 1fr 1fr; }
+    .week b { font-size: 12px; }
+    .week em { font-size: 11px; }
+    .foot { grid-template-columns: 1fr; row-gap: 12px; }
+    .micro { flex-direction: column; gap: 3px; white-space: normal; }
+    code { white-space: normal; overflow-wrap: anywhere; }
+  }
+  @media screen and (max-width: 420px) {
+    .weeks { grid-template-columns: 1fr; }
+    .name { font-size: 24px; }
+    .hero h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<script>if (location.search.indexOf('nobar') >= 0) document.documentElement.className = 'nobar';</script>
+<div class="toolbar">
+  <span>PAPER TWIN · A4 ONE-PAGE BRIEF · PRINT AT 100% (A4, BACKGROUND GRAPHICS ON)</span>
+  <button type="button" onclick="window.print()">Print one-pager</button>
+</div>
+
+<main class="sheet">
+  <header class="mast">
+    <div class="lockup">
+      <svg viewBox="0 0 512 512" aria-hidden="true">
+        <defs>
+          <linearGradient id="mbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1A1A21"/><stop offset="1" stop-color="#0A0A0D"/></linearGradient>
+        </defs>
+        <rect width="512" height="512" rx="112" fill="url(#mbg)"/>
+        <polygon points="103.6,174 256,262 256,438 103.6,350" fill="#B9B6AE"/>
+        <polygon points="256,262 408.4,174 408.4,350 256,438" fill="#FF4D00"/>
+        <polygon points="256,86 408.4,174 256,262 103.6,174" fill="#F4F2ED"/>
+        <g stroke="#C9C4B8" stroke-width="9"><line x1="179.8" y1="130" x2="332.2" y2="218"/><line x1="332.2" y1="130" x2="179.8" y2="218"/></g>
+        <polygon points="332.2,130 408.4,174 332.2,218 256,174" fill="#FF4D00"/>
+      </svg>
+      <div>
+        <div class="name">PAPER TWIN</div>
+        <div class="tag">AI PROPOSES · THE ENGINE VERIFIES</div>
+      </div>
+    </div>
+    <div class="meta">
+      <b>CATALYST 2026 · BIRATNAGAR</b>
+      TRACK A · AI AND AUTOMATION<br>
+      TEAM JOBLESS · NICHE 2C<br>
+      19–20 DEC 2026 · 3-MINUTE FINALS
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1>Paper in. Twin out. <em>Every rupee a formula.</em></h1>
+    <p class="deck">Paper Twin turns a small factory's paper — a 16×16 floor sketch and a handwritten shift slip — into a <b>walkable 3D twin</b> and a <b>live, macro-free Excel workbook</b>. Offline-first, deterministic arithmetic; AI proposes, the engine verifies.</p>
+  </section>
+
+  <section class="problem">
+    <h2><i>01</i> The problem <small>BEACHHEAD · BIRATNAGAR PLASTICS &amp; EXTRUSION SMEs · 20–200 WORKERS</small></h2>
+    <p>Small plastics and extrusion units in Biratnagar run on a hand-drawn floor map and a paper shift register. They feel downtime, scrap and waste every shift, but cannot price it per line. <b>They already have pen, paper and Excel.</b></p>
+    <div class="stats" aria-label="Grounded statistics">
+      <div class="stat"><span>Power cuts · Morang–Sunsari</span><b>350+ factories</b><em>hit by 2025 power cuts; Biratnagar production fell by half. <i>Kathmandu Post, 20 May 2025</i></em></div>
+      <div class="stat"><span>Outage cost · measured</span><b>NPR 36–172</b><em>per kWh unsupplied at three Nepali manufacturers (2016 prices). <i>QED DP 2018–14</i></em></div>
+      <div class="stat"><span>NEA 11 kV industrial ToD</span><b>8.55 <small style="font-size:0.55em">normal</small> · 10.50 <small style="font-size:0.55em">peak</small></b><em>5.40 off-peak NPR/kWh, + NPR 250/kVA/month demand charge. <i>ERC order 2078</i></em></div>
+    </div>
+    <p class="sources">Context only, not model inputs (docs/SOURCES.md §5). Sample plant uses 8.55 NPR/kWh flat; demand charge excluded. All NPR outputs are modelled on sample data, not measured savings.</p>
+  </section>
+
+  <div class="cols">
+    <!-- ================= LEFT ================= -->
+    <div class="col">
+      <section>
+        <h2><i>02</i> What Paper Twin does <small>THREE STEPS</small></h2>
+        <ol class="flow">
+          <li><span class="n">1</span><div><b>Photo of a paper slip <span>capture</span></b><p>Photograph the 16×16 floor sketch and the shift's handwritten slip. The slip is read into typed fields — load, temp, scrap, kW, downtime — each with a confidence score and a quote from the page. You review the diff before anything changes.</p></div></li>
+          <li><span class="n">2</span><div><b>Verified AI triage <span>propose → verify</span></b><p>AI proposes fixes as parameter patches. Every proposal must pass the deterministic engine, which prices it in NPR/hr and NPR/yr — or rejects it and disables Apply. No LLM in the arithmetic.</p></div></li>
+          <li><span class="n">3</span><div><b>Synced macro-free .xlsx <span>export</span></b><p>One click exports a real workbook: Read Me · Dashboard · Data · Map · Path — live formulas, native charts, no macros. Same rupee as the twin; edit <code>Data!T7</code> and Excel recalculates.</p></div></li>
+        </ol>
+      </section>
+
+      <section class="math">
+        <div class="kicker">The arithmetic, in the open <span>PET sample · modelled</span></div>
+        <h3>Burn per hour = <em>energy + scrap loss + risk cost</em></h3>
+        <div class="formula"><b>RISK</b> = ROUND(100 × (0.4·load + 0.3·scrap + 0.3·thermal), 1)<br><b>BURN</b> = ROUND(kW × tariff) + ROUND(scrap% × units/hr × margin) + ROUND(risk% × downtime)</div>
+        <p>Night-slip sample: plant <b>NPR 7,671 → 8,348/hr</b> once the slip's 8 field changes apply. Engine-verified triage prices Blow Moulder 1 at <b>NPR 3,966 → 1,995/hr</b>: <em>−NPR 1,971/hr · NPR 4.92M/yr</em> at 2,496 h/yr (48 h/wk × 52 wks). Plant after apply: <b>NPR 6,377/hr</b>.</p>
+        <div class="proof"><span>5 sheets</span> · 956 live formulas · 31/31 checks <span>(12 pre-flight + 19 post-build)</span> · 177/177 tests</div>
+      </section>
+    </div>
+
+    <!-- ================= RIGHT ================= -->
+    <div class="col">
+      <section class="card">
+        <h3><i>03</i> Why it's different</h3>
+        <ul class="tick">
+          <li><b>Engine-verified AI.</b> Every AI proposal must pass the deterministic engine or is rejected. A saving is shown only when the engine confirms a strictly lower burn; otherwise Apply is disabled. AI never touches the math.</li>
+          <li><b>Offline-first.</b> After first load the core runs in airplane mode as an installable PWA — no CDN, no cloud, no API key. Live AI is opt-in via a local proxy; without it, slip samples are cached reads and triage falls back to the deterministic top-3 plan.</li>
+          <li><b>Excel-native.</b> A real, macro-free <code>.xlsx</code>, not a screenshot: 5 sheets, 956 live formulas, 0 error literals, byte-identical rebuilds. 4/4 preset workbooks and the browser download matched cell by cell in Excel 16.0, 0 mismatches.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h3><i>04</i> Pilot ask <small>4-WEEK PAID PILOT · 1 PLANT</small></h3>
+        <div class="weeks">
+          <div class="week"><span>Week 1</span><b>Intake</b><em>Sketch, meter/log, tariff bill</em></div>
+          <div class="week"><span>Week 2</span><b>Baseline</b><em>Plant's numbers + workbook</em></div>
+          <div class="week"><span>Week 3</span><b>Two fixes</b><em>Two interventions on the floor</em></div>
+          <div class="week"><span>Week 4</span><b>Re-measure</b><em>Verified re-measure + handover</em></div>
+        </div>
+        <p class="metric"><b>Success metric:</b> measured NPR/hr burn reduction vs the workbook prediction — <em>prediction error ≤ 10% on burn NPR/hr</em> and <em>≥ 1 verified intervention</em>. Data: 15-min or shift-level kWh, downtime log, scrap counts, tariff bill.</p>
+      </section>
+
+      <section class="card honest">
+        <h3><i>05</i> Honest status</h3>
+        <p><b>Real:</b> the Excel engine, 177/177 tests, deterministic workbook, offline-first PWA.</p>
+        <p><b>Modelled:</b> every plant is a sample. "Biratnagar Works" is an illustrative composite from published Nepali industrial data and typical plastics-extrusion parameters; the burn model is a transparent heuristic. No customer, no signed pilot, no measured savings yet.</p>
+      </section>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <div class="team">
+      <b>Team JOBLESS <em>·</em> Niche 2C <em>·</em> Catalyst 2026 Track A</b>
+      <p>AI and Automation · Biratnagar, Nepal · 19–20 Dec 2026. Offline-first; the only network component is the optional local AI gateway (<code>npm run ai</code>, <code>?ai=1</code>).</p>
+    </div>
+    <div class="contact">
+      <span>Contact · placeholder</span>
+      <b>[Name] · [role]</b>
+      <em>[phone] · [email]<br>[repo link] · [QR / contact]</em>
+    </div>
+  </footer>
+  <div class="micro"><span>Paper Twin · Catalyst 2026, Biratnagar · Team JOBLESS · Niche 2C</span><span>Sample data, modelled figures · verified 18–19 Dec 2026</span></div>
+</main>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Twin — One-page judge brief (A4)</title>
+<link rel="stylesheet" href="print.css">
+<style>
+  @page { size: A4; margin: 0; }
+  .brief { display: flex; flex-direction: column; padding: 11mm 12mm 9mm; font-size: 3.25mm; line-height: 1.42; }
+  .b-head { display: flex; align-items: center; justify-content: space-between; gap: 6mm; padding-bottom: 3.5mm; border-bottom: 1mm solid var(--ink); }
+  .b-brand { display: flex; align-items: center; gap: 2.6mm; }
+  .b-brand svg { width: 11mm; height: 11mm; }
+  .b-brand b { display: block; font-size: 5.6mm; line-height: 1; letter-spacing: -0.01em; }
+  .b-brand span { display: block; margin-top: 1mm; font-family: var(--mono); font-size: 2.2mm; letter-spacing: 0.14em; color: var(--muted); }
+  .b-head .ev { text-align: right; font-family: var(--mono); font-size: 2.4mm; font-weight: 700; letter-spacing: 0.08em; line-height: 1.55; }
+  .b-head .ev span { display: block; color: var(--muted); font-weight: 500; }
+
+  .b-hero { padding: 5mm 0 4.5mm; }
+  .b-hero h1 { margin: 0; font-size: 9.6mm; line-height: 1.02; letter-spacing: -0.025em; }
+  .b-hero h1 em { font-style: normal; color: var(--danger); }
+  .b-hero p { margin: 2.6mm 0 0; font-size: 3.7mm; line-height: 1.45; color: var(--muted); max-width: 172mm; }
+  .b-hero p b { color: var(--ink); }
+
+  .b-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm 7mm; flex: 1; min-height: 0; }
+  h2 { margin: 0 0 2mm; font-family: var(--mono); font-size: 2.5mm; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: var(--ink); padding-bottom: 1.4mm; border-bottom: 0.4mm solid var(--line-strong); }
+  .block { margin-bottom: 4.6mm; }
+  .block:last-child { margin-bottom: 0; }
+  p { margin: 0 0 1.8mm; }
+  p:last-child { margin-bottom: 0; }
+  b { color: var(--ink); }
+  code { font-family: var(--mono); font-size: 0.9em; background: rgba(22, 24, 29, 0.07); padding: 0.2mm 0.9mm; border-radius: 0.7mm; }
+
+  ol.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2.4mm; }
+  ol.steps li { display: grid; grid-template-columns: 7.5mm 1fr; gap: 2mm; }
+  ol.steps .sn { font-family: var(--mono); font-weight: 700; font-size: 3.6mm; color: var(--accent); line-height: 1.25; }
+  ol.steps li b { display: block; font-size: 3.4mm; }
+
+  table.model { width: 100%; border-collapse: collapse; font-size: 2.9mm; line-height: 1.35; }
+  table.model td { padding: 1.2mm 1.4mm; border-bottom: 0.3mm solid var(--line); vertical-align: top; }
+  table.model td:first-child { font-weight: 700; white-space: nowrap; width: 22mm; }
+  table.model td:last-child { font-family: var(--mono); font-size: 2.65mm; color: var(--ink); }
+  table.model tr:last-child td { border-bottom: 0; }
+  .burn-line { margin-top: 2.2mm; padding: 2.2mm 2.6mm; background: var(--ink); color: var(--paper); border-radius: 1.6mm; font-family: var(--mono); font-size: 2.9mm; font-weight: 700; letter-spacing: 0.01em; }
+
+  .tick { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1.5mm; }
+  .tick li { position: relative; padding-left: 4.6mm; }
+  .tick li::before { content: '✓'; position: absolute; left: 0; top: 0; font-weight: 700; color: var(--ok); }
+  .tick li b { font-weight: 700; }
+
+  .honest { background: rgba(217, 119, 6, 0.09); border: 0.3mm solid rgba(217, 119, 6, 0.45); border-radius: 1.8mm; padding: 2.6mm 3mm; font-size: 3mm; }
+  .honest b { color: #92400e; }
+
+  .b-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 6mm; padding-top: 4mm; border-top: 1mm solid var(--ink); }
+  .b-foot .try b { display: block; font-size: 4.4mm; letter-spacing: -0.01em; line-height: 1.2; }
+  .b-foot .try span { display: block; margin-top: 1.2mm; color: var(--muted); font-size: 3mm; line-height: 1.45; }
+  .b-foot .try code { font-family: var(--mono); background: var(--ink); color: var(--paper); padding: 0.3mm 1.4mm; border-radius: 0.8mm; }
+  .qr-slot { flex: none; width: 26mm; height: 26mm; border: 0.5mm dashed var(--line-strong); border-radius: 1.8mm; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 1mm; font-family: var(--mono); font-size: 2mm; letter-spacing: 0.08em; color: var(--muted); }
+  .qr-slot b { font-family: var(--sans); font-size: 2.5mm; color: var(--ink); letter-spacing: 0; }
+</style>
+</head>
+<body>
+<div class="kitbar">
+  <span><a href="index.html">← Demo kit</a> &nbsp;·&nbsp; A4 JUDGE BRIEF &nbsp;·&nbsp; one page, leave-behind</span>
+  <span class="kb-actions"><span class="kb-hint">Print double-sided or single at 100% (A4)</span><button type="button" onclick="window.print()">Print brief</button></span>
+</div>
+
+<section class="sheet brief">
+  <div class="b-head">
+    <div class="b-brand">
+      <svg viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="24" height="24" rx="5" fill="#FAF8F3" stroke="#16181D" stroke-width="1.8"/>
+        <path d="M8 20L11.5 8.5h2.2L17.2 20" stroke="#16181D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="16" y="16" width="5" height="5" rx="1" fill="#DC2626"/>
+      </svg>
+      <div><b>PAPER TWIN</b><span>SKETCH · TWIN · EXCEL</span></div>
+    </div>
+    <div class="ev">CATALYST 2026 · JUDGE BRIEF<span>Saptakoshi Party Palace · Biratnagar · 19–20 Dec 2026</span></div>
+  </div>
+
+  <div class="b-hero">
+    <h1>Sketch a factory. Watch it burn <em>NPR 3,289/hr.</em> Fix it on paper. Take the proof home in Excel.</h1>
+    <p><b>Paper Twin</b> turns a hand-drawn 16×16 floor plan and a messy shift log into a walkable 3D factory twin and a real, formula-driven Excel workbook — <b>offline, in the browser, in about a minute.</b></p>
+  </div>
+
+  <div class="b-cols">
+    <div>
+      <div class="block">
+        <h2>The problem we picked</h2>
+        <p>Paper-run SMEs across Biratnagar and Sunsari — plastics, cold chain, packaging — lose real money to <b>downtime, scrap and energy waste</b> they can feel but cannot price. Enterprise dashboards need installs, consultants and connectivity they do not have. What they do have is a pen, paper, and Excel.</p>
+      </div>
+
+      <div class="block">
+        <h2>What Paper Twin does</h2>
+        <ol class="steps">
+          <li><span class="sn">01</span><span><b>Capture.</b> Photo of a marker sketch card → corners snap, 8-DOF homography rectifies the grid, cells classify into walls / bottleneck / machine, and a 100-step walkthrough rail is planned.</span></li>
+          <li><span class="sn">02</span><span><b>Twin.</b> The plan extrudes into an orbitable 3D maquette with Risk / Burn / Heat lenses, worst-offender callouts, walk-the-rail camera and a synced raycaster X-ray. Drag the wipe to compare paper with model.</span></li>
+          <li><span class="sn">03</span><span><b>Pulse.</b> Drop a messy shift log — Nepali headers, Devanagari digits, <code>%</code>, amps, missing cells — and it merges row by row. Hit a shock (heatwave, rush, tariff) and apply the playbook: see NPR saved per hour and per year.</span></li>
+          <li><span class="sn">04</span><span><b>Proof.</b> Export a real <code>.xlsx</code>: Read Me, Dashboard (3 native charts), Data, heat-grid Map, Path. Formula Cam walks Energy → Scrap → Risk → Burn on screen; Excel recalculates the same numbers to the rupee.</span></li>
+        </ol>
+      </div>
+
+      <div class="block">
+        <h2>Why it is hard to copy</h2>
+        <ul class="tick">
+          <li><b>No cloud, no model API.</b> Capture, path-finding, 3D, raycaster and OOXML writer are all local code — zero network calls at runtime.</li>
+          <li><b>One engine, three outputs.</b> The same numbers drive the 3D twin, the in-app workbook view and the exported Excel file, cell for cell.</li>
+          <li><b>Excel-native, not a screenshot.</b> Template charts and formatting live in a golden template; the browser patches values only, strips calcChain, and validates 26 checks before download.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div>
+      <div class="block">
+        <h2>The money model (one screen)</h2>
+        <table class="model">
+          <tr><td>Stress load</td><td>min(100, Load% × Stress/100)</td></tr>
+          <tr><td>Stress temp</td><td>Temp + (Stress − 100) × 0.55 °C</td></tr>
+          <tr><td>Risk %</td><td>ROUND(100 × (0.4·load + 0.3·scrap + 0.3·heat), 1)</td></tr>
+          <tr><td>Energy</td><td>ROUND(kW × Tariff NPR/kWh, 0)</td></tr>
+          <tr><td>Scrap loss</td><td>ROUND(scrap% × units/hr × margin, 0)</td></tr>
+          <tr><td>Risk cost</td><td>ROUND(Risk% × downtime NPR/hr, 0)</td></tr>
+        </table>
+        <div class="burn-line">BURN / HR = ENERGY + SCRAP LOSS + RISK COST &nbsp;(0 when offline)</div>
+        <p style="margin-top:2.2mm;color:var(--muted);font-size:2.9mm">Defaults: downtime NPR 2,500/hr · tariff NPR 12.5/kWh · 600 units/hr · NPR 18 margin/unit. Every figure is an editable parameter on the shift screen and in <code>Data!$T$6:$T$9</code>.</p>
+      </div>
+
+      <div class="block">
+        <h2>Proof it is real</h2>
+        <ul class="tick">
+          <li><b>Excel 16.0 parity:</b> three generated workbooks opened through COM, recalculated, compared cell by cell — risk, burn, 324 map cells, 100 rail rows, summary and Read Me links.</li>
+          <li><b>26 pre-flight &amp; post-build checks</b> (schema, finiteness, rail clearance, XML round-trip, forbidden formulas, chart survival).</li>
+          <li><b>37 unit tests</b> over capture, CSV, rail, DDA, compiler and export, plus an end-to-end browser run with screenshots at laptop, mobile and 1366 px.</li>
+          <li><b>Three ready plants</b> — PET line, Cold Chain hub, Civic Campus — plus 90-second guided demo and a live sketch-from-paper path.</li>
+        </ul>
+      </div>
+
+      <div class="block">
+        <h2>What is honest about it</h2>
+        <div class="honest">
+          <b>Real today:</b> everything described above, running offline from a sketch photo to a validated workbook.<br>
+          <b>Deliberately simple:</b> the risk weights (0.4 / 0.3 / 0.3) are a transparent, editable heuristic, not a learned model — a plant can tune them in the sheet.<br>
+          <b>Next:</b> per-machine thresholds, Nepali UI labels, before/after scenario sheets, and multi-shift history.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="b-foot">
+    <div class="try">
+      <b>Try it at the booth in 60 seconds — bring your own factory on the blank card.</b>
+      <span>On the demo laptop: <code>npm run preview</code> → <code>http://127.0.0.1:4173</code> · Press <code>C</code> to capture, <code>E</code> to export the workbook, <code>W</code> to wipe paper ↔ twin. Built for Catalyst 2026, Biratnagar.</span>
+    </div>
+    <div class="qr-slot"><b>QR</b><span>deploy link<br>26 × 26 mm</span></div>
+  </div>
+</section>
+
+<script>if (new URLSearchParams(location.search).get('print') === '1') window.print();</script>
+</body>
+</html>
