@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" width="1000" height="700" role="img" aria-labelledby="slipTitle slipDesc">
+  <title id="slipTitle">Synthetic sample shift log — Night, 19 Dec 2026 (NOT a real factory log)</title>
+  <desc id="slipDesc">Synthetic handwritten-looking shift log sheet for demo purposes. Night shift, 480 min. Blow Moulder 1: runtime 425, output 4300, rejected 380, kWh 450. Capsule Press: 467 / 3600 / 56 / 241. Preform QC: 474 / 4790 / 24 / 91. Label Line: 471 / 4795 / 20 / 109.</desc>
+
+  <defs>
+    <radialGradient id="paperGrad" cx="48%" cy="38%" r="80%">
+      <stop offset="0%" stop-color="#fcf6e6"/>
+      <stop offset="55%" stop-color="#f5ead0"/>
+      <stop offset="100%" stop-color="#e7d7b4"/>
+    </radialGradient>
+    <filter id="paperGrain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="noise"/>
+      <feColorMatrix in="noise" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.33  0 0 0 0 0.20  0 0 0 0.09 0"/>
+    </filter>
+    <radialGradient id="vignette" cx="50%" cy="50%" r="72%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="78%" stop-color="#5a4526" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#5a4526" stop-opacity="0.22"/>
+    </radialGradient>
+    <style>
+      .print { font-family: 'Segoe Print','Bradley Hand','Comic Sans MS',cursive; }
+      .hand  { font-family: 'Segoe Script','Bradley Hand','Comic Sans MS',cursive; }
+      .serif { font-family: Georgia,'Times New Roman',serif; }
+    </style>
+  </defs>
+
+  <!-- Warm paper -->
+  <rect x="0" y="0" width="1000" height="700" fill="url(#paperGrad)"/>
+  <rect x="0" y="0" width="1000" height="700" filter="url(#paperGrain)" opacity="0.75"/>
+
+  <!-- Ruled lines (notebook style) -->
+  <g stroke="#7d95ad" stroke-width="1.1" opacity="0.15">
+    <line x1="30" y1="100" x2="970" y2="100"/>
+    <line x1="30" y1="136" x2="970" y2="136"/>
+    <line x1="30" y1="172" x2="970" y2="172"/>
+    <line x1="30" y1="208" x2="970" y2="208"/>
+    <line x1="30" y1="244" x2="970" y2="244"/>
+    <line x1="30" y1="280" x2="970" y2="280"/>
+    <line x1="30" y1="316" x2="970" y2="316"/>
+    <line x1="30" y1="352" x2="970" y2="352"/>
+    <line x1="30" y1="388" x2="970" y2="388"/>
+    <line x1="30" y1="424" x2="970" y2="424"/>
+    <line x1="30" y1="460" x2="970" y2="460"/>
+    <line x1="30" y1="496" x2="970" y2="496"/>
+    <line x1="30" y1="532" x2="970" y2="532"/>
+    <line x1="30" y1="568" x2="970" y2="568"/>
+    <line x1="30" y1="604" x2="970" y2="604"/>
+    <line x1="30" y1="640" x2="970" y2="640"/>
+    <line x1="30" y1="676" x2="970" y2="676"/>
+  </g>
+  <line x1="34" y1="84" x2="34" y2="686" stroke="#c9736a" stroke-width="1.4" opacity="0.32"/>
+
+  <!-- Top stamp: unmistakable, visible without zooming -->
+  <g transform="rotate(-1.6 500 40)">
+    <rect x="140" y="13" width="720" height="52" rx="4" fill="#fff8ec" fill-opacity="0.9" stroke="#b3261e" stroke-width="3"/>
+    <rect x="147" y="20" width="706" height="38" rx="2" fill="none" stroke="#b3261e" stroke-width="1.2" opacity="0.85"/>
+    <text x="500" y="46.5" text-anchor="middle" class="serif" font-weight="800" font-size="20" letter-spacing="1.5" fill="#b3261e">SYNTHETIC SAMPLE — NOT A REAL FACTORY LOG</text>
+  </g>
+
+  <!-- Sheet header -->
+  <text x="60" y="118" class="print" font-weight="700" font-size="34" letter-spacing="1" fill="#1c1c1c">SHIFT LOG — NIGHT</text>
+  <path d="M 60 129 C 150 125, 300 133, 424 127" fill="none" stroke="#1c1c1c" stroke-width="2" opacity="0.8" stroke-linecap="round"/>
+  <path d="M 62 134.5 L 262 132.5" fill="none" stroke="#1c1c1c" stroke-width="1.2" opacity="0.5" stroke-linecap="round"/>
+
+  <g class="print" font-size="19" fill="#23304f">
+    <text x="600" y="102" transform="rotate(-1.0 600 102)">Date: 19 Dec 2026</text>
+    <text x="600" y="129" transform="rotate(0.6 600 129)">Supervisor: R. Thapa (sample)</text>
+    <text x="600" y="156" transform="rotate(-0.8 600 156)">Shift length: 480 min</text>
+  </g>
+
+  <!-- Table frame: x 55..945, y 178..528. Columns: 55|305|465|635|790|945. Rows: 178|236|309|382|455|528 -->
+  <rect x="55" y="178" width="890" height="58" fill="#eadfc4" opacity="0.72"/>
+  <rect x="55" y="178" width="890" height="350" fill="#fdf8ea" opacity="0.55"/>
+  <rect x="55" y="178" width="890" height="350" rx="2" fill="none" stroke="#3a3a3a" stroke-width="2.2"/>
+  <path d="M 57 242 L 943 240" fill="none" stroke="#333333" stroke-width="1.1" opacity="0.55" stroke-linecap="round"/>
+  <line x1="55" y1="236" x2="945" y2="236" stroke="#333333" stroke-width="2.4"/>
+  <g stroke="#444444" stroke-width="1.6">
+    <line x1="305" y1="178" x2="305" y2="528"/>
+    <line x1="465" y1="178" x2="465" y2="528"/>
+    <line x1="635" y1="178" x2="635" y2="528"/>
+    <line x1="790" y1="178" x2="790" y2="528"/>
+  </g>
+  <g stroke="#555555" stroke-width="1.3" opacity="0.75">
+    <line x1="55" y1="309" x2="945" y2="309"/>
+    <line x1="55" y1="382" x2="945" y2="382"/>
+    <line x1="55" y1="455" x2="945" y2="455"/>
+  </g>
+
+  <!-- Column headers -->
+  <g class="print" font-weight="700" fill="#33302b" text-anchor="middle" font-size="16.5" letter-spacing="0.3">
+    <text x="180" y="214" font-size="18">Machine</text>
+    <text x="385" y="202">Runtime</text>
+    <text x="385" y="223">(min)</text>
+    <text x="550" y="202">Output</text>
+    <text x="550" y="223">(units)</text>
+    <text x="712.5" y="202">Rejected</text>
+    <text x="712.5" y="223">(units)</text>
+    <text x="867.5" y="202">kWh</text>
+    <text x="867.5" y="223">meter</text>
+  </g>
+
+  <!-- Machine names (cell x 55..305; rows centred at y 272.5 / 345.5 / 418.5 / 491.5) -->
+  <g class="print" font-size="20.5" fill="#1f2c4c">
+    <text x="72" y="279.5" transform="rotate(-0.9 72 279.5)">Blow Moulder 1</text>
+    <text x="72" y="352.5" transform="rotate(0.7 72 352.5)">Capsule Press</text>
+    <text x="73" y="425.5" transform="rotate(-0.6 73 425.5)">Preform QC</text>
+    <text x="72" y="498.5" transform="rotate(0.8 72 498.5)">Label Line</text>
+  </g>
+
+  <!-- Handwritten numeric values (slightly jittered and rotated) -->
+  <g class="hand" font-size="27" fill="#1b2a4f" text-anchor="middle">
+    <!-- Row 0: Blow Moulder 1 -->
+    <text x="388" y="283" transform="rotate(-2.4 388 283)">425</text>
+    <text x="546" y="281" transform="rotate(1.6 546 281)">4,300</text>
+    <text x="714.5" y="283.5" transform="rotate(-3.2 714.5 283.5)">380</text>
+    <text x="864.5" y="282" transform="rotate(2.0 864.5 282)">450</text>
+    <!-- Row 1: Capsule Press -->
+    <text x="381" y="355" transform="rotate(1.8 381 355)">467</text>
+    <text x="553" y="356" transform="rotate(-1.5 553 356)">3,600</text>
+    <text x="710.5" y="355.5" transform="rotate(2.4 710.5 355.5)">56</text>
+    <text x="870.5" y="355" transform="rotate(-1.8 870.5 355)">241</text>
+    <!-- Row 2: Preform QC -->
+    <text x="387" y="428" transform="rotate(-1.2 387 428)">474</text>
+    <text x="548" y="427.5" transform="rotate(1.9 548 427.5)">4,790</text>
+    <text x="715.5" y="428.5" transform="rotate(-2.2 715.5 428.5)">24</text>
+    <text x="866.5" y="428" transform="rotate(1.4 866.5 428)">91</text>
+    <!-- Row 3: Label Line -->
+    <text x="382" y="501" transform="rotate(2.1 382 501)">471</text>
+    <text x="552" y="501.5" transform="rotate(-1.3 552 501.5)">4,795</text>
+    <text x="709.5" y="501" transform="rotate(1.6 709.5 501)">20</text>
+    <text x="869.5" y="501" transform="rotate(-2.0 869.5 501)">109</text>
+  </g>
+
+  <!-- Big diagonal watermark across the whole sheet -->
+  <g transform="rotate(-25 500 360)" text-anchor="middle" class="serif" font-weight="800" fill="#b3261e">
+    <line x1="70" y1="268" x2="930" y2="268" stroke="#b3261e" stroke-width="3" opacity="0.17"/>
+    <text x="500" y="338" font-size="82" letter-spacing="3" fill-opacity="0.17">SYNTHETIC SAMPLE</text>
+    <text x="500" y="406" font-size="44" letter-spacing="4" fill-opacity="0.19">NOT A REAL FACTORY LOG</text>
+    <line x1="70" y1="434" x2="930" y2="434" stroke="#b3261e" stroke-width="3" opacity="0.17"/>
+  </g>
+
+  <!-- Notes at the bottom -->
+  <text x="64" y="567" class="print" font-size="16" fill="#555555" opacity="0.85">Notes:</text>
+  <g class="hand" fill="#1b2a4f">
+    <text x="78" y="600" font-size="25" transform="rotate(-1.4 78 600)">same valve leak? stop ~55 min — ask shift incharge</text>
+    <text x="80" y="638" font-size="21.5" fill="#26324f" opacity="0.9" transform="rotate(-0.8 80 638)">rejected bin recounted once</text>
+  </g>
+
+  <!-- Coffee-ring stain (bottom right, clear of the notes text) -->
+  <g transform="rotate(16 848 610)">
+    <ellipse cx="848" cy="610" rx="74" ry="62" fill="#8a5a2a" opacity="0.05"/>
+    <ellipse cx="848" cy="610" rx="76" ry="64" fill="none" stroke="#7a4a1f" stroke-width="7" opacity="0.2"/>
+    <ellipse cx="848" cy="610" rx="67" ry="56" fill="none" stroke="#7a4a1f" stroke-width="2.5" opacity="0.3"/>
+    <path d="M 848 546 A 76 64 0 0 1 905 575" fill="none" stroke="#5e3612" stroke-width="8" opacity="0.16" stroke-linecap="round"/>
+  </g>
+
+  <!-- Soft edge vignette -->
+  <rect x="0" y="0" width="1000" height="700" fill="url(#vignette)"/>
+</svg>

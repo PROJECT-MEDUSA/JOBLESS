@@ -44,6 +44,7 @@ const PUBLIC_EXTRA = [
   '/samples/detective/demo_baselines/night_2.json',
   '/samples/detective/demo_baselines/night_3.json',
   '/samples/detective/next_night_shift.json',
+  '/samples/detective/next_night_shift_slip.svg',
 ];
 const MAX_DISCOVERY = 160;
 

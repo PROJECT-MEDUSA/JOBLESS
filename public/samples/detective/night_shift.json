@@ -4,6 +4,21 @@
   "source": "synthetic-sample",
   "disclaimer": "Synthetic sample data — not a real factory log.",
   "image": "samples/detective/night_shift_slip.svg",
+  "sku": "pet-line-1",
+  "line": "Line 1",
+  "dataset": "synthetic-demo",
+  "baselines": [
+    "samples/detective/demo_baselines/night_1.json",
+    "samples/detective/demo_baselines/night_2.json",
+    "samples/detective/demo_baselines/night_3.json"
+  ],
+  "meta": {
+    "sku": "pet-line-1",
+    "line": "Line 1",
+    "dataset": "synthetic-demo",
+    "shiftName": "Night",
+    "date": "18 Dec 2026"
+  },
   "response": {
     "doc_type": "shift_log",
     "language": "en",

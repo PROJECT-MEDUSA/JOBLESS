@@ -1,0 +1,88 @@
+{
+  "id": "next-night-shift-synthetic",
+  "label": "Next night shift — synthetic sample (19 Dec 2026)",
+  "source": "synthetic-sample",
+  "disclaimer": "Synthetic sample data — not a real factory log.",
+  "image": "samples/detective/next_night_shift_slip.svg",
+  "sku": "pet-line-1",
+  "line": "Line 1",
+  "dataset": "synthetic-demo",
+  "meta": {
+    "sku": "pet-line-1",
+    "line": "Line 1",
+    "dataset": "synthetic-demo",
+    "shiftName": "Night",
+    "date": "19 Dec 2026"
+  },
+  "response": {
+    "doc_type": "shift_log",
+    "language": "en",
+    "shift": {
+      "date": { "value": "19 Dec 2026", "confidence": 0.95, "quote": "19 Dec 2026" },
+      "shift_name": { "value": "Night", "confidence": 0.97, "quote": "NIGHT" },
+      "supervisor": { "value": "R. Thapa", "confidence": 0.72, "quote": "R Thapa" },
+      "shift_length_min": { "value": 480, "confidence": 0.9, "quote": "480 min" }
+    },
+    "machines": [
+      {
+        "machine": { "value": "Blow Moulder 1", "confidence": 0.96, "quote": "Blow Moulder 1" },
+        "runtime_min": { "value": 425, "confidence": 0.96, "quote": "425" },
+        "output_units": { "value": 4300, "confidence": 0.95, "quote": "4,300" },
+        "rejected_units": { "value": 380, "confidence": 0.91, "quote": "380" },
+        "energy_kwh": { "value": 450, "confidence": 0.9, "quote": "450" },
+        "crops": {
+          "machine": { "x": 6.0, "y": 34.7, "w": 24.0, "h": 8.4 },
+          "runtimeMin": { "x": 31.3, "y": 34.7, "w": 14.4, "h": 8.4 },
+          "outputUnits": { "x": 47.3, "y": 34.7, "w": 15.4, "h": 8.4 },
+          "rejectedUnits": { "x": 64.3, "y": 34.7, "w": 13.9, "h": 8.4 },
+          "energyKwh": { "x": 79.8, "y": 34.7, "w": 13.9, "h": 8.4 }
+        }
+      },
+      {
+        "machine": { "value": "Capsule Press", "confidence": 0.96, "quote": "Capsule Press" },
+        "runtime_min": { "value": 467, "confidence": 0.95, "quote": "467" },
+        "output_units": { "value": 3600, "confidence": 0.93, "quote": "3,600" },
+        "rejected_units": { "value": 56, "confidence": 0.9, "quote": "56" },
+        "energy_kwh": { "value": 241, "confidence": 0.86, "quote": "241" },
+        "crops": {
+          "machine": { "x": 6.0, "y": 45.1, "w": 24.0, "h": 8.4 },
+          "runtimeMin": { "x": 31.3, "y": 45.1, "w": 14.4, "h": 8.4 },
+          "outputUnits": { "x": 47.3, "y": 45.1, "w": 15.4, "h": 8.4 },
+          "rejectedUnits": { "x": 64.3, "y": 45.1, "w": 13.9, "h": 8.4 },
+          "energyKwh": { "x": 79.8, "y": 45.1, "w": 13.9, "h": 8.4 }
+        }
+      },
+      {
+        "machine": { "value": "Preform QC", "confidence": 0.96, "quote": "Preform QC" },
+        "runtime_min": { "value": 474, "confidence": 0.96, "quote": "474" },
+        "output_units": { "value": 4790, "confidence": 0.94, "quote": "4,790" },
+        "rejected_units": { "value": 24, "confidence": 0.91, "quote": "24" },
+        "energy_kwh": { "value": 91, "confidence": 0.82, "quote": "91" },
+        "crops": {
+          "machine": { "x": 6.0, "y": 55.6, "w": 24.0, "h": 8.4 },
+          "runtimeMin": { "x": 31.3, "y": 55.6, "w": 14.4, "h": 8.4 },
+          "outputUnits": { "x": 47.3, "y": 55.6, "w": 15.4, "h": 8.4 },
+          "rejectedUnits": { "x": 64.3, "y": 55.6, "w": 13.9, "h": 8.4 },
+          "energyKwh": { "x": 79.8, "y": 55.6, "w": 13.9, "h": 8.4 }
+        }
+      },
+      {
+        "machine": { "value": "Label Line", "confidence": 0.96, "quote": "Label Line" },
+        "runtime_min": { "value": 471, "confidence": 0.94, "quote": "471" },
+        "output_units": { "value": 4795, "confidence": 0.88, "quote": "4,795" },
+        "rejected_units": { "value": 20, "confidence": 0.9, "quote": "20" },
+        "energy_kwh": { "value": 109, "confidence": 0.8, "quote": "109" },
+        "crops": {
+          "machine": { "x": 6.0, "y": 66.0, "w": 24.0, "h": 8.4 },
+          "runtimeMin": { "x": 31.3, "y": 66.0, "w": 14.4, "h": 8.4 },
+          "outputUnits": { "x": 47.3, "y": 66.0, "w": 15.4, "h": 8.4 },
+          "rejectedUnits": { "x": 64.3, "y": 66.0, "w": 13.9, "h": 8.4 },
+          "energyKwh": { "x": 79.8, "y": 66.0, "w": 13.9, "h": 8.4 }
+        }
+      }
+    ],
+    "notes": ["same valve leak? stop ~55 min — ask shift incharge", "rejected bin recounted once"],
+    "overall_confidence": 0.9,
+    "warnings": []
+  }
+}

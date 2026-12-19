@@ -1,0 +1,29 @@
+{
+  "id": "night-baseline-2-synthetic",
+  "label": "Night shift baseline 2 — synthetic demo (16 Dec 2026)",
+  "source": "synthetic-sample",
+  "disclaimer": "Synthetic demo baseline — not a real factory log.",
+  "snapshot": {
+    "label": "Night shift baseline 2 — synthetic demo (16 Dec 2026)",
+    "origin": "synthetic-sample",
+    "shiftLengthMin": 480,
+    "sku": "pet-line-1",
+    "line": "Line 1",
+    "dataset": "synthetic-demo",
+    "shiftName": "night",
+    "machines": [
+      { "machine": "Blow Moulder 1", "runtimeMin": 470, "outputUnits": 4800, "rejectedUnits": 96, "energyKwh": 412 },
+      { "machine": "Capsule Press", "runtimeMin": 468, "outputUnits": 3600, "rejectedUnits": 54, "energyKwh": 240 },
+      { "machine": "Preform QC", "runtimeMin": 475, "outputUnits": 4800, "rejectedUnits": 24, "energyKwh": 90 },
+      { "machine": "Label Line", "runtimeMin": 472, "outputUnits": 4800, "rejectedUnits": 19, "energyKwh": 110 }
+    ]
+  },
+  "meta": {
+    "sku": "pet-line-1",
+    "line": "Line 1",
+    "dataset": "synthetic-demo",
+    "shiftName": "night",
+    "date": "2026-12-16",
+    "approvedAt": "2026-12-16T07:30:00.000Z"
+  }
+}
