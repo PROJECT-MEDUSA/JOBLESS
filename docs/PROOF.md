@@ -323,3 +323,9 @@ Note: the 5-sheet twin workbook's equivalent proof is already closed (§4, Excel
 ## 14. Hosted triage skip (20 Dec 2026)
 
 `src/ui/triage-card.ts`: when the AI endpoint is the hosted proxy (`/api`, which serves `shiftloss` + `agent` only), **Run AI triage** renders the deterministic top-3 plan with no network call — removes the stray HTTP 400 console error when a judge clicks the button on the hosted demo. Local-gateway behaviour is unchanged. Gate: tsc 0 · functions tsc 0 · **461/461 tests** · build OK · ai-perf PASS · secrets PASS · **57/57** e2e · **39/39** e2e-detective.
+
+---
+
+## 15. Demo print kit regenerated (20 Dec 2026, ~02:40 NPT)
+
+`demo-kit/cue-card.pdf` (3 pp) and `demo-kit/detective-90s.pdf` (2 pp) re-rendered from the current markdown sources with headless Chrome (A4, print backgrounds, page footers); `demo-kit/judge-sheet.pdf` (1 p) re-rendered from its HTML. The stale cue-card render (pre-typed-intake, no `461`/`39/39`) is replaced. A share/print folder was assembled at `Downloads/Paper-Twin-Print-Kit/`: one-pager, cue card, detective 90 s, judge sheet, judge card, 3-minute demo script, judge Q&A (12 questions), AI-layer Q&A (8 questions), optional AI inserts, proof checklist, plus `00-Print-Pack-ALL.pdf` (24 pp, A4). No code changes; repo tree otherwise unchanged.
