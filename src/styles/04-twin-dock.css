@@ -167,7 +167,7 @@ body:not(.stage-mode) .stage-twin .twin-top-dock .twin-overlay-tr > .drawer-togg
   padding: 0 10px;
   border-radius: var(--radius-sm);
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -297,7 +297,7 @@ body:not(.stage-mode) .stage-twin .twin-top-dock .twin-overlay-tr > .drawer-togg
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   color: var(--faint) !important;
-  font-size: 10.5px !important;
+  font-size: 11px !important;
   text-align: left;
 }
 @keyframes pt-dock-spin { to { transform: rotate(360deg); } }
@@ -320,7 +320,7 @@ body:not(.stage-mode) .stage-twin .twin-top-dock .twin-overlay-tr > .drawer-togg
 @media (max-width: 560px) {
   .stage-twin .twin-top-dock { border-radius: 0; }
   .stage-twin .stage > .stage-fallback > div { font-size: 12px; }
-  .stage-twin .twin-railbar #btn-replay-build { height: 44px; padding: 0 8px; font-size: 9.5px; }
+  .stage-twin .twin-railbar #btn-replay-build { height: 44px; padding: 0 8px; font-size: 10.5px; }
 }
 
 /* ----------------------------------------------------------- REDUCED MOTION */

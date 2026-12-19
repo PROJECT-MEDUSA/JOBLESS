@@ -55,7 +55,7 @@
 #stage-shift #csv-chips .chip {
   gap: 5px; min-height: 30px; height: auto; padding: 0 11px;
   background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--pt-shift-pill);
-  color: var(--muted); font-size: 10px; letter-spacing: 0.04em; touch-action: manipulation;
+  color: var(--muted); font-size: 10.5px; letter-spacing: 0.04em; touch-action: manipulation;
   transition: background 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease), transform 120ms var(--ease);
 }
 #stage-shift #csv-chips .chip::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--faint); transition: background 180ms var(--ease); }
@@ -72,7 +72,7 @@
 #stage-shift .paste-import:hover { border-color: var(--line-strong); }
 #stage-shift .paste-import[open] { background: var(--surface); border-color: var(--line-strong); }
 #stage-shift .paste-import > summary {
-  min-height: 38px; padding: 0 12px; color: var(--muted); font-size: 9.5px; font-weight: 600;
+  min-height: 38px; padding: 0 12px; color: var(--muted); font-size: 10.5px; font-weight: 600;
   letter-spacing: 0.08em; touch-action: manipulation; transition: background 180ms var(--ease), color 180ms var(--ease);
 }
 #stage-shift .paste-import > summary:hover { background: rgba(27, 25, 21, 0.035); color: var(--ink); }
@@ -99,7 +99,7 @@
 #stage-shift #csv-log {
   margin-top: 10px; max-height: 150px; padding: 9px 10px 9px 11px; overflow-y: auto; overscroll-behavior: contain;
   background: var(--console); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--pt-shift-inset);
-  color: var(--muted); font-family: var(--mono); font-size: 10.5px; font-weight: 500; line-height: 1.65;
+  color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 500; line-height: 1.65;
 }
 #stage-shift #csv-log .line { position: relative; padding-left: 11px; border-radius: 2px; transition: color 140ms var(--ease); }
 #stage-shift #csv-log .line::before { content: ''; position: absolute; left: 0; top: 0.72em; width: 4px; height: 4px; border-radius: 50%; background: var(--faint); }
@@ -128,7 +128,7 @@
 }
 #stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) thead th {
   position: sticky; top: 0; z-index: 2; background: var(--surface-2); border-bottom: 1px solid var(--line-strong);
-  box-shadow: 0 1px 0 var(--line); color: var(--faint); font-size: 9px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  box-shadow: 0 1px 0 var(--line); color: var(--faint); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
 }
 #stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) tbody tr:nth-child(even) { background: rgba(27, 25, 21, 0.025); }
 #stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) tbody tr:hover { background: var(--signal-soft); }
@@ -159,7 +159,7 @@
   transition: background 180ms var(--ease), border-color 180ms var(--ease), box-shadow 180ms var(--ease);
 }
 #stage-shift .params-grid .field:focus-within { background: var(--surface); border-color: var(--signal); box-shadow: 0 0 0 2px var(--signal-soft), inset 0 1px 0 rgba(255, 255, 255, 0.55); }
-#stage-shift .params-grid .field label { font-size: 9.5px; font-weight: 600; letter-spacing: 0.08em; line-height: 1.2; color: var(--muted); }
+#stage-shift .params-grid .field label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; line-height: 1.2; color: var(--muted); }
 #stage-shift .params-grid input[type="number"] {
   height: 38px; padding: 0 64px 0 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px;
   color: var(--ink); font-family: var(--mono); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
@@ -204,7 +204,7 @@
   background: var(--signal-soft); border: 1px solid rgba(232, 69, 12, 0.35); border-radius: 4px; color: var(--signal-hover);
   font-family: var(--mono); font-size: 15px; font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums;
 }
-#stage-shift .s-note { flex: 1 1 100%; order: 3; min-width: 0; padding-top: 7px; border-top: 1px dashed var(--line); color: var(--faint); font-family: var(--mono); font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+#stage-shift .s-note { flex: 1 1 100%; order: 3; min-width: 0; padding-top: 7px; border-top: 1px dashed var(--line); color: var(--faint); font-family: var(--mono); font-size: 10.5px; line-height: 1.45; overflow-wrap: anywhere; }
 #stage-shift #stress { margin: 2px 0 12px; }
 /* Range sliders — WebKit + Firefox, driven by the JS-set --fill variable. */
 #stage-shift input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; margin: 0; padding: 0; background: transparent; cursor: pointer; touch-action: manipulation; --fill: 50%; }
@@ -236,7 +236,7 @@
 #stage-shift .seg button {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 28px; padding: 0 12px;
   background: transparent; border: 0; border-radius: var(--pt-shift-pill); color: var(--muted); font-family: var(--sans);
-  font-size: 10px; font-weight: 600; letter-spacing: 0.04em; line-height: 1; text-transform: uppercase; white-space: nowrap;
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; line-height: 1; text-transform: uppercase; white-space: nowrap;
   cursor: pointer; touch-action: manipulation; transition: background 160ms var(--ease), color 160ms var(--ease), box-shadow 160ms var(--ease), transform 100ms var(--ease);
 }
 #stage-shift .seg button:hover { background: var(--surface-2); color: var(--ink); }
@@ -257,7 +257,7 @@
 #stage-shift .shock[data-shock="heat"]::before { background: var(--vermilion); }
 #stage-shift .shock[data-shock="scrap"]::before { background: var(--cold); }
 #stage-shift .shock b { font-size: 12px; font-weight: 600; line-height: 1.3; }
-#stage-shift .shock span { font-size: 10.5px; line-height: 1.4; color: var(--faint); }
+#stage-shift .shock span { font-size: 11px; line-height: 1.4; color: var(--faint); }
 #stage-shift .shock:hover { background: var(--surface); border-color: var(--line-strong); box-shadow: var(--pt-shift-lift), inset 0 1px 0 rgba(255, 255, 255, 0.7); transform: translateY(-1px); }
 #stage-shift .shock[data-shock="tariff"]:hover { border-color: var(--amber); }
 #stage-shift .shock[data-shock="load"]:hover { border-color: var(--signal); }

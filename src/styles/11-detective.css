@@ -37,7 +37,7 @@
 .det-title-wrap { flex: 1 1 260px; min-width: 0; }
 .det-kicker {
   display: inline-flex; align-items: center; gap: 7px; color: var(--signal-hover);
-  font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
+  font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em;
   line-height: 1.3; text-transform: uppercase;
 }
 .det-kicker::before {
@@ -54,7 +54,7 @@
   flex: 0 1 auto; min-width: 0; max-width: 100%; display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
   padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 999px;
   background: var(--surface-2); color: var(--muted); font-family: var(--mono);
-  font-size: 10px; font-weight: 700; letter-spacing: 0.07em; line-height: 1.3;
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.07em; line-height: 1.3;
   text-transform: uppercase; white-space: nowrap;
 }
 .det-honesty-chip::before {
@@ -71,14 +71,14 @@
 .det-step {
   display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 3px 10px 3px 4px;
   background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px;
-  color: var(--faint); font-family: var(--mono); font-size: 10px; font-weight: 600;
+  color: var(--faint); font-family: var(--mono); font-size: 10.5px; font-weight: 600;
   letter-spacing: 0.05em; line-height: 1.25; text-transform: uppercase; white-space: nowrap;
   transition: background 180ms var(--pt-ease), border-color 180ms var(--pt-ease), color 180ms var(--pt-ease);
 }
 .det-step-n {
   flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px;
   border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface);
-  color: var(--muted); font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums;
+  color: var(--muted); font-size: 10.5px; font-weight: 700; font-variant-numeric: tabular-nums;
   transition: background 180ms var(--pt-ease), border-color 180ms var(--pt-ease), color 180ms var(--pt-ease);
 }
 .det-step[data-done="1"] { color: var(--ok-text); background: rgba(16, 128, 79, 0.08); border-color: rgba(16, 128, 79, 0.36); }
@@ -107,7 +107,7 @@
 }
 .det-card-head h4::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 1px; background: var(--signal); }
 .det-meta {
-  color: var(--faint); font-family: var(--mono); font-size: 10px; font-weight: 500;
+  color: var(--faint); font-family: var(--mono); font-size: 10.5px; font-weight: 500;
   letter-spacing: 0.06em; line-height: 1.4; text-transform: uppercase;
 }
 
@@ -179,7 +179,7 @@
 .det-status {
   display: flex; align-items: center; gap: 7px; margin-top: 10px; padding: 6px 10px;
   background: var(--console); border: 1px solid var(--line-strong); border-radius: 6px;
-  color: var(--muted); font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+  color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 600;
   letter-spacing: 0.04em; line-height: 1.4; overflow-wrap: anywhere;
   transition: background 200ms var(--pt-ease), border-color 200ms var(--pt-ease), color 200ms var(--pt-ease);
 }
@@ -253,7 +253,7 @@
   display: inline-flex; align-items: center; margin-left: 4px; padding: 1px 6px;
   border: 1px solid rgba(169, 101, 0, 0.4); border-radius: 999px;
   background: rgba(169, 101, 0, 0.1); color: var(--amber); font-family: var(--mono);
-  font-size: 9px; font-weight: 700; letter-spacing: 0.06em; line-height: 1.4;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.06em; line-height: 1.4;
   text-transform: uppercase; vertical-align: middle; white-space: nowrap;
 }
 .det-approve-row {
@@ -276,7 +276,7 @@
   align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px;
   border: 1px solid rgba(169, 101, 0, 0.36); border-radius: 999px;
   background: rgba(169, 101, 0, 0.09); color: var(--amber); font-family: var(--mono);
-  font-size: 10px; font-weight: 600; letter-spacing: 0.05em; line-height: 1.4; text-transform: uppercase;
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.05em; line-height: 1.4; text-transform: uppercase;
 }
 .det-unknown-flag::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--amber); }
 
@@ -315,7 +315,7 @@
 .det-manual-base { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 12px; }
 .det-manual-base th {
   padding: 4px 6px; text-align: left; color: var(--muted); font-family: var(--mono);
-  font-size: 10px; font-weight: 700; letter-spacing: 0.07em; line-height: 1.3;
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.07em; line-height: 1.3;
   text-transform: uppercase; border-bottom: 1px solid var(--line-strong); white-space: nowrap;
 }
 .det-manual-base td { padding: 5px 6px; border-bottom: 1px solid var(--line); color: var(--ink); vertical-align: middle; }
@@ -347,7 +347,7 @@
 .det-anomaly-kind {
   align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px;
   border: 1px solid rgba(232, 69, 12, 0.35); border-radius: 3px; background: var(--signal-soft);
-  color: var(--signal-hover); font-family: var(--mono); font-size: 10px; font-weight: 700;
+  color: var(--signal-hover); font-family: var(--mono); font-size: 10.5px; font-weight: 700;
   letter-spacing: 0.1em; line-height: 1.4; text-transform: uppercase;
 }
 .det-anomaly[data-kind="none"] .det-anomaly-kind { color: var(--ok-text); background: rgba(16, 128, 79, 0.1); border-color: rgba(16, 128, 79, 0.4); }
@@ -368,7 +368,7 @@
 }
 .det-metric { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .det-metric-label {
-  color: var(--muted); font-family: var(--mono); font-size: 10px; font-weight: 600;
+  color: var(--muted); font-family: var(--mono); font-size: 10.5px; font-weight: 600;
   letter-spacing: 0.07em; line-height: 1.35; text-transform: uppercase;
 }
 .det-metric-val {
@@ -382,7 +382,7 @@
 
 .det-formula { margin-top: 10px; }
 .det-formula-title {
-  margin-bottom: 5px; color: var(--muted); font-family: var(--mono); font-size: 10px;
+  margin-bottom: 5px; color: var(--muted); font-family: var(--mono); font-size: 10.5px;
   font-weight: 700; letter-spacing: 0.09em; line-height: 1.4; text-transform: uppercase;
 }
 .det-formula-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
@@ -393,7 +393,7 @@
   line-height: 1.5; overflow-wrap: anywhere;
 }
 .det-source-line {
-  margin: 8px 0 0; color: var(--faint); font-family: var(--mono); font-size: 10.5px;
+  margin: 8px 0 0; color: var(--faint); font-family: var(--mono); font-size: 11px;
   letter-spacing: 0.01em; line-height: 1.45; overflow-wrap: anywhere;
 }
 
@@ -427,7 +427,7 @@
 }
 .det-suggestion-label {
   display: inline-flex; align-items: center; gap: 6px; color: var(--signal-hover);
-  font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.09em;
+  font-family: var(--mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.09em;
   line-height: 1.4; text-transform: uppercase;
 }
 .det-suggestion p { margin: 4px 0 0; color: var(--ink); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
@@ -454,7 +454,7 @@
 .det-map-cell.is-affected { position: relative; z-index: 1; animation: det-map-pulse 1.5s var(--pt-ease) infinite; }
 .det-map-legend {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--muted);
-  font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.03em; line-height: 1.4;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.03em; line-height: 1.4;
 }
 .det-map-sw {
   display: inline-block; flex: none; width: 10px; height: 10px; margin-right: 4px;
@@ -472,11 +472,11 @@
 
 /* ------------------------------------------------------------------ 10b P2 COST-MODEL TRUTH */
 .det-review-note {
-  margin: 0 0 8px; color: var(--faint); font-family: var(--mono); font-size: 10.5px;
+  margin: 0 0 8px; color: var(--faint); font-family: var(--mono); font-size: 11px;
   letter-spacing: 0.02em; line-height: 1.4;
 }
 .det-field > span.det-tariff-bill-label {
-  color: var(--amber); font-family: var(--mono); font-size: 10px; font-weight: 600;
+  color: var(--amber); font-family: var(--mono); font-size: 10.5px; font-weight: 600;
   letter-spacing: 0.01em; line-height: 1.4; text-transform: none; overflow-wrap: anywhere;
 }
 
@@ -503,7 +503,7 @@
   border-radius: 6px; overflow-wrap: anywhere;
 }
 .det-audit-line {
-  color: var(--muted); font-family: var(--mono); font-size: 10px; line-height: 1.4;
+  color: var(--muted); font-family: var(--mono); font-size: 10.5px; line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
@@ -514,7 +514,7 @@
 .det-stop-reason {
   flex: 1 1 130px; min-width: 0; max-width: 100%; min-height: 28px; padding: 2px 4px;
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: 4px;
-  color: var(--ink); font-family: var(--mono); font-size: 10.5px; line-height: 1.25;
+  color: var(--ink); font-family: var(--mono); font-size: 11px; line-height: 1.25;
 }
 .det-stop-reason:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
 .det-stop-min {
@@ -527,15 +527,15 @@
   display: inline-flex; align-items: center; justify-content: center; min-height: 28px;
   padding: 0 7px; appearance: none; cursor: pointer; background: var(--paper);
   border: 1px solid var(--line-strong); border-radius: 4px; color: var(--ink);
-  font-family: var(--mono); font-size: 10.5px; font-weight: 600; line-height: 1.2; white-space: nowrap;
+  font-family: var(--mono); font-size: 11px; font-weight: 600; line-height: 1.2; white-space: nowrap;
 }
 .det-stop-add { align-self: flex-start; }
 .det-stop-remove { flex: 0 0 auto; width: 28px; padding: 0; color: var(--muted); font-size: 14px; }
 .det-stop-add:hover, .det-stop-remove:hover { border-color: var(--ink); background: var(--surface); }
 .det-stop-add:focus-visible, .det-stop-remove:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; }
-.det-stop-empty { color: var(--faint); font-size: 10.5px; font-style: italic; line-height: 1.4; }
+.det-stop-empty { color: var(--faint); font-size: 11px; font-style: italic; line-height: 1.4; }
 .det-stop-totals {
-  color: var(--muted); font-family: var(--mono); font-size: 10px; line-height: 1.4;
+  color: var(--muted); font-family: var(--mono); font-size: 10.5px; line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
@@ -549,7 +549,7 @@
 .det-bill .det-input { width: 100%; }
 .det-bill .det-btn { margin-top: 8px; }
 .det-bill-note {
-  margin-top: 6px; color: var(--muted); font-family: var(--mono); font-size: 10.5px;
+  margin-top: 6px; color: var(--muted); font-family: var(--mono); font-size: 11px;
   line-height: 1.45; overflow-wrap: anywhere;
 }
 .det-bill-note:empty { display: none; }
@@ -559,7 +559,7 @@
 .det-claim {
   display: block; margin: 0 0 8px; padding: 3px 8px; border: 1px solid var(--line-strong);
   border-radius: 4px; background: var(--surface); color: var(--muted);
-  font-family: var(--mono); font-size: 10.5px; line-height: 1.45; overflow-wrap: anywhere;
+  font-family: var(--mono); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere;
 }
 .det-claim[data-crossing="yes"][data-material="yes"] {
   color: var(--signal-hover); border-color: rgba(232, 69, 12, 0.4); background: var(--signal-soft);
@@ -571,7 +571,7 @@
 .det-tier {
   display: inline-flex; align-items: center; margin-left: 4px; padding: 1px 5px;
   border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-2);
-  color: var(--muted); font-family: var(--mono); font-size: 9px; font-weight: 700;
+  color: var(--muted); font-family: var(--mono); font-size: 10px; font-weight: 700;
   letter-spacing: 0.04em; line-height: 1.4; text-transform: uppercase; vertical-align: middle;
   white-space: nowrap;
 }
@@ -593,7 +593,7 @@
 .det-ai-pill {
   display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
   border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-2);
-  color: var(--muted); font-family: var(--mono); font-size: 10px; font-weight: 700;
+  color: var(--muted); font-family: var(--mono); font-size: 10.5px; font-weight: 700;
   letter-spacing: 0.06em; line-height: 1.3; text-transform: uppercase; white-space: nowrap;
 }
 .det-ai-pill::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
@@ -615,7 +615,7 @@
 #det-investigate-meta {
   align-self: flex-start; padding: 2px 8px; border: 1px solid var(--line-strong);
   border-radius: 999px; background: var(--surface-2); color: var(--muted);
-  font-family: var(--mono); font-size: 10px; line-height: 1.4; overflow-wrap: anywhere;
+  font-family: var(--mono); font-size: 10.5px; line-height: 1.4; overflow-wrap: anywhere;
 }
 #det-investigate-meta[data-fallback="true"] {
   color: var(--amber); border-color: rgba(169, 101, 0, 0.36); background: rgba(169, 101, 0, 0.08);
@@ -636,7 +636,7 @@
 .det-trace-step[data-step="sources"] { border-left-color: var(--amber); }
 .det-trace-step[data-step="what_if"] { border-left-color: var(--ok); }
 .det-trace-label {
-  color: var(--ink); font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+  color: var(--ink); font-family: var(--mono); font-size: 11px; font-weight: 700;
   line-height: 1.4; overflow-wrap: anywhere;
 }
 .det-trace-detail { color: var(--muted); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
@@ -645,11 +645,11 @@
 .ev-chip {
   display: inline-flex; align-items: center; padding: 1px 5px; border: 1px solid var(--line-strong);
   border-radius: 3px; background: var(--surface); color: var(--muted); font-family: var(--mono);
-  font-size: 9px; font-weight: 600; line-height: 1.4; white-space: nowrap;
+  font-size: 10px; font-weight: 600; line-height: 1.4; white-space: nowrap;
 }
 .det-invest-section { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .det-invest-title {
-  color: var(--muted); font-family: var(--mono); font-size: 10px; font-weight: 700;
+  color: var(--muted); font-family: var(--mono); font-size: 10.5px; font-weight: 700;
   letter-spacing: 0.07em; line-height: 1.4; text-transform: uppercase;
 }
 .det-claims, .det-hypothesis, .det-alternatives, .det-checks, .det-brief-en, .det-brief-ne {
@@ -664,7 +664,7 @@
 .det-whatif-row { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .det-whatif {
   padding: 5px 8px; background: rgba(16, 128, 79, 0.06); border: 1px solid rgba(16, 128, 79, 0.28);
-  border-radius: 4px; color: var(--ok-text); font-family: var(--mono); font-size: 10.5px;
+  border-radius: 4px; color: var(--ok-text); font-family: var(--mono); font-size: 11px;
   line-height: 1.45; overflow-wrap: anywhere;
 }
 
@@ -681,7 +681,7 @@
 }
 .det-recurrence-card[data-verdict="Recurred"] .det-verdict { color: var(--signal-hover); }
 .det-recurrence-card[data-verdict="Improved"] .det-verdict { color: var(--ok-text); }
-.det-recurrence-meta { color: var(--muted); font-family: var(--mono); font-size: 10.5px; line-height: 1.45; }
+.det-recurrence-meta { color: var(--muted); font-family: var(--mono); font-size: 11px; line-height: 1.45; }
 .det-recurrence-extra {
   margin-top: 3px; color: var(--ink); font-family: var(--mono); font-size: 12px; font-weight: 700;
   line-height: 1.45; overflow-wrap: anywhere;
@@ -707,7 +707,7 @@
 }
 #det-ledger-badge {
   flex: 1 1 200px; min-width: 0; color: var(--muted); font-family: var(--mono);
-  font-size: 10px; font-weight: 600; letter-spacing: 0.03em; line-height: 1.4;
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.03em; line-height: 1.4;
   overflow-wrap: anywhere;
 }
 #det-history-export, #det-history-import { flex: 0 0 auto; }

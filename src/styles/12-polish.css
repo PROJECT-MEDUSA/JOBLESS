@@ -1,0 +1,124 @@
+/* ============================================================================
+   PAPER TWIN — 12 UI POLISH LAYER
+   Loaded last (after 11-detective.css). Additive only: no markup changes,
+   overrides by specificity.
+   01 Editorial display face (serif titles over sans body)
+   02 Micro-label rhythm + readable body measure
+   03 Quieter header button
+   04 Press feedback + hover gating (fine pointers only)
+   05 Tabular numerals
+   06 Reduced-motion safety
+   07 Mobile sizes
+   ========================================================================== */
+
+/* ------------------------------------------------------------------ 01 DISPLAY FACE */
+:root {
+  --display: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif;
+}
+
+.stage-head h2 {
+  font-family: var(--display);
+  font-size: clamp(28px, 2.6vw, 36px);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+}
+
+.det-title {
+  font-family: var(--display);
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.1;
+  margin: 4px 0 6px;
+}
+
+/* ------------------------------------------------------------------ 02 MICRO-LABEL RHYTHM */
+.det-kicker,
+.eyebrow,
+.det-honesty-chip,
+.det-ai-pill,
+.det-step {
+  letter-spacing: 0.08em;
+}
+
+.det-sub {
+  font-size: 13px;
+  line-height: 1.6;
+  max-width: 62ch;
+  color: var(--muted);
+}
+
+/* ------------------------------------------------------------------ 03 QUIETER HEADER BUTTON */
+#cap-back {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 7px 12px;
+}
+#cap-back:hover {
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------------ 04 PRESS FEEDBACK */
+.btn {
+  transition:
+    background 160ms var(--pt-ease),
+    border-color 160ms var(--pt-ease),
+    color 160ms var(--pt-ease),
+    transform 120ms var(--pt-ease),
+    box-shadow 160ms var(--pt-ease);
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  .btn.primary:hover:not(:disabled) {
+    box-shadow: 0 8px 18px -10px rgba(232, 69, 12, 0.55);
+  }
+}
+
+/* ------------------------------------------------------------------ 05 TABULAR NUMERALS */
+.mono,
+kbd,
+code,
+.det-metric-val,
+.det-anomaly-headline,
+.det-claim,
+.det-stop-min,
+.total,
+.worst,
+.wbo-kpi b,
+.stat b,
+.kpi b,
+.burn {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ 06 REDUCED MOTION */
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn:hover,
+  .btn:active {
+    transform: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------ 07 MOBILE */
+@media (max-width: 640px) {
+  .stage-head h2 {
+    font-size: 26px;
+  }
+  .det-title {
+    font-size: 21px;
+  }
+  #cap-back {
+    align-self: flex-start;
+  }
+}

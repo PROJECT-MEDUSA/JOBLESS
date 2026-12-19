@@ -99,7 +99,7 @@
 .slip-ai-wrap > .panel-head h3::before {
   content: ''; flex: none; width: 8px; height: 8px; background: var(--signal); border-radius: 1px; box-shadow: 0 0 0 3px var(--signal-soft);
 }
-.slip-ai-wrap > .panel-head .meta { color: var(--faint); font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em; white-space: nowrap; }
+.slip-ai-wrap > .panel-head .meta { color: var(--faint); font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; white-space: nowrap; }
 .slip-panel { gap: 10px; }
 
 /* --------------------------------------------------------------------------
@@ -192,7 +192,7 @@
 .slip-panel .slip-status {
   flex: 1 1 auto; min-width: 0; min-height: 26px; max-width: 100%; padding: 5px 10px;
   background: var(--console); border: 1px solid var(--line-strong); border-radius: 999px; color: var(--muted);
-  font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.05em; line-height: 1.35;
+  font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; line-height: 1.35;
   text-transform: none; white-space: normal; overflow-wrap: anywhere;
   transition: background 200ms var(--ease), border-color 200ms var(--ease), color 200ms var(--ease);
 }
@@ -200,7 +200,7 @@
 .slip-panel .slip-status[data-state='offline'] { color: var(--muted); background: var(--console); border-color: var(--line-strong); }
 .slip-panel .slip-status[data-state='ready'] { color: var(--ok-text); background: rgba(16, 128, 79, 0.09); border-color: rgba(16, 128, 79, 0.4); }
 .slip-panel .slip-status[data-state='error'] { color: var(--danger-text); background: rgba(201, 50, 26, 0.09); border-color: rgba(201, 50, 26, 0.45); }
-.slip-panel .slip-source-badge { padding: 4px 8px; border-radius: 999px; font-size: 9.5px; letter-spacing: 0.07em; line-height: 1.2; }
+.slip-panel .slip-source-badge { padding: 4px 8px; border-radius: 999px; font-size: 10.5px; letter-spacing: 0.07em; line-height: 1.2; }
 .slip-panel .slip-source-badge.cached { background: rgba(169, 101, 0, 0.1); border-color: rgba(169, 101, 0, 0.42); color: var(--amber); }
 
 /* --------------------------------------------------------------------------
@@ -251,7 +251,7 @@
   font-size: var(--fs-2xs); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
 }
 .slip-panel .slip-json[open] > .ai-sum { color: var(--ink); border-bottom: 1px solid var(--line); }
-.slip-panel .slip-json-pre { max-height: 200px; padding: 10px; border-top: 0; background: var(--console); font-size: 10.5px; line-height: 1.5; }
+.slip-panel .slip-json-pre { max-height: 200px; padding: 10px; border-top: 0; background: var(--console); font-size: 11px; line-height: 1.5; }
 
 .slip-panel .slip-fields { gap: 8px; min-width: 0; }
 .slip-panel .slip-fields-title {
@@ -266,7 +266,7 @@
 .slip-panel .slip-field-group-head {
   display: flex; align-items: center; gap: 6px; margin-bottom: 2px; padding-bottom: 5px;
   border-bottom: 1px solid var(--line-strong); color: var(--ink); font-family: var(--mono);
-  font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
 }
 .slip-panel .slip-field-group-head::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 1px; background: var(--signal); }
 .slip-panel .slip-field {
@@ -275,7 +275,7 @@
 }
 .slip-panel .slip-field:last-child { border-bottom: 0; }
 .slip-panel .slip-field-label {
-  flex: none; color: var(--muted); font-family: var(--mono); font-size: 10px; font-weight: 500;
+  flex: none; color: var(--muted); font-family: var(--mono); font-size: 10.5px; font-weight: 500;
   letter-spacing: 0.05em; line-height: 1.5; text-transform: uppercase;
 }
 .slip-panel .slip-field-val {
@@ -294,7 +294,7 @@
    -------------------------------------------------------------------------- */
 .slip-panel .conf-badge {
   display: inline-flex; align-items: center; gap: 5px; justify-self: start; padding: 2px 7px 2px 6px;
-  border-radius: 999px; font-family: var(--mono); font-size: 10px; font-weight: 700;
+  border-radius: 999px; font-family: var(--mono); font-size: 10.5px; font-weight: 700;
   letter-spacing: 0.02em; line-height: 1.4; white-space: nowrap;
 }
 .slip-panel .conf-badge::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
@@ -314,7 +314,7 @@
 .slip-panel .slip-diff-table { min-width: 430px; background: transparent; border: 0; border-radius: 0; font-size: var(--fs-xs); }
 .slip-panel .slip-diff-table th {
   padding: 7px 8px; background: var(--surface-2); border-bottom: 1px solid var(--line-strong);
-  color: var(--muted); font-family: var(--mono); font-size: 9.5px; font-weight: 700;
+  color: var(--muted); font-family: var(--mono); font-size: 10.5px; font-weight: 700;
   letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
 }
 .slip-panel .slip-diff-table td { padding: 8px; border-bottom: 1px solid var(--line); color: var(--ink); line-height: 1.4; vertical-align: middle; }

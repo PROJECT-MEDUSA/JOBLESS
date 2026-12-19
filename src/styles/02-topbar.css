@@ -61,7 +61,7 @@
   display: inline-flex; align-items: center; justify-content: center;
   width: 22px; height: 22px; border: 1px solid var(--line-strong); border-radius: 4px;
   background: var(--surface-2); color: var(--muted);
-  font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; line-height: 1;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.02em; line-height: 1;
   box-shadow: var(--pt-sheen);
   transition: background var(--pt-dur-2) var(--pt-ease), border-color var(--pt-dur-2) var(--pt-ease),
     color var(--pt-dur-2) var(--pt-ease), box-shadow var(--pt-dur-2) var(--pt-ease);
@@ -105,7 +105,7 @@
 .app .topbar .top-actions .judge-trigger svg,
 .app .topbar .top-actions .story-trigger svg { color: var(--signal); }
 .app .topbar .top-actions .btn kbd {
-  height: 17px; min-width: 17px; padding: 0 4px; border-radius: 3px; font-size: 10px;
+  height: 17px; min-width: 17px; padding: 0 4px; border-radius: 3px; font-size: 10.5px;
   box-shadow: 0 1px 0 rgba(27, 25, 21, 0.12);
 }
 .app .topbar .top-actions .btn.primary {
@@ -127,7 +127,7 @@
 .app .topbar .offline-badge {
   height: 26px; padding: 0 10px; background: var(--surface-2);
   border: 1px solid var(--line-strong); border-radius: 3px; color: var(--muted);
-  font-size: 10px; font-weight: 600; letter-spacing: 0.08em; box-shadow: var(--pt-sheen);
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; box-shadow: var(--pt-sheen);
 }
 .app .topbar .offline-badge::before { animation: pt-pulse 2.4s ease-in-out infinite; }
 
@@ -143,9 +143,9 @@
   box-shadow: var(--pt-sheen), var(--pt-shadow-2) !important;
 }
 .twin-overlay-tl #judge-ribbon #judge-provenance {
-  color: #7A3A10 !important; font-size: 10.5px !important; letter-spacing: 0.04em !important;
+  color: #7A3A10 !important; font-size: 11px !important; letter-spacing: 0.04em !important;
 }
-.twin-overlay-tl #judge-ribbon #judge-next-hint { color: var(--ink) !important; font-size: 10.5px !important; }
+.twin-overlay-tl #judge-ribbon #judge-next-hint { color: var(--ink) !important; font-size: 11px !important; }
 .twin-overlay-tl #judge-ribbon #btn-judge-export { flex: none; }
 
 /* ------------------------------------------------------------------ 05 JUDGE STEPS */
@@ -161,7 +161,7 @@
 .twin-overlay-tl .judge-steps.collapsed { padding-bottom: 10px; border-left-color: var(--amber); }
 .twin-overlay-tl .judge-steps .judge-steps-title {
   display: inline-flex; align-items: center; gap: 6px;
-  color: var(--amber); font-size: 10px; font-weight: 700; letter-spacing: 0.14em;
+  color: var(--amber); font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em;
 }
 .twin-overlay-tl .judge-steps .judge-steps-title::before {
   content: ''; flex: none; width: 6px; height: 6px; border-radius: 1px; background: var(--amber);
@@ -246,7 +246,7 @@
 .app .statusbar .keys kbd {
   height: 17px; min-width: 17px; padding: 0 4px; background: var(--surface);
   border: 1px solid var(--line-strong); border-radius: 2px; color: var(--muted);
-  font-size: 10px; box-shadow: 0 1px 0 rgba(27, 25, 21, 0.14);
+  font-size: 10.5px; box-shadow: 0 1px 0 rgba(27, 25, 21, 0.14);
 }
 
 /* ------------------------------------------------------------------ 07 TOASTS */
@@ -354,7 +354,7 @@
   /* Base sheet hides step numbers on phones; keep them hidden. */
   .app .topbar .steps .step-n { display: none; }
   #help-overlay .dialog-head h2 { font-size: 19px; line-height: 1.2; }
-  #help-overlay .dialog-head .sub { font-size: 10px; line-height: 1.4; }
+  #help-overlay .dialog-head .sub { font-size: 10.5px; line-height: 1.4; }
 }
 
 @media (prefers-reduced-motion: reduce) {
