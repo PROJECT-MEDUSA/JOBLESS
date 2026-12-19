@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Twin — A4 Sketch Cards (print pack)</title>
+<link rel="stylesheet" href="print.css">
+<style>
+  @page { size: A4; margin: 0; }
+  .sheet.cards {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6mm;
+    padding: 11mm 10mm 8mm;
+    background: var(--paper);
+  }
+  .cards .card { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 0; width: 100%; }
+  .cards .card img,
+  .cards .card svg { max-width: 186mm; max-height: 236mm; width: auto; height: auto; display: block; }
+  .cards .blank { width: 180mm; }
+  .cards .tip {
+    margin: 0;
+    width: 186mm;
+    font-size: 3.3mm;
+    line-height: 1.45;
+    color: var(--muted);
+    border-top: 0.6mm solid var(--ink);
+    padding-top: 3mm;
+  }
+  .cards .tip b { color: var(--ink); font-family: var(--mono); font-size: 3.1mm; letter-spacing: 0.06em; text-transform: uppercase; margin-right: 2mm; }
+  .cards .tip kbd {
+    font-family: var(--mono);
+    font-size: 2.9mm;
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 1mm;
+    padding: 0.4mm 1.4mm;
+  }
+</style>
+</head>
+<body>
+<div class="kitbar">
+  <span><a href="index.html">← Demo kit</a> &nbsp;·&nbsp; A4 SKETCH CARDS &nbsp;·&nbsp; 4 pages: PET · Cold chain · Campus · Blank</span>
+  <span class="kb-actions"><span class="kb-hint">Print at 100% (A4, margins: none, background graphics on)</span><button type="button" onclick="window.print()">Print cards</button></span>
+</div>
+
+<!-- 1 · PET LINE -->
+<section class="sheet cards">
+  <div class="card"><img src="../public/samples/card_pet.png" alt="Sample sketch card A — Sunsari PET &amp; Packaging line"></div>
+  <p class="tip"><b>Card A · PET line</b> Photo this whole card from above → Paper Twin → <kbd>C</kbd> Capture → <em>Upload photo</em> → drag the 4 corners onto the frame → <em>Build twin</em>. 4 machines, 100-step rail, offline.</p>
+</section>
+
+<!-- 2 · COLD CHAIN -->
+<section class="sheet cards">
+  <div class="card"><img src="../public/samples/card_cold.png" alt="Sample sketch card B — Biratnagar cold chain hub"></div>
+  <p class="tip"><b>Card B · Cold chain</b> A cold-storage hub: freezers, chillers, docks and an ice plant. Pair it with the Cold chain shift log to see a messy CSV merge row by row.</p>
+</section>
+
+<!-- 3 · CAMPUS -->
+<section class="sheet cards">
+  <div class="card"><img src="../public/samples/card_campus.png" alt="Sample sketch card C — civic campus block"></div>
+  <p class="tip"><b>Card C · Campus block</b> Five buildings, one power log. Shows the same engine works beyond factories — any 16×16 plan drawn in black, red and blue marker.</p>
+</section>
+
+<!-- 4 · BLANK CARD (draw your own) -->
+<section class="sheet cards">
+  <div class="card">
+    <svg class="blank" viewBox="0 0 880 1060" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Blank 16 by 16 Paper Twin sketch card">
+      <defs>
+        <pattern id="g16" width="49.25" height="49.25" patternUnits="userSpaceOnUse">
+          <path d="M49.25 0H0V49.25" fill="none" stroke="#CBD5E1" stroke-width="1.3"/>
+        </pattern>
+      </defs>
+      <rect width="880" height="1060" fill="#FAF9F4"/>
+      <rect x="46" y="16" width="788" height="6" fill="#111827"/>
+      <text x="46" y="56" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#111827" letter-spacing="1">CATALYST 2026 · SKETCH CARD</text>
+      <text x="834" y="56" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#0F9E9C" text-anchor="end" letter-spacing="1">16 × 16</text>
+      <!-- legend -->
+      <rect x="46" y="72" width="15" height="15" fill="#111827"/>
+      <text x="67" y="84" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#64748B">walls</text>
+      <rect x="128" y="72" width="15" height="15" fill="#DC2626"/>
+      <text x="149" y="84" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#64748B">bottleneck</text>
+      <rect x="234" y="72" width="15" height="15" fill="#1D4ED8"/>
+      <text x="255" y="84" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#64748B">machine</text>
+      <text x="834" y="84" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#64748B" text-anchor="end">one cell = one square</text>
+      <!-- the 16 x 16 frame -->
+      <rect x="46" y="100" width="788" height="788" fill="#FFFFFF"/>
+      <rect x="46" y="100" width="788" height="788" fill="url(#g16)"/>
+      <rect x="46" y="100" width="788" height="788" fill="none" stroke="#111827" stroke-width="14"/>
+      <!-- title block -->
+      <line x1="46" y1="916" x2="834" y2="916" stroke="#D7D0C3" stroke-width="2"/>
+      <text x="46" y="948" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" fill="#111827">Factory / building name  ______________________________   Shift ____</text>
+      <text x="46" y="980" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#64748B">1. Black pen outlines walls (2–4 cells).  Red marker = bottleneck machine.  Blue marker = machine.  2. Photo the whole card from above.</text>
+      <text x="46" y="1002" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#64748B">3. Paper Twin → Capture → drag the 4 corners onto the frame → Build twin.  Offline, under 15 s.</text>
+      <text x="834" y="1002" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#0F9E9C" text-anchor="end">PAPER TWIN</text>
+    </svg>
+  </div>
+  <p class="tip"><b>Card D · Blank</b> Hand this to a judge and ask for their own factory. Black pen = walls, <span style="color:#DC2626;font-weight:700">red</span> = bottleneck, <span style="color:#1D4ED8;font-weight:700">blue</span> = machine. Photo it, upload it, build the twin — live, on the spot.</p>
+</section>
+
+<script>if (new URLSearchParams(location.search).get('print') === '1') window.print();</script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper Twin — Judge Card (A4)</title>
+<style>
+  @page { size: A4; margin: 0; }
+  html, body { margin: 0; padding: 0; background: #2a211b; }
+  .sheet { width: 210mm; height: 297mm; margin: 0 auto; background: #F7F4EC; box-shadow: 0 10px 40px rgba(0,0,0,.45); page-break-after: always; }
+  .sheet svg { width: 210mm; height: 297mm; display: block; }
+  @media print { html, body { background: #fff; } .sheet { box-shadow: none; margin: 0; } .hint { display: none; } }
+  .hint { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: #1d1712; color: #EFE7D8; font: 14px/1.4 Arial, sans-serif; padding: 8px 14px; border-radius: 8px; border: 1px solid #4a3a2c; }
+</style>
+</head>
+<body>
+<div class="hint">Print at 100% (A4, no scaling) · Ctrl+P · hand to a judge, then press J in Paper Twin</div>
+<div class="sheet">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" font-family="Bahnschrift, 'Segoe UI', Arial, Helvetica, sans-serif">
+  <defs>
+    <filter id="paper" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.42  0 0 0 0 0.38  0 0 0 0 0.30  0 0 0 0.07 0"/>
+    </filter>
+    <!-- clip paths = hand-painted blob shapes (same cells as the sample judge photo) -->
+    <clipPath id="cb1"><path d="M22.5 22.8 L27.7 22.5 L32.9 22.6 L38.1 22.7 L43.4 22.7 L43.3 27.9 L43.5 33.1 L43.1 38.3 L43.0 43.4 L38.0 43.2 L33.0 42.9 L28.0 43.3 L22.9 43.3 L22.9 38.2 L23.1 33.1 L22.6 28.0 Z"/></clipPath>
+    <clipPath id="cb2"><path d="M111.1 22.6 L116.1 22.2 L121.0 22.7 L125.9 23.4 L130.9 23.1 L131.1 28.1 L131.1 33.0 L130.7 38.0 L131.0 43.0 L126.0 43.1 L120.9 42.6 L115.9 42.8 L110.8 43.1 L110.5 38.0 L111.2 32.8 L111.6 27.6 Z"/></clipPath>
+    <clipPath id="cb3"><path d="M23.1 121.9 L28.2 121.8 L33.3 121.8 L38.5 121.8 L43.4 121.4 L43.3 126.6 L43.8 131.8 L43.6 137.0 L43.3 142.2 L38.2 142.0 L33.1 141.6 L27.9 142.1 L22.7 142.0 L23.2 137.0 L23.2 132.0 L22.8 127.1 Z"/></clipPath>
+    <clipPath id="cred"><path d="M66.9 78.1 L71.9 78.0 L77.0 77.7 L82.0 78.0 L86.8 78.1 L86.7 83.2 L87.1 88.3 L87.4 93.3 L87.0 98.5 L81.9 98.7 L76.7 98.4 L71.6 98.2 L66.4 98.5 L66.1 93.3 L66.7 88.2 L66.9 83.1 Z"/></clipPath>
+  </defs>
+
+  <!-- warm paper + subtle fibre grain -->
+  <rect width="210" height="297" fill="#F7F4EC"/>
+  <rect width="210" height="297" filter="url(#paper)"/>
+
+  <!-- header: small printed form line -->
+  <g transform="translate(14,12)">
+    <rect width="7.4" height="7.4" rx="1.1" fill="#363A44"/>
+    <g stroke="#969AA2" stroke-width="0.32"><path d="M2.4 0V7.4M4.9 0V7.4M0 2.4H7.4M0 4.9H7.4"/></g>
+    <rect x="2.4" y="2.4" width="2.6" height="2.6" fill="#F05C16"/>
+  </g>
+  <text x="24" y="17.2" font-size="3.8" fill="#2C303A" font-family="Consolas, monospace" letter-spacing="1.1">PAPER TWIN</text>
+  <line x1="55.5" y1="13.6" x2="55.5" y2="19.2" stroke="#C0BFB8" stroke-width="0.35"/>
+  <text x="59" y="17.2" font-size="3.8" fill="#56585A" font-family="Consolas, monospace" letter-spacing="0.9">JUDGE CARD</text>
+  <text x="196" y="17.2" font-size="2.5" fill="#8A8A84" text-anchor="end" font-family="Consolas, monospace" letter-spacing="0.3">16 × 16 · 1 CELL = 1 TILE</text>
+  <line x1="14" y1="22.5" x2="196" y2="22.5" stroke="#C0BFB8" stroke-width="0.35"/>
+
+  <!-- printed brief -->
+  <text x="14" y="30.4" font-size="2.8" fill="#56585A">3 blue machines + 1 red 2×2 bottleneck box. Photo this card in Judge mode (J) — or mark it yourself: circle the red box, add your initials.</text>
+
+  <!-- legend row above the frame -->
+  <rect x="14" y="41.3" width="3.3" height="3.3" rx="0.65" fill="#1E62D4"/>
+  <text x="19" y="44.1" font-size="2.7" fill="#56585A">machine — blue marker</text>
+  <rect x="61" y="41.3" width="3.3" height="3.3" rx="0.65" fill="#DA262E"/>
+  <text x="66" y="44.1" font-size="2.7" fill="#56585A">bottleneck — red marker</text>
+
+  <!-- grid: x0=17, y0=48, cell=11, 16 cells = 176 -->
+  <g transform="translate(17,48)">
+    <g stroke="#BFC3C6" stroke-width="0.22">
+      <path d="M11 0V176M22 0V176M33 0V176M44 0V176M55 0V176M66 0V176M77 0V176M88 0V176M99 0V176M110 0V176M121 0V176M132 0V176M143 0V176M154 0V176M165 0V176"/>
+      <path d="M0 11H176M0 22H176M0 33H176M0 44H176M0 55H176M0 66H176M0 77H176M0 88H176M0 99H176M0 110H176M0 121H176M0 132H176M0 143H176M0 154H176M0 165H176"/>
+    </g>
+    <!-- column / row numbers -->
+    <g font-size="2.1" fill="#9C9C96" text-anchor="middle" font-family="Consolas, monospace">
+      <text x="5.5" y="-1.8">1</text><text x="16.5" y="-1.8">2</text><text x="27.5" y="-1.8">3</text><text x="38.5" y="-1.8">4</text><text x="49.5" y="-1.8">5</text><text x="60.5" y="-1.8">6</text><text x="71.5" y="-1.8">7</text><text x="82.5" y="-1.8">8</text><text x="93.5" y="-1.8">9</text><text x="104.5" y="-1.8">10</text><text x="115.5" y="-1.8">11</text><text x="126.5" y="-1.8">12</text><text x="137.5" y="-1.8">13</text><text x="148.5" y="-1.8">14</text><text x="159.5" y="-1.8">15</text><text x="170.5" y="-1.8">16</text>
+    </g>
+    <g font-size="2.1" fill="#9C9C96" text-anchor="end" font-family="Consolas, monospace">
+      <text x="-2.6" y="6.3">1</text><text x="-2.6" y="17.3">2</text><text x="-2.6" y="28.3">3</text><text x="-2.6" y="39.3">4</text><text x="-2.6" y="50.3">5</text><text x="-2.6" y="61.3">6</text><text x="-2.6" y="72.3">7</text><text x="-2.6" y="83.3">8</text><text x="-2.6" y="94.3">9</text><text x="-2.6" y="105.3">10</text><text x="-2.6" y="116.3">11</text><text x="-2.6" y="127.3">12</text><text x="-2.6" y="138.3">13</text><text x="-2.6" y="149.3">14</text><text x="-2.6" y="160.3">15</text><text x="-2.6" y="171.3">16</text>
+    </g>
+
+    <!-- frame -->
+    <rect x="-0.5" y="-0.5" width="177" height="177" fill="none" stroke="#1A1E2A" stroke-width="1.25"/>
+
+    <!-- machine 1: blue marker, cells (2-3, 2-3) -->
+    <g>
+      <path d="M22.5 22.8 L27.7 22.5 L32.9 22.6 L38.1 22.7 L43.4 22.7 L43.3 27.9 L43.5 33.1 L43.1 38.3 L43.0 43.4 L38.0 43.2 L33.0 42.9 L28.0 43.3 L22.9 43.3 L22.9 38.2 L23.1 33.1 L22.6 28.0 Z" fill="#1E62D4" fill-opacity="0.80"/>
+      <g clip-path="url(#cb1)" fill="none" stroke-linecap="round">
+        <path d="M10.8 36.9 L30.7 10.6 M12.7 38.3 L32.5 12.0 M14.6 39.8 L34.4 13.4 M16.3 41.1 L36.2 14.7 M18.2 42.5 L38.1 16.2 M20.2 44.0 L40.0 17.7 M21.9 45.3 L41.7 18.9 M23.5 46.5 L43.4 20.2 M25.5 48.0 L45.4 21.7 M27.2 49.3 L47.0 22.9 M28.9 50.6 L48.8 24.3 M30.6 51.9 L50.5 25.5 M32.2 53.1 L52.1 26.7 M34.0 54.4 L53.9 28.1" stroke="#1548a6" stroke-opacity="0.50" stroke-width="1.7"/>
+        <path d="M12.2 37.6 L31.8 11.6 M16.0 40.8 L35.8 14.4 M19.8 43.6 L39.5 17.3 M23.8 46.3 L43.2 20.4 M27.6 48.9 L46.6 23.3 M31.4 51.7 L50.1 25.8" stroke="#2f79e6" stroke-opacity="0.45" stroke-width="1.1"/>
+      </g>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22.2 22.7 L27.6 22.2 L32.9 22.7 L38.3 23.1 L43.7 22.8 M43.5 21.7 L43.3 27.3 L43.1 32.9 L43.0 38.5 L43.4 44.1 M44.0 43.2 L38.5 43.6 L33.0 43.8 L27.5 43.6 L22.1 43.2 M22.7 44.4 L22.3 38.8 L22.4 33.2 L22.7 27.6 L22.8 22.0" stroke="#123e86" stroke-width="0.75" stroke-opacity="0.92"/>
+        <path d="M22.2 22.7 L27.6 22.2 L32.9 22.7 L38.3 23.1 L43.7 22.8 M43.5 21.7 L43.3 27.3 L43.1 32.9 L43.0 38.5 L43.4 44.1 M44.0 43.2 L38.5 43.6 L33.0 43.8 L27.5 43.6 L22.1 43.2 M22.7 44.4 L22.3 38.8 L22.4 33.2 L22.7 27.6 L22.8 22.0" stroke="#123e86" stroke-width="0.32" stroke-opacity="0.45" transform="translate(0.4,0.28)"/>
+      </g>
+      <text x="33" y="35.2" font-size="5.0" font-weight="700" fill="#FFFFFF" fill-opacity="0.92" text-anchor="middle" font-family="'Segoe Print','Bradley Hand',cursive" transform="rotate(-3 33 33)">M1</text>
+    </g>
+
+    <!-- machine 2: blue marker, cells (10-11, 2-3) -->
+    <g>
+      <path d="M111.1 22.6 L116.1 22.2 L121.0 22.7 L125.9 23.4 L130.9 23.1 L131.1 28.1 L131.1 33.0 L130.7 38.0 L131.0 43.0 L126.0 43.1 L120.9 42.6 L115.9 42.8 L110.8 43.1 L110.5 38.0 L111.2 32.8 L111.6 27.6 Z" fill="#1E62D4" fill-opacity="0.80"/>
+      <g clip-path="url(#cb2)" fill="none" stroke-linecap="round">
+        <path d="M142.9 28.0 L124.2 55.2 M141.0 26.7 L122.3 53.9 M139.2 25.5 L120.5 52.7 M137.5 24.3 L118.8 51.5 M135.8 23.1 L117.1 50.3 M133.8 21.8 L115.2 49.0 M131.9 20.4 L113.2 47.7 M129.9 19.1 L111.3 46.3 M128.3 18.0 L109.6 45.2 M126.5 16.8 L107.9 44.0 M124.8 15.6 L106.2 42.8 M123.1 14.4 L104.4 41.6 M121.2 13.1 L102.6 40.4 M119.6 12.0 L100.9 39.2 M117.9 10.8 L99.2 38.0" stroke="#1548a6" stroke-opacity="0.50" stroke-width="1.7"/>
+        <path d="M141.9 27.3 L123.3 54.6 M138.3 25.0 L119.7 52.1 M134.8 22.5 L116.2 49.7 M131.0 20.0 L112.3 47.0 M127.4 17.4 L108.8 44.6 M123.8 14.8 L105.1 42.2 M120.2 12.2 L101.6 39.8" stroke="#2f79e6" stroke-opacity="0.45" stroke-width="1.1"/>
+      </g>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M110.2 22.7 L115.8 22.9 L121.3 22.3 L126.8 22.5 L132.3 22.6 M131.5 21.9 L131.5 27.4 L131.0 33.0 L131.2 38.5 L131.4 44.0 M132.1 43.3 L126.6 43.2 L121.0 43.7 L115.5 43.5 L110.0 43.3 M110.6 44.4 L110.5 38.7 L110.3 33.0 L110.8 27.3 L110.8 21.6" stroke="#123e86" stroke-width="0.75" stroke-opacity="0.92"/>
+        <path d="M110.2 22.7 L115.8 22.9 L121.3 22.3 L126.8 22.5 L132.3 22.6 M131.5 21.9 L131.5 27.4 L131.0 33.0 L131.2 38.5 L131.4 44.0 M132.1 43.3 L126.6 43.2 L121.0 43.7 L115.5 43.5 L110.0 43.3 M110.6 44.4 L110.5 38.7 L110.3 33.0 L110.8 27.3 L110.8 21.6" stroke="#123e86" stroke-width="0.32" stroke-opacity="0.45" transform="translate(-0.35,0.3)"/>
+      </g>
+      <text x="121" y="35.2" font-size="5.0" font-weight="700" fill="#FFFFFF" fill-opacity="0.92" text-anchor="middle" font-family="'Segoe Print','Bradley Hand',cursive" transform="rotate(2 121 33)">M2</text>
+    </g>
+
+    <!-- machine 3: blue marker, cells (2-3, 11-12) -->
+    <g>
+      <path d="M23.1 121.9 L28.2 121.8 L33.3 121.8 L38.5 121.8 L43.4 121.4 L43.3 126.6 L43.8 131.8 L43.6 137.0 L43.3 142.2 L38.2 142.0 L33.1 141.6 L27.9 142.1 L22.7 142.0 L23.2 137.0 L23.2 132.0 L22.8 127.1 Z" fill="#1E62D4" fill-opacity="0.80"/>
+      <g clip-path="url(#cb3)" fill="none" stroke-linecap="round">
+        <path d="M11.4 137.9 L29.0 110.0 M13.5 139.2 L31.1 111.3 M15.5 140.5 L33.1 112.6 M17.4 141.6 L34.9 113.7 M19.5 143.0 L37.1 115.1 M21.3 144.1 L38.9 116.2 M23.1 145.2 L40.7 117.3 M24.8 146.3 L42.4 118.4 M26.7 147.5 L44.3 119.6 M28.5 148.6 L46.1 120.7 M30.6 150.0 L48.2 122.1 M32.7 151.3 L50.2 123.4 M34.4 152.4 L52.0 124.5 M36.2 153.5 L53.8 125.6" stroke="#1548a6" stroke-opacity="0.50" stroke-width="1.7"/>
+        <path d="M12.5 138.6 L30.0 110.7 L30.0 110.7 M16.5 141.1 L33.9 113.2 M20.4 143.5 L37.9 115.7 M24.1 145.8 L41.5 118.0 M28.0 148.1 L45.2 120.2 M31.8 150.6 L48.8 122.6" stroke="#2f79e6" stroke-opacity="0.45" stroke-width="1.1"/>
+      </g>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21.8 121.7 L27.3 121.8 L32.8 121.8 L38.3 121.6 L43.8 121.5 M43.3 121.1 L43.1 126.6 L43.5 132.1 L43.6 137.6 L43.4 143.1 M43.9 142.3 L38.5 142.7 L33.1 142.6 L27.7 142.0 L22.3 142.2 M22.7 143.4 L22.3 137.9 L22.5 132.3 L22.9 126.8 L22.8 121.2" stroke="#123e86" stroke-width="0.75" stroke-opacity="0.92"/>
+        <path d="M21.8 121.7 L27.3 121.8 L32.8 121.8 L38.3 121.6 L43.8 121.5 M43.3 121.1 L43.1 126.6 L43.5 132.1 L43.6 137.6 L43.4 143.1 M43.9 142.3 L38.5 142.7 L33.1 142.6 L27.7 142.0 L22.3 142.2 M22.7 143.4 L22.3 137.9 L22.5 132.3 L22.9 126.8 L22.8 121.2" stroke="#123e86" stroke-width="0.32" stroke-opacity="0.45" transform="translate(0.3,0.3)"/>
+      </g>
+      <text x="33" y="134.2" font-size="5.0" font-weight="700" fill="#FFFFFF" fill-opacity="0.92" text-anchor="middle" font-family="'Segoe Print','Bradley Hand',cursive" transform="rotate(-2 33 132)">M3</text>
+    </g>
+
+    <!-- bottleneck: red 2x2 box, cells (6-7, 7-8) -> x 66..88, y 77..99 -->
+    <g>
+      <path d="M66.9 78.1 L71.9 78.0 L77.0 77.7 L82.0 78.0 L86.8 78.1 L86.7 83.2 L87.1 88.3 L87.4 93.3 L87.0 98.5 L81.9 98.7 L76.7 98.4 L71.6 98.2 L66.4 98.5 L66.1 93.3 L66.7 88.2 L66.9 83.1 Z" fill="#D62828" fill-opacity="0.18"/>
+      <g clip-path="url(#cred)" fill="none" stroke-linecap="round">
+        <path d="M98.1 80.9 L82.0 109.7 M96.0 79.7 L79.9 108.5 M93.9 78.6 L77.8 107.4 M92.0 77.5 L75.9 106.3 M89.9 76.3 L73.8 105.1 M88.1 75.3 L72.0 104.1 M86.3 74.3 L70.2 103.1 M84.4 73.3 L68.3 102.1 M82.5 72.2 L66.4 101.0 M80.6 71.1 L64.5 99.9 M78.6 70.0 L62.5 98.8 M76.7 68.9 L60.6 97.7 M74.5 67.7 L58.5 96.5 M72.4 66.6 L56.3 95.3" stroke="#C4202A" stroke-opacity="0.60" stroke-width="1.7"/>
+        <path d="M97.1 80.3 L80.9 109.1 M92.9 78.0 L76.8 106.8 M88.9 75.8 L72.9 104.6 M84.9 73.8 L68.8 102.6 M80.9 71.6 L64.9 100.4 M77.1 69.4 L61.1 98.2 M73.2 67.2 L57.2 96.0" stroke="#9E1B20" stroke-opacity="0.42" stroke-width="1.0"/>
+      </g>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M65.8 77.8 L71.4 77.7 L77.1 77.4 L82.7 77.6 L88.3 77.7 M87.3 77.0 L86.9 82.4 L87.2 87.9 L87.2 93.3 L87.3 98.8 M88.3 98.4 L82.7 98.1 L77.1 98.0 L71.5 98.2 L65.9 98.4 M66.5 99.0 L66.4 93.5 L66.7 88.0 L67.1 82.5 L66.6 77.0" stroke="#A81C22" stroke-width="0.9" stroke-opacity="0.95"/>
+        <path d="M65.8 77.8 L71.4 77.7 L77.1 77.4 L82.7 77.6 L88.3 77.7 M87.3 77.0 L86.9 82.4 L87.2 87.9 L87.2 93.3 L87.3 98.8 M88.3 98.4 L82.7 98.1 L77.1 98.0 L71.5 98.2 L65.9 98.4 M66.5 99.0 L66.4 93.5 L66.7 88.0 L67.1 82.5 L66.6 77.0" stroke="#A81C22" stroke-width="0.4" stroke-opacity="0.5" transform="translate(-0.4,0.3)"/>
+      </g>
+      <text x="77" y="88.6" font-size="4.6" font-weight="700" fill="#8F171C" text-anchor="middle" font-family="'Segoe Print','Bradley Hand',cursive" paint-order="stroke" stroke="#F7F4EC" stroke-width="0.9" stroke-opacity="0.78" stroke-linejoin="round" transform="rotate(-2 77 88)">RED</text>
+      <text x="77" y="93.4" font-size="3.2" fill="#8F171C" text-anchor="middle" font-family="'Segoe Print','Bradley Hand',cursive" paint-order="stroke" stroke="#F7F4EC" stroke-width="0.8" stroke-opacity="0.78" stroke-linejoin="round" transform="rotate(-2 77 88)">2×2 box</text>
+    </g>
+
+    <!-- registration ticks at the frame corners -->
+    <g stroke="#6C6E70" stroke-width="0.55">
+      <line x1="-2.9" y1="-0.5" x2="-5.9" y2="-0.5"/><line x1="-0.5" y1="-2.9" x2="-0.5" y2="-5.9"/>
+      <line x1="176.9" y1="-0.5" x2="179.9" y2="-0.5"/><line x1="176.5" y1="-2.9" x2="176.5" y2="-5.9"/>
+      <line x1="-2.9" y1="176.5" x2="-5.9" y2="176.5"/><line x1="-0.5" y1="176.9" x2="-0.5" y2="179.9"/>
+      <line x1="176.9" y1="176.5" x2="179.9" y2="176.5"/><line x1="176.5" y1="176.9" x2="176.5" y2="179.9"/>
+    </g>
+  </g>
+
+  <!-- footer -->
+  <line x1="14" y1="236" x2="196" y2="236" stroke="#C0BFB8" stroke-width="0.35"/>
+  <text x="14" y="242.4" font-size="2.6" fill="#56585A" font-family="Consolas, monospace" letter-spacing="0.4">WHAT HAPPENS NEXT</text>
+  <text x="14" y="248.2" font-size="2.75" fill="#4A4C50">1. Press J (or Judge mode) in Paper Twin — the card is read offline, in the browser, and becomes a 3D twin.</text>
+  <text x="14" y="252.6" font-size="2.75" fill="#4A4C50">2. The messy shift log is merged, the worst line is priced in NPR/hr, and Apply Fix shows what the fix saves.</text>
+  <text x="14" y="257.0" font-size="2.75" fill="#4A4C50">3. Download the .xlsx — every rupee is a live Excel formula you can edit (Data!T7 tariff, Data!D6 load).</text>
+
+  <!-- red-pen note, like the sample sheets -->
+  <g transform="rotate(-1.8 165 247)">
+    <text x="154" y="247.6" font-size="5.0" fill="#BE2428" font-family="'Segoe Print','Bradley Hand',cursive">3 blue + 1 red box</text>
+    <path d="M153 249.6 Q164 250.9 178 249.5 T196 249.2" fill="none" stroke="#BE2428" stroke-width="0.35" stroke-opacity="0.75" stroke-linecap="round"/>
+  </g>
+
+  <!-- judge's mark + meta -->
+  <text x="14" y="270.4" font-size="2.2" fill="#8A8A84" font-family="Consolas, monospace" letter-spacing="0.3">JUDGE'S MARK</text>
+  <line x1="14" y1="272" x2="80" y2="272" stroke="#C0BFB8" stroke-width="0.35"/>
+  <text x="90" y="270.4" font-size="2.2" fill="#8A8A84" font-family="Consolas, monospace" letter-spacing="0.3">DATE</text>
+  <line x1="90" y1="272" x2="150" y2="272" stroke="#C0BFB8" stroke-width="0.35"/>
+  <text x="196" y="272.4" font-size="2.2" fill="#8A8A84" text-anchor="end" font-family="Consolas, monospace">PT-JUDGE-01 · REV 2.1 · SHEET 1 / 1</text>
+
+  <line x1="14" y1="286" x2="196" y2="286" stroke="#C0BFB8" stroke-width="0.3"/>
+  <text x="14" y="291" font-size="2.35" fill="#8A8A84">Paper Twin · judge card · Catalyst 2026, Arniko Hack Club, Biratnagar · deterministic, offline, no macros</text>
+  <text x="196" y="291" font-size="2.35" fill="#8A8A84" text-anchor="end" font-family="Consolas, monospace">REV 2.1</text>
+</svg>
+</div>
+<script>if (location.search.includes('print=1')) window.print();</script>
+</body>
+</html>

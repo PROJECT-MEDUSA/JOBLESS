@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper Twin — Judge Sheet (blank, A4)</title>
+<style>
+  @page { size: A4; margin: 0; }
+  html, body { margin: 0; padding: 0; background: #2a211b; }
+  .sheet { width: 210mm; height: 297mm; margin: 0 auto; background: #F7F4EC; box-shadow: 0 10px 40px rgba(0,0,0,.45); page-break-after: always; overflow: hidden; }
+  .sheet svg { width: 210mm; height: 297mm; display: block; }
+  @media print { html, body { background: #fff; } .sheet { box-shadow: none; margin: 0; } .hint { display: none; } }
+  .hint { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: #1d1712; color: #EFE7D8; font: 14px/1.4 Arial, sans-serif; padding: 8px 14px; border-radius: 8px; border: 1px solid #4a3a2c; max-width: 92vw; text-align: center; }
+</style>
+</head>
+<body>
+<div class="hint">Print at 100% (A4, no scaling) · Ctrl+P · hand to a judge → they draw and write → in Paper Twin use 01 Capture → Use camera / Upload photo, then type their numbers on 03 Shift</div>
+<div class="sheet">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" font-family="Bahnschrift, 'Segoe UI', Arial, Helvetica, sans-serif">
+  <!-- warm paper (flat: keeps the PDF small and prints clean) -->
+  <rect width="210" height="297" fill="#F7F4EC"/>
+
+  <!-- header -->
+  <g transform="translate(14,9)">
+    <rect width="6.6" height="6.6" rx="1" fill="#363A44"/>
+    <g stroke="#969AA2" stroke-width="0.28"><path d="M2.2 0V6.6M4.4 0V6.6M0 2.2H6.6M0 4.4H6.6"/></g>
+    <rect x="2.2" y="2.2" width="2.2" height="2.2" fill="#F05C16"/>
+  </g>
+  <text x="23" y="14.2" font-size="3.6" fill="#2C303A" font-family="Consolas, monospace" letter-spacing="1.1">PAPER TWIN</text>
+  <line x1="53.5" y1="10.6" x2="53.5" y2="16.2" stroke="#C0BFB8" stroke-width="0.35"/>
+  <text x="57" y="14.2" font-size="3.6" fill="#56585A" font-family="Consolas, monospace" letter-spacing="0.9">JUDGE SHEET · YOU WRITE, WE BUILD</text>
+  <text x="196" y="14.2" font-size="2.4" fill="#8A8A84" text-anchor="end" font-family="Consolas, monospace" letter-spacing="0.3">16 × 16 · 1 CELL = 1 TILE</text>
+  <line x1="14" y1="19.8" x2="196" y2="19.8" stroke="#C0BFB8" stroke-width="0.35"/>
+
+  <!-- title + brief -->
+  <text x="14" y="29.6" font-size="5.4" font-weight="700" fill="#1A1E2A" letter-spacing="-0.15">You draw it. We build it.</text>
+  <text x="196" y="29.2" font-size="2.25" fill="#8A8A84" text-anchor="end" font-family="Consolas, monospace" letter-spacing="0.3">JUDGE ________________   DATE __________</text>
+  <text x="14" y="35.4" font-size="2.65" fill="#56585A">Draw blue boxes = machines (mark each 1, 2, 3…). Draw one red box = the bottleneck line. Black = walls (optional). Then fill the two tables.</text>
+
+  <!-- legend -->
+  <rect x="14" y="40.4" width="3.2" height="3.2" rx="0.65" fill="#1E62D4"/>
+  <text x="19" y="43.1" font-size="2.6" fill="#56585A">machine — blue marker</text>
+  <rect x="66" y="40.4" width="3.2" height="3.2" rx="0.65" fill="#DA262E"/>
+  <text x="71" y="43.1" font-size="2.6" fill="#56585A">bottleneck — red marker</text>
+  <line x1="122" y1="42" x2="127" y2="42" stroke="#1A1E2A" stroke-width="1.1" stroke-linecap="round"/>
+  <text x="129" y="43.1" font-size="2.6" fill="#56585A">wall — black marker</text>
+
+  <!-- 16x16 grid: x0=33, y0=50, cell=9, 16 cells = 144 -->
+  <g transform="translate(33,50)">
+    <g stroke="#BFC3C6" stroke-width="0.22">
+      <path d="M9 0V144M18 0V144M27 0V144M36 0V144M45 0V144M54 0V144M63 0V144M72 0V144M81 0V144M90 0V144M99 0V144M108 0V144M117 0V144M126 0V144M135 0V144"/>
+      <path d="M0 9H144M0 18H144M0 27H144M0 36H144M0 45H144M0 54H144M0 63H144M0 72H144M0 81H144M0 90H144M0 99H144M0 108H144M0 117H144M0 126H144M0 135H144"/>
+    </g>
+    <!-- column numbers -->
+    <g font-size="2.1" fill="#9C9C96" text-anchor="middle" font-family="Consolas, monospace">
+      <text x="4.5" y="-1.6">1</text><text x="13.5" y="-1.6">2</text><text x="22.5" y="-1.6">3</text><text x="31.5" y="-1.6">4</text>
+      <text x="40.5" y="-1.6">5</text><text x="49.5" y="-1.6">6</text><text x="58.5" y="-1.6">7</text><text x="67.5" y="-1.6">8</text>
+      <text x="76.5" y="-1.6">9</text><text x="85.5" y="-1.6">10</text><text x="94.5" y="-1.6">11</text><text x="103.5" y="-1.6">12</text>
+      <text x="112.5" y="-1.6">13</text><text x="121.5" y="-1.6">14</text><text x="130.5" y="-1.6">15</text><text x="139.5" y="-1.6">16</text>
+    </g>
+    <!-- row numbers -->
+    <g font-size="2.1" fill="#9C9C96" text-anchor="end" font-family="Consolas, monospace">
+      <text x="-2.4" y="5.6">1</text><text x="-2.4" y="14.6">2</text><text x="-2.4" y="23.6">3</text><text x="-2.4" y="32.6">4</text>
+      <text x="-2.4" y="41.6">5</text><text x="-2.4" y="50.6">6</text><text x="-2.4" y="59.6">7</text><text x="-2.4" y="68.6">8</text>
+      <text x="-2.4" y="77.6">9</text><text x="-2.4" y="86.6">10</text><text x="-2.4" y="95.6">11</text><text x="-2.4" y="104.6">12</text>
+      <text x="-2.4" y="113.6">13</text><text x="-2.4" y="122.6">14</text><text x="-2.4" y="131.6">15</text><text x="-2.4" y="140.6">16</text>
+    </g>
+    <!-- frame -->
+    <rect x="-0.5" y="-0.5" width="145" height="145" fill="none" stroke="#1A1E2A" stroke-width="1.25"/>
+    <!-- registration ticks -->
+    <g stroke="#6C6E70" stroke-width="0.55">
+      <line x1="-2.9" y1="-0.5" x2="-5.9" y2="-0.5"/><line x1="-0.5" y1="-2.9" x2="-0.5" y2="-5.9"/>
+      <line x1="144.9" y1="-0.5" x2="147.9" y2="-0.5"/><line x1="144.5" y1="-2.9" x2="144.5" y2="-5.9"/>
+      <line x1="-2.9" y1="144.5" x2="-5.9" y2="144.5"/><line x1="-0.5" y1="144.9" x2="-0.5" y2="147.9"/>
+      <line x1="144.9" y1="144.5" x2="147.9" y2="144.5"/><line x1="144.5" y1="144.9" x2="144.5" y2="147.9"/>
+    </g>
+  </g>
+
+  <!-- 01 machines table -->
+  <line x1="14" y1="203.5" x2="196" y2="203.5" stroke="#C0BFB8" stroke-width="0.35"/>
+  <text x="14" y="209.2" font-size="2.5" fill="#56585A" font-family="Consolas, monospace" letter-spacing="0.4">01 · YOUR MACHINES — one row per blue box (box 1 = the box you marked 1) · ON: 1 = running, 0 = stopped</text>
+  <g font-size="2.25" fill="#7A7A75" font-family="Consolas, monospace" letter-spacing="0.3">
+    <text x="17" y="215.4">BOX</text>
+    <text x="38" y="215.4">LOAD %</text>
+    <text x="68" y="215.4">TEMP °C</text>
+    <text x="98" y="215.4">SCRAP %</text>
+    <text x="128" y="215.4">POWER kW</text>
+    <text x="156" y="215.4">ON? 1/0</text>
+  </g>
+  <g>
+    <!-- row 1 -->
+    <text x="18.5" y="224.6" font-size="3.2" font-weight="700" fill="#2C303A">1</text>
+    <rect x="36" y="218.6" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="66" y="218.6" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="96" y="218.6" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="126" y="218.6" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="155" y="218.6" width="14" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <!-- row 2 -->
+    <text x="18.5" y="234.1" font-size="3.2" font-weight="700" fill="#2C303A">2</text>
+    <rect x="36" y="228.1" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="66" y="228.1" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="96" y="228.1" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="126" y="228.1" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="155" y="228.1" width="14" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <!-- row 3 -->
+    <text x="18.5" y="243.6" font-size="3.2" font-weight="700" fill="#2C303A">3</text>
+    <rect x="36" y="237.6" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="66" y="237.6" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="96" y="237.6" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="126" y="237.6" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="155" y="237.6" width="14" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <!-- row 4 -->
+    <text x="18.5" y="253.1" font-size="3.2" font-weight="700" fill="#2C303A">4</text>
+    <rect x="36" y="247.1" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="66" y="247.1" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="96" y="247.1" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="126" y="247.1" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="155" y="247.1" width="14" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <!-- row 5 -->
+    <text x="18.5" y="262.6" font-size="3.2" font-weight="700" fill="#2C303A">5</text>
+    <rect x="36" y="256.6" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="66" y="256.6" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="96" y="256.6" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="126" y="256.6" width="24" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+    <rect x="155" y="256.6" width="14" height="8" rx="0.8" fill="#FFFFFF" fill-opacity="0.55" stroke="#C0BFB8" stroke-width="0.3"/>
+  </g>
+
+  <!-- 02 cost numbers -->
+  <line x1="14" y1="269" x2="196" y2="269" stroke="#C0BFB8" stroke-width="0.35"/>
+  <text x="14" y="274.6" font-size="2.5" fill="#56585A" font-family="Consolas, monospace" letter-spacing="0.4">02 · YOUR 4 COST NUMBERS — write on the lines (NPR = Nepali rupees)</text>
+  <g font-size="2.15" fill="#7A7A75" font-family="Consolas, monospace" letter-spacing="0.25">
+    <text x="14" y="280.2">DOWNTIME NPR/HR</text>
+    <text x="60" y="280.2">TARIFF NPR/KWH</text>
+    <text x="106" y="280.2">UNITS / HR</text>
+    <text x="152" y="280.2">MARGIN NPR/UNIT</text>
+  </g>
+  <g stroke="#8A8A84" stroke-width="0.35">
+    <line x1="14" y1="287.2" x2="55" y2="287.2"/>
+    <line x1="60" y1="287.2" x2="101" y2="287.2"/>
+    <line x1="106" y1="287.2" x2="147" y2="287.2"/>
+    <line x1="152" y1="287.2" x2="196" y2="287.2"/>
+  </g>
+
+  <!-- footer how -->
+  <text x="14" y="293.6" font-size="2.3" fill="#56585A">Hand this sheet to the team → they photograph it in Paper Twin and type your numbers → you get the 3D twin, the savings and the Excel workbook.</text>
+</svg>
+</div>
+<script>if (location.search.includes('print=1')) window.print();</script>
+</body>
+</html>
