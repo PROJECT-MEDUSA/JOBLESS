@@ -10,6 +10,8 @@ import { VignetteShader } from 'three/examples/jsm/shaders/VignetteShader.js';
 export interface PostPipeline {
   render(): void;
   setSize(width: number, height: number): void;
+  /** Fast mode (P3.7 build reveal): skips the 16-sample GTAO pass while the camera moves fast. */
+  setFast(on: boolean): void;
   dispose(): void;
 }
 
@@ -100,6 +102,10 @@ export function createPostPipeline(
         gradePass.uniforms['seed'].value = (gradePass.uniforms['seed'].value + 17.0) % 1000.0;
         composer.render();
       },
+      setFast(on: boolean) {
+        // GTAO is the heaviest pass (16 samples); skip it during the fast reveal dolly.
+        gtaoPass.enabled = !on;
+      },
       setSize(w: number, h: number) {
         const safeW = Math.max(1, Math.floor(w));
         const safeH = Math.max(1, Math.floor(h));
@@ -122,6 +128,9 @@ export function createPostPipeline(
     return {
       render() {
         renderer.render(scene, camera);
+      },
+      setFast() {
+        /* no post passes in the fallback path */
       },
       setSize() {
         /* handled by renderer.setSize */
