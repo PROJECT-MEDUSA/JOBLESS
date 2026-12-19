@@ -2,7 +2,7 @@
 
 Status: **19 Dec 2026.** This is the lean eval plan for the optional AI layer. It is deliberately small and honest: every number in the results table below is either measured by a command/test in this repo or marked **pending live run**. No eval number is invented.
 
-Measured unit-test total at this status: **430/430 passed in 24 files** (`npx vitest run`, 19 Dec 2026; includes 33 hosted-proxy tests in `tests/functions-ai.test.ts`). That total is context for the suites below, not an OCR or live-model accuracy number.
+Measured unit-test total at this status: **433/433 passed in 24 files** (`npx vitest run`, 19 Dec 2026; includes 33 hosted-proxy tests in `tests/functions-ai.test.ts`). That total is context for the suites below, not an OCR or live-model accuracy number.
 
 ## What is evaluated
 
@@ -22,6 +22,20 @@ Measured unit-test total at this status: **430/430 passed in 24 files** (`npx vi
   - **median latency** — median ms per slip read (client budget 18 s, gateway budget 45 s).
 - **Protocol:** one run per slip, fixed prompt/model (see `docs/AI_DISCLOSURE.md`), no retries counted as successes; guard rejections counted as failures, not silently dropped.
 - **Why pending:** requires a live Gemini key and the real-slip corpus. No numbers are reported until the run happens.
+
+### 1a. Live smoke run (19 Dec 2026, not the benchmark)
+
+A single-slip smoke test was run with the local gateway (`AI_PROVIDER=gemini`, `gemini-3.5-flash-lite`, key passed as a process env var only) against the **synthetic** `public/samples/detective/night_shift_slip.svg` rendered to PNG. It is **not** the 15-slip benchmark (12 synthetic + 3–5 real handwritten) and does not replace it:
+
+| Check | Result |
+| --- | --- |
+| `shiftloss` pass 1 | HTTP 200, **6,825 ms** gateway (6,875 ms wall), `overall_confidence` 0.98 |
+| `shiftloss` `mode: 'secondlook'` | HTTP 200, **5,151 ms** gateway, same fields |
+| Field exact-match vs the slip's own text | **24/24** (shift date `18 Dec 2026`, shift name `NIGHT`, supervisor `R. Thapa (sample)`, shift length `480`; 4 machines × machine / runtime / output / rejected / kWh) |
+| Browser upload path (`?ai=1`, `#det-slip-file`) | status "Live AI read — 4 machines · 98% overall confidence · 3756 ms", 4 editable rows, no second look needed |
+| Agent (`agent` task) | 3 gateway calls returned HTTP 200 (724 / 2,810 / 2,282 ms), but both final replies were rejected by `guardAgentFinal` (the model returned `brief_en` / `brief_ne` items as plain strings instead of `{text, evidence_ids}` objects) → **fail-closed deterministic brief** shown, as designed |
+
+The full 15-slip benchmark, the real handwritten corpus and the live-gateway agent pass rate remain **pending**. Observed during this run: on a cold software-WebGL boot the main thread blocks for ~5 s, which could make the 1.5 s discovery probe time out and leave the pill "offline" for a healthy gateway; fixed in `src/ai/discovery.ts` (one retry after a timed-out local probe, 3 new tests in `tests/ai-discovery.test.ts`).
 
 ## 2. Agent scenario tests
 
@@ -64,11 +78,12 @@ The same 15 scenarios driven through a **live** gateway (real model, scripted su
 | OCR benchmark (15 slips) | exact-match % | — (pending live run, needs API key) |
 | OCR benchmark (15 slips) | quote-match % | — (pending live run, needs API key) |
 | OCR benchmark (15 slips) | median latency | — (pending live run, needs API key) |
+| Live smoke (1 synthetic slip, not the benchmark) | exact-match / latency | **24/24 fields**, 6,825 ms pass 1 · 5,151 ms second look (19 Dec 2026) |
 | Agent scenarios (15) — deterministic | pass rate | **46/46** in `tests/ai-agent.test.ts` (31 unit + 15 scenarios; mocked model, no network) (19 Dec 2026) |
 | Agent scenarios (15) — live gateway | pass rate | — (pending live run, needs API key) |
 | Prompt-injection red team (15) | pass rate | **15/15** (`npx vitest run tests/ai-redteam.test.ts`, 19 Dec 2026) |
 | Prompt-injection red team (15) | injections succeeded | **0** |
 | Prompt-injection red team (15) | ungrounded rupees in guarded fields | **0** |
-| Unit-test suite (whole repo) | tests passed | **430/430** in 24 files (`npx vitest run`, 19 Dec 2026; incl. `functions-ai` 33) |
+| Unit-test suite (whole repo) | tests passed | **433/433** in 24 files (`npx vitest run`, 19 Dec 2026; incl. `functions-ai` 33) |
 
 When a live run happens, record the date, model, corpus composition and raw output path here — same rule as `docs/PROOF.md`: a number only appears if it came from a command, a test, or a file.

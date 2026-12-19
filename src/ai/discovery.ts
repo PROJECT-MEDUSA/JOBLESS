@@ -18,6 +18,8 @@ export interface AiDiscoveryResult {
 }
 
 const PROBE_TIMEOUT_MS = 1500;
+/** Delay before the single retry of a timed-out local probe (main-thread boot block). */
+const LOCAL_RETRY_DELAY_MS = 250;
 
 /**
  * Hosted endpoint convention: aiRequestTask POSTs `${endpoint}/ai`, so '/api'
@@ -26,22 +28,50 @@ const PROBE_TIMEOUT_MS = 1500;
  */
 const HOSTED_ENDPOINT = '/api';
 
-/** GET a health URL; true only when the gateway reports ok AND a configured key. */
-async function probeHealth(url: string): Promise<boolean> {
+type ProbeResult = 'ok' | 'unhealthy' | 'timeout';
+
+/** GET a health URL; 'ok' only when the gateway reports ok AND a configured key. */
+async function probeHealth(url: string): Promise<ProbeResult> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, PROBE_TIMEOUT_MS);
   try {
     const res = await fetch(url, { method: 'GET', signal: controller.signal });
-    if (!res.ok) return false;
+    if (!res.ok) return 'unhealthy';
     const json: unknown = await res.json();
-    if (!json || typeof json !== 'object' || Array.isArray(json)) return false;
+    if (!json || typeof json !== 'object' || Array.isArray(json)) return 'unhealthy';
     const r = json as Record<string, unknown>;
-    return r.ok === true && r.hasKey === true;
+    return r.ok === true && r.hasKey === true ? 'ok' : 'unhealthy';
   } catch {
-    return false;
+    // A timeout can fire late while the main thread is busy (e.g. the software
+    // WebGL boot block) even though the local gateway answered — the caller
+    // retries once after a short delay in that case.
+    return timedOut ? 'timeout' : 'unhealthy';
   } finally {
     clearTimeout(timer);
   }
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Local probe with one retry when the first attempt timed out. A cold boot can
+ * block the main thread for seconds; the abort timer then wins the race against
+ * an already-arrived response and would otherwise report "offline" for a
+ * healthy gateway. Non-timeout failures (connection refused, bad JSON) are not
+ * retried.
+ */
+async function probeLocal(url: string): Promise<boolean> {
+  const first = await probeHealth(url);
+  if (first === 'ok') return true;
+  if (first !== 'timeout') return false;
+  await delay(LOCAL_RETRY_DELAY_MS);
+  return (await probeHealth(url)) === 'ok';
 }
 
 /** Discover the best available AI endpoint. Never throws; never logs keys. */
@@ -53,11 +83,11 @@ export async function discoverAiEndpoint(): Promise<AiDiscoveryResult> {
 
     const raw = window.__PT_AI_ENDPOINT__;
     const local = typeof raw === 'string' && raw.trim() ? raw.trim().replace(/\/+$/, '') : '';
-    if (local && (await probeHealth(`${local}/ai/health`))) {
+    if (local && (await probeLocal(`${local}/ai/health`))) {
       return { endpoint: local, mode: 'local' };
     }
 
-    if (await probeHealth('/api/ai/health')) {
+    if ((await probeHealth('/api/ai/health')) === 'ok') {
       return { endpoint: HOSTED_ENDPOINT, mode: 'hosted' };
     }
     return offline;

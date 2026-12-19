@@ -22,7 +22,7 @@ Node 20+.
 npm install
 npm run dev                        # http://127.0.0.1:5173
 npm run build && npm run preview   # http://127.0.0.1:4173
-npm test                           # vitest suite: 430 tests in 24 files (engine, export/parity, capture, detective, hosted proxy Function, AI guards + red-team + agent)
+npm test                           # vitest suite: 433 tests in 24 files (engine, export/parity, capture, detective, hosted proxy Function, AI guards + red-team + agent)
 npm run e2e                        # 54 checks; needs preview running + Chrome (CHROME_PATH)
 node scripts/e2e-detective.mjs     # 36 Shift Loss Detective workflow checks (needs preview + Chrome)
 node scripts/ai-perf.mjs           # bundle budget check (entry ≤180 kB, total initial JS+CSS ≤360 kB gzip)
@@ -59,7 +59,7 @@ Live URL: **pending deploy** — the hosted proxy code (`functions/api/ai.ts`, `
 | `src/scene/`, `src/twin.ts`, `src/rail.ts` | 3D twin |
 | `src/export.ts`, `templates/` | 5-sheet Excel export (golden-template patcher) |
 | `src/capture.ts`, `src/dda.ts`, `src/compiler.ts` | sketch rectification, DDA raycast, floor compilation |
-| `tests/` | vitest suite — 430 tests in 24 files: engine, export/parity, capture, detective (`detective` 26, `detective-xlsx` 21, `detective-history` 35, `detective-followup` 28), hosted proxy Function (`functions-ai.test.ts` 33: `/api/ai` + `/api/ai/health`, origin allowlist, body caps, retries, key redaction, rate limit), AI guards + 15-test prompt-injection red-team (`ai-redteam.test.ts`), `ai-agent.test.ts` 46 (31 unit + 15 scenarios), `ai-shiftloss.test.ts` 37, discovery 12 |
+| `tests/` | vitest suite — 433 tests in 24 files: engine, export/parity, capture, detective (`detective` 26, `detective-xlsx` 21, `detective-history` 35, `detective-followup` 28), hosted proxy Function (`functions-ai.test.ts` 33: `/api/ai` + `/api/ai/health`, origin allowlist, body caps, retries, key redaction, rate limit), AI guards + 15-test prompt-injection red-team (`ai-redteam.test.ts`), `ai-agent.test.ts` 46 (31 unit + 15 scenarios), `ai-shiftloss.test.ts` 37, discovery 15 |
 | `scripts/` | e2e checks (`e2e.mjs` 54, `e2e-detective.mjs` 36), bundle budget (`ai-perf.mjs`), sample generators, Excel verification |
 | `docs/` | AI setup/security, sources, proof, runbook, eval plan, claims register |
 

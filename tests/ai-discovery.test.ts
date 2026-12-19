@@ -127,6 +127,66 @@ describe('discoverAiEndpoint — local', () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
     expect(await discoverAiEndpoint()).toEqual({ endpoint: null, mode: 'offline' });
   });
+
+  it('retries a timed-out local probe once and reports local when the retry answers', async () => {
+    stubBrowser({ __PT_AI_ENDPOINT__: 'http://127.0.0.1:8787' });
+    vi.useFakeTimers();
+    let call = 0;
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+      call++;
+      if (call === 1) {
+        return new Promise<never>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+        });
+      }
+      return Promise.resolve(healthOk());
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const pending = discoverAiEndpoint();
+    await vi.advanceTimersByTimeAsync(1500); // first probe aborts while the main thread is blocked
+    await vi.advanceTimersByTimeAsync(250); // retry delay
+    expect(await pending).toEqual({ endpoint: 'http://127.0.0.1:8787', mode: 'local' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls.map(([u]) => u)).toEqual([
+      'http://127.0.0.1:8787/ai/health',
+      'http://127.0.0.1:8787/ai/health',
+    ]);
+  });
+
+  it('does not retry a refused local connection, and falls through to hosted', async () => {
+    stubBrowser({ __PT_AI_ENDPOINT__: 'http://127.0.0.1:8787' });
+    const fetchMock = mockFetch((url) => {
+      if (url === 'http://127.0.0.1:8787/ai/health') throw new Error('ECONNREFUSED');
+      return healthOk();
+    });
+    const result = await discoverAiEndpoint();
+    expect(result).toEqual({ endpoint: '/api', mode: 'hosted' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives up after a second local timeout and falls through to the hosted probe', async () => {
+    stubBrowser({ __PT_AI_ENDPOINT__: 'http://127.0.0.1:8787' });
+    vi.useFakeTimers();
+    const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+      if (url.startsWith('http://127.0.0.1:8787')) {
+        return new Promise<never>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+        });
+      }
+      return Promise.resolve(healthOk());
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const pending = discoverAiEndpoint();
+    await vi.advanceTimersByTimeAsync(1500); // first local probe aborts
+    await vi.advanceTimersByTimeAsync(250); // retry delay
+    await vi.advanceTimersByTimeAsync(1500); // retry aborts too
+    expect(await pending).toEqual({ endpoint: '/api', mode: 'hosted' });
+    expect(fetchMock.mock.calls.map(([u]) => u)).toEqual([
+      'http://127.0.0.1:8787/ai/health',
+      'http://127.0.0.1:8787/ai/health',
+      '/api/ai/health',
+    ]);
+  });
 });
 
 describe('discoverAiEndpoint — guards', () => {
