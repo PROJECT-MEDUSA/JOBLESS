@@ -1,0 +1,101 @@
+/* ============================================================================
+   PAPER TWIN — 13 HUMAN SKIN
+   Additive last-loaded skin: editorial field notebook, not SaaS dashboard.
+   Changes appearance only — no DOM, no IDs, no behaviour, no layout structure.
+   ========================================================================== */
+:root {
+  --human-signal: #B23A1E;          /* muted rust, not neon orange */
+  --human-signal-dark: #8E2C15;
+  --human-serif: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
+  --human-hand: 'Segoe Print', 'Bradley Hand', cursive;
+}
+
+/* 01 — headings: serif, not geometric sans. */
+h1, h2, h3, .brand-name, .stage-head h1, .stage-head h2,
+.hero-title, .hero-name, .title, .wb-title, .sheet-title,
+#stage-capture .cap-title, #stage-twin .twin-title {
+  font-family: var(--human-serif) !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.02em !important;
+}
+
+/* 02 — topbar: flat paper, no SaaS gradient or glow. */
+.app .topbar {
+  background: #F1ECE0 !important;
+  box-shadow: none !important;
+  border-bottom: 1px solid rgba(27,25,21,.28) !important;
+}
+.app .topbar .brand-mark { border-radius: 2px !important; box-shadow: none !important; background: #1D1A15 !important; }
+.app .topbar .steps .step-btn { border-radius: 0 !important; }
+.app .topbar .steps .step-btn:hover,
+.app .topbar .steps li.active .step-btn { background: transparent !important; }
+.app .topbar .steps li.active .step-btn::after { height: 2px !important; border-radius: 0 !important; box-shadow: none !important; animation: none !important; }
+.app .topbar .steps .step-n {
+  border-radius: 0 !important; box-shadow: none !important; background: transparent !important;
+  color: var(--muted) !important; border: 1px solid rgba(27,25,21,.3) !important;
+}
+.app .topbar .steps li.active .step-n {
+  background: var(--human-signal) !important; border-color: var(--human-signal) !important;
+  color: #F7F1E6 !important; box-shadow: none !important;
+}
+.app .topbar .top-actions .btn.primary {
+  background: var(--human-signal) !important;
+  border-color: var(--human-signal-dark) !important;
+  box-shadow: none !important;
+  border-radius: 2px !important;
+}
+.app .topbar .top-actions .btn.primary:hover { background: var(--human-signal-dark) !important; }
+.app .topbar .top-actions .btn.ghost { box-shadow: none !important; border-radius: 2px !important; }
+
+/* 03 — chips/pills: paper stamps, not rounded SaaS tokens. */
+.chip, .pill, .sheet-pill, .seg button, .segment button, .rtabs button,
+.btn, .btn.small, .btn.ghost, .cap-chip, .hero-chip, .lens button {
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+.chip, .hero-chip, .cap-chip { border-style: solid !important; border-width: 1px !important; }
+.chip.on, .chip.active, .hero-chip.on, .seg button.on, .lens button.on {
+  background: var(--human-signal) !important; color: #F7F1E6 !important; border-color: var(--human-signal) !important;
+}
+
+/* 04 — signal colour: everywhere the neon orange showed up. */
+:root { --signal: #B23A1E; --signal-hover: #8E2C15; }
+::selection { background: var(--human-signal) !important; color: #F7F1E6 !important; }
+:focus-visible, body :is(a,button,input,select,textarea,summary,[tabindex],[role=button]):focus-visible {
+  outline-color: var(--human-signal) !important;
+}
+
+/* 05 — panels: flat paper with hairline rule, no stacked shadows. */
+.panel, .total, .worst, .wbo-rm-card, .story-card, .twin-drawer .panel {
+  box-shadow: none !important;
+  border-radius: 2px !important;
+  border: 1px solid rgba(27,25,21,.16) !important;
+}
+.signal, .why-signal { background: var(--human-signal) !important; }
+
+/* 06 — readouts: ink, not orange neon; tabular numbers stay. */
+.hb-val, .hw-burn, .tl-burn, .burn-val, .num, .stat-value,
+#hud-burn-val, .t-val { color: var(--ink) !important; }
+.hb-val.cooled, .hw-burn.cooled { color: var(--human-signal) !important; }
+
+/* 07 — paper grain + faint ruled lines on the canvas. */
+body, .app, .studio {
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 27px, rgba(27,25,21,.025) 27px 28px),
+    var(--pt-grain) !important;
+}
+
+/* 08 — micro-labels: stop shouting in all-caps mono. */
+.eyebrow, .kicker, .meta, .cap, .hint, .brand-sub {
+  font-family: var(--sans) !important;
+  letter-spacing: .02em !important;
+  text-transform: none !important;
+  font-size: 11px !important;
+  color: var(--muted) !important;
+}
+
+/* 09 — small editorial touches: a handwritten note in the capture stage. */
+#stage-capture .panel-head h3::after,
+#stage-export .panel-head h3::after {
+  content: '';
+}

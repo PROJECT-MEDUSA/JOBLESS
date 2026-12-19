@@ -20,6 +20,8 @@ import './styles/09-workbook.css';
 import './styles/10-wb-grid.css';
 import './styles/11-detective.css';
 import './styles/12-polish.css';
+import './styles/13-human-skin.css';
+
 import { SHELL_HTML } from './shell';
 
 import { cornerSnap, groupCells, gridToMap18, lowConfidenceCount, reviewCells, scanPhaseAt } from './capture';
