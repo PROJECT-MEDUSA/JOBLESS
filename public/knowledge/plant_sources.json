@@ -1,0 +1,110 @@
+[
+  {
+    "id": "src-reject-rate-definition",
+    "title": "Reject rate uses good output plus rejected units",
+    "publisher": "Paper Twin methodology note",
+    "kind": "reference",
+    "tags": ["reject-rate", "rejected-units", "good-units", "output", "quality", "definition"],
+    "snippet": "In this app, output units are good units only. Reject rate = rejected units ÷ (output units + rejected units), expressed as a percentage, so the denominator is gross production (good plus rejected). Computing a reject rate from good units alone would overstate the rate.",
+    "note": "Matches rejectRatePct in src/detective/engine.ts."
+  },
+  {
+    "id": "src-nea-tariff-structure",
+    "title": "NEA industrial tariff has time-of-day bands and a demand charge",
+    "publisher": "Paper Twin reference note (NEA / ERC tariff order summary)",
+    "kind": "reference",
+    "tags": ["nea", "tariff", "electricity", "energy", "time-of-day", "tod", "demand-charge", "bill"],
+    "snippet": "NEA's industrial time-of-day tariff bills energy in peak, normal and off-peak bands that depend on the hour, and adds a monthly demand charge based on contracted capacity in kVA. A single flat per-kWh figure is an approximation of this structure, not the published schedule itself.",
+    "note": "See docs/SOURCES.md §2 for the published order reference; no rates are reproduced here."
+  },
+  {
+    "id": "src-average-bill-tariff",
+    "title": "Average bill tariff is an average, not a marginal rate",
+    "publisher": "Paper Twin methodology note",
+    "kind": "reference",
+    "tags": ["tariff", "average", "bill", "demand-charge", "tod", "marginal", "nea", "electricity"],
+    "snippet": "The average bill tariff is calculated as (bill total − demand charge) ÷ kWh. It is an average cost of the electricity billed, not a marginal rate: it excludes time-of-day bands and excludes the demand charge, so it should not be presented as the cost of one extra kWh.",
+    "note": "Engine helper: averageTariffFromBill; label: AVERAGE_TARIFF_LABEL."
+  },
+  {
+    "id": "src-tariff-assumption",
+    "title": "Flat tariff is a labelled assumption when a bill average is unavailable",
+    "publisher": "Paper Twin assumptions register",
+    "kind": "assumption",
+    "tags": ["tariff", "assumption", "flat-rate", "bill", "energy", "unknown"],
+    "snippet": "When the plant has not supplied a bill or tariff, the tariff input stays unknown or is filled with a clearly labelled sample assumption. An unknown tariff is never invented, and any flat figure is shown as an assumption rather than a measured rate.",
+    "note": "Missing cost inputs stay null and are listed for the supervisor."
+  },
+  {
+    "id": "src-downtime-contribution-margin",
+    "title": "Downtime cost is lost contribution margin per hour",
+    "publisher": "Paper Twin assumptions register",
+    "kind": "assumption",
+    "tags": ["downtime", "contribution-margin", "margin", "cost", "stop", "lost-margin"],
+    "snippet": "Downtime cost is the contribution margin lost per hour the line is stopped — not revenue and not total cost. The plant supplies this rate as an explicit assumption; when it is missing the downtime loss stays unknown and is never estimated.",
+    "note": "Priced only for controllable stop minutes."
+  },
+  {
+    "id": "src-controllable-stops",
+    "title": "Breakdown, material wait and changeover are controllable stops",
+    "publisher": "Paper Twin methodology note",
+    "kind": "reference",
+    "tags": ["stops", "controllable", "breakdown", "material-wait", "changeover", "downtime", "stop-reason"],
+    "snippet": "Stop segments with reason breakdown, material_wait or changeover are treated as controllable stops. Their minutes are priced into downtime loss using the plant's downtime rate. Changeover and waiting for material are therefore controllable in the cost model, not external.",
+    "note": "CONTROLLABLE_STOP_REASONS in src/detective/engine.ts."
+  },
+  {
+    "id": "src-external-stops",
+    "title": "Power cuts and planned stops are external and never priced",
+    "publisher": "Paper Twin methodology note",
+    "kind": "reference",
+    "tags": ["stops", "external", "power-cut", "planned", "downtime", "unpriced", "stop-reason"],
+    "snippet": "Stop segments with reason power_cut or planned are external stops. They are shown as minutes in the shift summary but are never priced into downtime loss, because the plant does not control them. No toggle exists to price them.",
+    "note": "EXTERNAL_STOP_REASONS in src/detective/engine.ts."
+  },
+  {
+    "id": "src-unclassified-stops",
+    "title": "Unclassified stop minutes are unpriced and block approval",
+    "publisher": "Paper Twin methodology note",
+    "kind": "reference",
+    "tags": ["stops", "unclassified", "downtime", "approval", "unpriced", "stop-reason"],
+    "snippet": "When a stop segment has an unknown or missing reason it is counted as unclassified. Unclassified minutes are shown but not priced, and they block supervisor approval until someone classifies them.",
+    "note": "Unclassified minutes never fall back to a priced reason."
+  },
+  {
+    "id": "src-observation-only-safety",
+    "title": "Investigation output is observation only — supervisor review required",
+    "publisher": "Paper Twin safety policy",
+    "kind": "safety",
+    "tags": ["safety", "observation-only", "maintenance", "settings", "supervisor", "review", "investigation"],
+    "snippet": "Investigation suggestions and agent briefs are observation-only. They must never instruct anyone to alter machine settings, change parameters, or repair, replace or reset equipment. Any follow-up requires supervisor review and must stay phrased as watching, recounting or recording what is seen.",
+    "note": "Mirrors SUGGESTION_SAFETY and CARD_SAFETY_EN/NE."
+  },
+  {
+    "id": "src-claim-rule",
+    "title": "Claim rule: prior baselines, crossing thresholds and materiality",
+    "publisher": "Paper Twin methodology note",
+    "kind": "reference",
+    "tags": ["claim-rule", "baseline", "thresholds", "materiality", "priors", "anomaly", "evidence"],
+    "snippet": "A repeated or trend claim needs at least three matching prior confirmed baselines plus at least one metric crossing: reject rate at least one percentage point worse and at least one and a half times baseline, downtime at least fifteen minutes worse, or output at least five percent short. Materiality is then checked against the extra cost versus baseline using the engine's registered floor and percentage of baseline cost. Without enough priors the result is no supported anomaly — keep collecting confirmed shifts.",
+    "note": "CLAIM_RULE and THRESHOLDS in src/detective/engine.ts."
+  },
+  {
+    "id": "src-missing-inputs-unknown",
+    "title": "Missing cost inputs stay unknown",
+    "publisher": "Paper Twin assumptions register",
+    "kind": "assumption",
+    "tags": ["unknown", "missing", "cost-inputs", "margin", "tariff", "downtime", "assumption"],
+    "snippet": "Any cost input that the plant has not supplied stays unknown: the engine never guesses a default or substitutes a sample value. A cost change is reported as unknown until the missing inputs are supplied, while the metric comparison can still run.",
+    "note": "missingCostInputs in src/detective/engine.ts."
+  },
+  {
+    "id": "src-synthetic-demo-label",
+    "title": "Synthetic samples and demo plants are labelled synthetic",
+    "publisher": "Paper Twin disclosure policy",
+    "kind": "safety",
+    "tags": ["synthetic", "demo", "labelling", "provenance", "sample", "disclaimer"],
+    "snippet": "Synthetic sample slips, synthetic baselines and demo plants are clearly labelled as synthetic and are not real factory logs. Cost figures computed from sample inputs are modelled estimates, not measured savings, and must be presented with that label wherever they appear.",
+    "note": "See docs/CLAIMS.md §Synthetic-demo labelling."
+  }
+]
