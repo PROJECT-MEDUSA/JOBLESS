@@ -307,6 +307,15 @@ describe('plant_sources corpus and search_sources', () => {
     expect(r1.trace.step).toBe('sources');
     expect(r1.trace.evidence_ids).toEqual(r1.evidence.map((e) => e.id));
 
+    const recommended = toolSearchSources(input, [
+      { name: 'search_sources', arguments: { query: 'reject-rate definition rejected-units good-output' } },
+    ]);
+    expect(recommended.trace.evidence_ids).toContain('E-SRC-src-reject-rate-definition');
+    const claimRule = toolSearchSources(input, [
+      { name: 'search_sources', arguments: { query: 'claim-rule baseline thresholds materiality' } },
+    ]);
+    expect(claimRule.trace.evidence_ids).toContain('E-SRC-src-claim-rule');
+
     const external = toolSearchSources(input, [
       { name: 'search_sources', arguments: { query: 'power cut external' } },
     ]);
@@ -666,6 +675,8 @@ describe('runInvestigation orchestration', () => {
     // Prompts stay within the gateway limits and carry facts/evidence JSON.
     expect(record[0][0].content).toContain('"tool_calls"');
     expect(record[0][1].content).toContain('Deterministic facts (JSON):');
+    expect(record[0][0].content).toContain('reject-rate definition rejected-units good-output');
+    expect(record[0][0].content).toContain('claim-rule baseline thresholds materiality');
     expect(record[1][0].content).toContain('claims, hypothesis, alternatives');
     expect(record[1][0].content).toContain('Required JSON skeleton (every section is an array of object items): {"claims":');
     expect(record[1][0].content).toContain('"brief_en":[{"text":"...","evidence_ids":["..."]}]');

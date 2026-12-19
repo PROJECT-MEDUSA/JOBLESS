@@ -15,7 +15,7 @@ skip them — the demo is stronger for it.
 > tests pass with no gateway running (24 files, including 47 `ai-agent`, 37
 > `ai-shiftloss`, 33 `functions-ai`, 35 `detective-history`, 28
 > `detective-followup`, 29 `ai`, 21 `ai-triage`, 14 `ai-logvision` and 14
-> `ai-guard` tests), and the fresh post-fix E2E results are 54/54 general checks + 36/36 Detective checks; one live-agent smoke also passed with 2 model calls · 8,337 ms, fallback=false and evidence-cited object items. The full 15-scenario live eval remains pending.
+> `ai-guard` tests), and the fresh post-fix E2E results are 54/54 general checks + 36/36 Detective checks; one live-agent smoke also passed with 2 model calls · 8,337 ms, fallback=false and evidence-cited object items. The live suite completed with 6/14 live passes (42.86%) plus 1/1 deliberate offline fallback, 7 provider-quota failures and 1 source-selection miss.
 
 **Setup:** `npm run ai` in one terminal (health shows `hasKey: true`), `npm run
 preview` in another, open `http://127.0.0.1:4173`, PET preset (`1`). Keep
