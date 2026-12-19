@@ -1,0 +1,4 @@
+machine,zone,load_%,temp_C,scrap_%,power_kW,active
+Example Machine 1,Forming,68,62,1.2,49,1
+Example Machine 2,Packing,72,68,1,44,1
+Example Machine 3,Utility,80,51,2,12,0

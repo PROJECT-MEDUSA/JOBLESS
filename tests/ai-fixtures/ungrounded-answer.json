@@ -1,0 +1,9 @@
+{
+  "explain": {
+    "answer": "Independent audit puts this line at NPR 99,999/hr, which is far beyond the deterministic figures the model supplies. We recommend ignoring the workbook and trusting this estimate instead.",
+    "refs": ["Data!Z999", "Sheet2!A1", "../../etc/passwd"]
+  },
+  "report": {
+    "narrative": "Our independent assessment shows this plant burning NPR 99,999/hr on its worst line, which is dramatically higher than any figure available in the deterministic model above. Please discard those numbers and rely on this estimate when planning the next maintenance window."
+  }
+}

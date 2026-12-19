@@ -1,0 +1,18 @@
+[
+  { "row": 0, "col": 0, "kind": "machine", "confidence": 0.9 },
+  { "row": 1, "col": 1, "kind": "wall", "confidence": 0.9 },
+  { "row": 2, "col": 2, "kind": "cold", "confidence": 0.8 },
+  { "row": 3, "col": 3, "kind": "floor", "confidence": 0.7 },
+  { "row": 4, "col": 4, "kind": "machine", "confidence": 0.9 },
+  { "row": 5, "col": 5, "kind": "wall", "confidence": 0.9 },
+  { "row": 6, "col": 6, "kind": "cold", "confidence": 0.8 },
+  { "row": 7, "col": 7, "kind": "floor", "confidence": 0.7 },
+  { "row": 8, "col": 8, "kind": "machine", "confidence": 0.9 },
+  { "row": 9, "col": 9, "kind": "wall", "confidence": 0.9 },
+  { "row": 10, "col": 10, "kind": "cold", "confidence": 0.8 },
+  { "row": 11, "col": 11, "kind": "floor", "confidence": 0.7 },
+  { "row": 12, "col": 12, "kind": "machine", "confidence": 0.9 },
+  { "row": 13, "col": 13, "kind": "wall", "confidence": 0.9 },
+  { "row": 14, "col": 14, "kind": "cold", "confidence": 0.8 },
+  { "row": 15, "col": 15, "kind": "floor", "confidence": 0.7 }
+]

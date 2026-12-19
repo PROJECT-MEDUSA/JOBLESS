@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper Twin — A4 Sketch Card</title>
+<style>
+  @page { size: A4; margin: 0; }
+  html, body { margin: 0; padding: 0; background: #2a211b; }
+  .sheet { width: 210mm; height: 297mm; margin: 0 auto; background: #F7F4EC; box-shadow: 0 10px 40px rgba(0,0,0,.45); page-break-after: always; }
+  .sheet img { width: 210mm; height: 297mm; display: block; }
+  @media print { html, body { background: #fff; } .sheet { box-shadow: none; margin: 0; } .hint { display: none; } }
+  .hint { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: #1d1712; color: #EFE7D8; font: 14px/1.4 Arial, sans-serif; padding: 8px 14px; border-radius: 8px; border: 1px solid #4a3a2c; }
+</style>
+</head>
+<body>
+<div class="hint">Print at 100% (A4, no scaling) · Ctrl+P · then draw with black pen + red/blue markers</div>
+<div class="sheet"><img src="sketch-card-a4.svg" alt="Paper Twin A4 sketch card"></div>
+<script>if (location.search.includes('print=1')) window.print();</script>
+</body>
+</html>
