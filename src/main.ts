@@ -723,6 +723,9 @@ function showAiSketchNote(text: string | null): void {
 
 function maybeProposeAiGrid(): void {
   if (!aiAvailable || !isAiEnabled()) return;
+  // The hosted proxy serves `shiftloss` + `agent` only; on hosted the sketch grid
+  // stays deterministic (no request, no console 400).
+  if (aiMode === 'hosted') return;
   const rectified = cap.analysis?.rectified;
   if (!rectified) return;
   const seq = ++aiSketchSeq;
