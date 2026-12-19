@@ -1,0 +1,84 @@
+{
+  "id": "night-valve-diesel",
+  "label": "Night Shift — Blow Moulder Valve Leak & Diesel Fallback",
+  "source": "offline-sample",
+  "response": {
+    "doc_type": "maintenance_slip",
+    "language": "mixed",
+    "shift": {
+      "date": { "value": "2026-12-19", "confidence": 0.9, "quote": "19/12/2026" },
+      "shift_name": { "value": "Night (22:00–06:00)", "confidence": 0.88, "quote": "Night shift 10pm–6am" },
+      "supervisor": { "value": "R. Yadav", "confidence": 0.85, "quote": "Sup: R. Yadav" }
+    },
+    "entries": [
+      {
+        "asset_name": { "value": "Blow Moulder 1", "confidence": 0.94, "quote": "ब्लो माउल्डर १ — भल्भ लिक" },
+        "asset_id": { "value": 1, "confidence": 0.88, "quote": "M-01" },
+        "load_pct": { "value": 97, "confidence": 0.9, "quote": "97% load" },
+        "temp_c": { "value": 104, "confidence": 0.88, "quote": "104°C (heater band)" },
+        "scrap_pct": { "value": 11, "confidence": 0.86, "quote": "11% scrap" },
+        "kw": { "value": 78, "confidence": 0.85, "quote": "78 kW" },
+        "downtime_min": { "value": 42, "confidence": 0.87, "quote": "भल्भ लिक — heater band, 42 min band" },
+        "status": { "value": "running", "confidence": 0.86, "quote": "चालु (diesel)" },
+        "notes": {
+          "value": "valve leak near heater band, diesel generator running since 22:10",
+          "confidence": 0.86,
+          "quote": "भल्भ लिक — heater band, 42 min band; diesel generator running since 22:10"
+        }
+      },
+      {
+        "asset_name": { "value": "Capsule Press", "confidence": 0.92, "quote": "Capsule Press" },
+        "asset_id": { "value": 2, "confidence": 0.86, "quote": "M-02" },
+        "load_pct": { "value": 73, "confidence": 0.88, "quote": "73% load" },
+        "temp_c": { "value": 72, "confidence": 0.86, "quote": "72°C" },
+        "scrap_pct": { "value": 3, "confidence": 0.85, "quote": "3% scrap" },
+        "kw": { "value": 38, "confidence": 0.87, "quote": "38 kW" },
+        "downtime_min": { "value": 10, "confidence": 0.8, "quote": "10 min" },
+        "status": { "value": "running", "confidence": 0.88, "quote": "चालु" },
+        "notes": { "value": "minor noise on hydraulic pump", "confidence": 0.74, "quote": "minor noise on hydraulic pump" }
+      },
+      {
+        "asset_name": { "value": "Preform QC", "confidence": 0.92, "quote": "Preform QC" },
+        "asset_id": { "value": 3, "confidence": 0.85, "quote": "M-03" },
+        "load_pct": { "value": 66, "confidence": 0.88, "quote": "66% load" },
+        "temp_c": { "value": 43, "confidence": 0.86, "quote": "43°C" },
+        "scrap_pct": { "value": 2, "confidence": 0.84, "quote": "2% scrap" },
+        "kw": { "value": 16, "confidence": 0.86, "quote": "16 kW" },
+        "downtime_min": { "value": 0, "confidence": 0.8, "quote": "0 min" },
+        "status": { "value": "running", "confidence": 0.88, "quote": "चालु" },
+        "notes": { "value": null, "confidence": 0, "quote": "" }
+      },
+      {
+        "asset_name": { "value": "Label Line", "confidence": 0.92, "quote": "Label Line" },
+        "asset_id": { "value": 4, "confidence": 0.85, "quote": "M-04" },
+        "load_pct": { "value": 57, "confidence": 0.87, "quote": "57% load" },
+        "temp_c": { "value": 39, "confidence": 0.85, "quote": "39°C" },
+        "scrap_pct": { "value": 1, "confidence": 0.84, "quote": "1% scrap" },
+        "kw": { "value": 21, "confidence": 0.86, "quote": "21 kW" },
+        "downtime_min": { "value": 0, "confidence": 0.8, "quote": "0 min" },
+        "status": { "value": "running", "confidence": 0.88, "quote": "चालु" },
+        "notes": { "value": null, "confidence": 0, "quote": "" }
+      }
+    ],
+    "events": [
+      {
+        "kind": "valve_leak",
+        "asset_name": { "value": "Blow Moulder 1", "confidence": 0.9, "quote": "ब्लो माउल्डर १ — भल्भ लिक" },
+        "magnitude": { "value": 42, "confidence": 0.84, "quote": "42 min band" },
+        "unit": { "value": "min", "confidence": 0.82, "quote": "42 min band" },
+        "note": { "value": "valve leak near heater band", "confidence": 0.86, "quote": "भल्भ लिक — heater band" }
+      },
+      {
+        "kind": "diesel_fallback",
+        "asset_name": { "value": "Blow Moulder 1", "confidence": 0.82, "quote": "diesel generator running since 22:10" },
+        "magnitude": { "value": 18, "confidence": 0.84, "quote": "18 L/hr" },
+        "unit": { "value": "L/hr", "confidence": 0.86, "quote": "18 L/hr" },
+        "note": { "value": "diesel generator running since 22:10", "confidence": 0.88, "quote": "diesel generator running since 22:10" }
+      }
+    ],
+    "overall_confidence": 0.86,
+    "warnings": [
+      "Handwritten slip — cached offline sample read; verify against the paper before applying."
+    ]
+  }
+}
