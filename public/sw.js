@@ -7,11 +7,12 @@
  *  - activate: drop caches from older versions, claim open clients.
  *  - fetch   : same-origin GET only, never sw.js itself.
  *              navigations -> network-first, fall back to cached /index.html (or /)
+ *              /samples/*  -> network-first, fall back to cache (fresh demo fixtures)
  *              everything else -> cache-first, populate on miss, fall back to cache on error.
  *
  * Bump VERSION whenever public/ (unhashed) files or the shell change.
  */
-const VERSION = 'paper-twin-v4';
+const VERSION = 'paper-twin-v5';
 const CACHE_NAME = VERSION;
 const SW_PATH = new URL(self.location.href).pathname;
 const ORIGIN = self.location.origin;
@@ -34,6 +35,15 @@ const PUBLIC_EXTRA = [
   '/samples/sketch_judge.png',
   '/samples/card_judge.png',
   '/samples/judge_shift_messy.csv',
+  // Shift Loss Detective fixtures. Some demo datasets may not exist yet; the
+  // precache loop below skips any non-ok response, so a 404 is non-fatal.
+  '/samples/detective/night_shift_slip.svg',
+  '/samples/detective/night_shift.json',
+  '/samples/detective/morning_baseline.json',
+  '/samples/detective/demo_baselines/night_1.json',
+  '/samples/detective/demo_baselines/night_2.json',
+  '/samples/detective/demo_baselines/night_3.json',
+  '/samples/detective/next_night_shift.json',
 ];
 const MAX_DISCOVERY = 160;
 
@@ -230,6 +240,36 @@ async function cacheFirst(request) {
   }
 }
 
+/**
+ * Network-first for /samples/* so demo fixtures stay fresh when online; the
+ * cached copy (populated at install or on a previous miss) is the offline
+ * fallback. A failed fetch never throws out of the handler.
+ */
+async function samplesNetworkFirst(request) {
+  const cache = await openCache();
+  try {
+    const res = await fetch(request);
+    if (cache && res && res.ok && res.status === 200) {
+      try {
+        await cache.put(request, res.clone());
+      } catch (err) {
+        /* ignore */
+      }
+    }
+    return res;
+  } catch (err) {
+    if (cache) {
+      try {
+        const hit = await cache.match(request);
+        if (hit) return hit;
+      } catch (matchErr) {
+        /* ignore */
+      }
+    }
+    return offlineResponse();
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -245,6 +285,10 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(networkFirst(request));
+    return;
+  }
+  if (url.pathname.startsWith('/samples/')) {
+    event.respondWith(samplesNetworkFirst(request));
     return;
   }
   event.respondWith(cacheFirst(request));
