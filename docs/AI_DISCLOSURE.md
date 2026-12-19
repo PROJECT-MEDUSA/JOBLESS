@@ -22,3 +22,12 @@ None used (ElevenLabs, Scrimba, gen.xyz, n8n: not used).
 ## Keys
 
 API keys are provided through environment variables only and are never committed to this repository.
+
+## Key rotation
+
+During the event, a **Gemini API key** and an **OpenRouter API key** were shared in team chat. Chat is not a secret store: both keys must be treated as exposed and **rotated / revoked** in their provider consoles, then re-issued only through environment variables. No key value is recorded here or anywhere in this repository.
+
+- Gemini key: rotate/revoke in Google AI Studio → API keys. Rotation time: **(record time here when rotated)**.
+- OpenRouter key: rotate/revoke in OpenRouter → Keys. Rotation time: **(record time here when rotated)**.
+
+Until rotation is recorded, assume the chat-shared keys are compromised; the product path uses only the locally configured gateway key (`docs/AI.md`), and `npm run check:ai-secrets` gates the repo against committed key literals.

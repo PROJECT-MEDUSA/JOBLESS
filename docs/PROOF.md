@@ -223,3 +223,25 @@ Run on the demo laptop with Wi-Fi **off** (airplane mode), stopwatch running:
 - **Gate:** tsc clean, **177/177** unit tests (15 files, re-run 19 Dec 2026), build OK, ai-perf PASS (entry 175.33/180 kB, total 357.34/360 kB), `npm run verify:xlsx` **4/4** in Excel 16.0, sample hashes in `demo-kit/workbooks.sha256` refreshed (37,619–37,767 B).
 
 **Final gate after the five-agent pass:** `tsc` clean · **177/177** unit tests (15 files; re-run 19 Dec 2026) · build OK · ai-perf PASS (entry 175.33/180 kB, total 357.34/360 kB) · `npm run e2e` **53/53** · `npm run verify:xlsx` **4/4** in Excel 16.0 · `verify_e2e_xlsx.ps1` PASSED on the final browser workbook (opened clean, 0 error literals; `ActiveSheet = Dashboard`, 11 named ranges incl. the 5 editable inputs, 6 Dashboard shapes) · bridge selftest **14/14** + UI probe **8/8** · 3D-workbook probe **12/12**. `out/e2e/` screenshots and `docs/*.png` refreshed.
+
+---
+
+## 9. Detective `.xlsx` live-formula recalc proof — PENDING
+
+**Status: to be verified once locally in Excel/LibreOffice; record the edit→recalc result here.** This section is a placeholder, not a result — no numbers are claimed until the check below has actually been run (rule of this file: a number only appears if it came from a command, a test, or a file).
+
+The Detective export (`src/detective/xlsx.ts`, confirmed-shift 2-sheet packet) writes live formulas, not baked values. The proof to record:
+
+1. Export a confirmed-shift Detective `.xlsx` from the app (note the slip origin badge: synthetic sample vs live read).
+2. Open it in desktop Excel or LibreOffice Calc; force a full recalculation.
+3. Edit one input cell (e.g. a rejected-units or tariff input) and confirm the dependent loss formulas recalculate to the same values the deterministic engine (`src/detective/engine.ts`) computes for the edited inputs.
+4. Scan for error literals (`#REF!`, `#NAME?`, `#VALUE!`, `#DIV/0!`) — expect 0.
+
+| Check | Result |
+| --- | --- |
+| Opens clean in Excel / LibreOffice (version recorded) | — (pending local verification) |
+| Edit → full recalc matches engine for edited inputs | — (pending local verification) |
+| Error literals after recalc | — (pending local verification) |
+| Date / tool / file path of the run | — (record here when run) |
+
+Note: the 5-sheet twin workbook's equivalent proof is already closed (§4, Excel COM parity, 18 Dec 2026); this section covers the **Detective** packet specifically. CI deliberately does not run Excel/LibreOffice steps — this check is a local, recorded one.

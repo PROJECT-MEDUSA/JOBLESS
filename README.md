@@ -19,7 +19,7 @@ Node 20+.
 npm install
 npm run dev                        # http://127.0.0.1:5173
 npm run build && npm run preview   # http://127.0.0.1:4173
-npm test                           # vitest (224 tests)
+npm test                           # vitest suite (engine, export/parity, capture, AI guards + red-team)
 npm run e2e                        # needs preview running + Chrome (CHROME_PATH)
 node scripts/e2e-detective.mjs     # detective workflow checks
 ```
@@ -33,6 +33,14 @@ $env:AI_PROVIDER='gemini'; $env:GEMINI_API_KEY='...'; npm run ai
 
 Without the gateway the app is fully offline and deterministic; an uploaded photo is not read (it says so) and the labelled sample or hand entry works.
 
+## Hosted demo
+
+Live URL: **pending deploy** — (record the hosted demo URL here once deployed). Until then, run locally with `npm run demo` (build + preview on `http://127.0.0.1:4173`).
+
+## CI
+
+`.github/workflows/ci.yml` runs on push / PR to `main`: `npm ci` → `tsc --noEmit` → `vitest run` (incl. the AI red-team suite) → `npm run build` → `node scripts/check-ai-secrets.mjs`. No Excel/LibreOffice steps in CI; those proofs are recorded locally in [docs/PROOF.md](docs/PROOF.md).
+
 ## Layout
 
 | Path | What |
@@ -43,7 +51,7 @@ Without the gateway the app is fully offline and deterministic; an uploaded phot
 | `src/scene/`, `src/twin.ts`, `src/rail.ts` | 3D twin |
 | `src/export.ts`, `templates/` | 5-sheet Excel export (golden-template patcher) |
 | `src/capture.ts`, `src/dda.ts`, `src/compiler.ts` | sketch rectification, DDA raycast, floor compilation |
-| `tests/` | vitest suite (224 tests, 18 files) |
+| `tests/` | vitest suite — engine, export/parity, capture, AI guards, and a 15-test prompt-injection red-team suite (`ai-redteam.test.ts`) |
 | `scripts/` | e2e checks, sample generators, Excel verification |
 | `docs/` | AI setup/security, sources, proof, runbook |
 
@@ -51,7 +59,7 @@ Without the gateway the app is fully offline and deterministic; an uploaded phot
 
 - Every plant is a sample. The detective fixtures in `public/samples/detective/` are synthetic and labelled; figures such as NPR +4,249.8 are modelled on labelled example inputs — not measured savings.
 - AI reads the draft and proposes prose only. All money calculations are deterministic (`src/detective/engine.ts`), and the numbers on screen come from the engine.
-- No API keys in the repo. See [docs/AI_DISCLOSURE.md](docs/AI_DISCLOSURE.md) and [docs/PROVENANCE.md](docs/PROVENANCE.md).
+- No API keys in the repo. See [docs/AI_DISCLOSURE.md](docs/AI_DISCLOSURE.md), [docs/PROVENANCE.md](docs/PROVENANCE.md), [docs/CLAIMS.md](docs/CLAIMS.md) (what is and is not claimed) and [docs/AI_EVAL.md](docs/AI_EVAL.md) (eval plan; live OCR/agent numbers pending).
 
 ## Team
 
