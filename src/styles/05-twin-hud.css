@@ -1,0 +1,349 @@
+/* ============================================================================
+   05-twin-hud.css — refinement layer for the Twin stage bottom HUD
+   Loaded AFTER src/styles.css and src/ui/ai-styles.css.
+   Light warm-paper theme only. Adds --pt-* helpers; redefines no existing token.
+   Scoped to: .twin-bottom-dock, #hud-worst, #btn-hud-fix, .twin-railbar,
+   #timeline, .wipe*, .stage-fallback (#twin-fallback).
+   NOTE: main.ts sets NO class / data-attribute on the AI-fix variant of
+   #btn-hud-fix (identical markup, only the label text differs), and JS sets
+   no risk variable on the worst card. So the pulse keys on the enabled state
+   (disabled = "Inside Safe Band"), and no invented risk meter is added.
+   ========================================================================== */
+
+:root {
+  --pt-dock-glass: rgba(250, 248, 244, 0.86);   /* glassy paper dock */
+  --pt-dock-shadow: rgba(27, 25, 21, 0.08);
+  --pt-fix-ink: #FFFDF8;                        /* paper-white on --signal */
+  --pt-fix-halo: rgba(232, 69, 12, 0.42);
+  --pt-track: rgba(27, 25, 21, 0.14);           /* hairline rail track */
+  --pt-tag-paper: rgba(250, 248, 244, 0.94);
+  --pt-lift: 0 2px 10px rgba(232, 69, 12, 0.26);
+}
+
+/* Lets #timeline animate its --fill (set as a % by main.ts) smoothly. */
+@property --fill {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 50%;
+}
+
+/* ------------------------------------------------------------------ DOCK
+   Flex sibling of the top dock; never fixed, so it cannot overlap the
+   .judge-steps overlay (which mounts inside .twin-overlay-tl).
+   No height / padding / gap overrides here: responsive rules in styles.css
+   (64px desktop, auto + wrap on mobile) stay authoritative. */
+.twin-bottom-dock {
+  background-color: var(--surface); /* solid fallback when blur is unsupported */
+  border-top-color: var(--line-strong);
+  box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.7), 0 -10px 28px var(--pt-dock-shadow);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .twin-bottom-dock {
+    background-color: var(--pt-dock-glass);
+    -webkit-backdrop-filter: blur(14px) saturate(1.25);
+    backdrop-filter: blur(14px) saturate(1.25);
+  }
+}
+
+/* ------------------------------------------------------------------ WORST CARD
+   No bar element and no JS-set risk variable exist -> hierarchy is carried
+   by type + the existing left accent, not an invented meter. */
+#hud-worst {
+  row-gap: 2px;
+  border-left-color: var(--signal);
+  background-image: linear-gradient(90deg, rgba(232, 69, 12, 0.09) 0%, rgba(232, 69, 12, 0) 68%);
+}
+.hud-worst .hw-top { gap: 6px; }
+.hud-worst .hw-kicker {
+  color: var(--danger-text);
+  font-weight: 600;
+  letter-spacing: 0.11em;
+}
+.hud-worst .hw-risk {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--danger-text);
+  color: var(--pt-fix-ink);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.hud-worst .hw-name {
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+.hud-worst .hw-burn {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.hud-worst .hw-cause {
+  color: var(--muted);
+  line-height: 1.35;
+}
+.hud-worst .hw-acts { gap: 8px; }
+#btn-hud-focus {
+  border-color: var(--line-strong);
+  color: var(--muted);
+  font-weight: 600;
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease);
+}
+#btn-hud-focus:hover {
+  background: var(--surface-2);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------------ KILL-SHOT BUTTON
+   Solid --signal, paper-white label, bold, tall, unmistakable primary.
+   No pseudo-elements on the button: label text from JS is never covered. */
+#btn-hud-fix {
+  position: relative;
+  min-height: 40px;
+  background-color: var(--signal);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(0, 0, 0, 0.10) 100%);
+  border-color: var(--signal-hover);
+  color: var(--pt-fix-ink);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 1px rgba(92, 24, 0, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), var(--pt-lift);
+  touch-action: manipulation;
+  transition: transform 140ms var(--ease), background-color 160ms var(--ease),
+    filter 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+#btn-hud-fix:hover:not([disabled]) {
+  background-color: var(--signal-hover);
+  filter: brightness(1.05) saturate(1.04);
+  transform: translateY(-1px);
+}
+#btn-hud-fix:active:not([disabled]) {
+  background-color: var(--signal-hover);
+  filter: brightness(0.95);
+  transform: translateY(1px) scale(0.985);
+}
+#btn-hud-fix:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+#btn-hud-fix[disabled] {
+  background-color: var(--surface-2);
+  background-image: none;
+  border-color: var(--line);
+  color: var(--muted);
+  font-weight: 600;
+  text-shadow: none;
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+/* Soft pulsing halo while the fix is actionable. Judge mode sets an inline
+   glow + data-judge-next="1" (main.ts glowJudgeTarget) -> pause ours then. */
+@keyframes pt-fix-pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--pt-fix-halo), var(--pt-lift), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+  62% {
+    box-shadow: 0 0 0 8px rgba(232, 69, 12, 0), var(--pt-lift), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(232, 69, 12, 0), var(--pt-lift), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #btn-hud-fix:not([disabled]):not([data-judge-next="1"]) {
+    animation: pt-fix-pulse 2.4s ease-out infinite;
+  }
+}
+
+/* ------------------------------------------------------------------ RAILBAR */
+.play-btn {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(27, 25, 21, 0.08);
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease),
+    color 160ms var(--ease), transform 120ms var(--ease), box-shadow 160ms var(--ease);
+}
+.play-btn:hover {
+  background: var(--surface);
+  border-color: var(--signal);
+  color: var(--signal);
+  box-shadow: 0 0 0 3px var(--signal-soft), 0 1px 2px rgba(27, 25, 21, 0.1);
+}
+.play-btn:active { transform: scale(0.94); }
+
+.time-labels { letter-spacing: 0.09em; }
+.time-labels > span:first-child { color: var(--faint); font-weight: 600; }
+.time-labels #t-label { color: var(--muted); }
+.time-labels #t-label b { color: var(--ink); font-weight: 700; }
+
+/* Hairline track, --signal fill (driven by --fill), smooth width. */
+#timeline { transition: --fill 140ms linear; }
+#timeline::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--signal) 0 var(--fill), var(--pt-track) var(--fill) 100%);
+}
+#timeline::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5.5px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--signal);
+  box-shadow: 0 0 0 2px rgba(232, 69, 12, 0.16), 0 1px 3px rgba(27, 25, 21, 0.25);
+  transition: transform 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+#timeline:hover::-webkit-slider-thumb { transform: scale(1.12); }
+#timeline:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--signal);
+}
+#timeline::-moz-range-track { height: 3px; border-radius: 999px; background: var(--pt-track); }
+#timeline::-moz-range-progress { height: 3px; border-radius: 999px; background: var(--signal); }
+#timeline::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--signal);
+  box-shadow: 0 0 0 2px rgba(232, 69, 12, 0.16);
+}
+#timeline:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--signal);
+}
+
+.speed-select {
+  background: var(--surface-2);
+  font-weight: 600;
+  transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
+}
+.speed-select:hover { border-color: var(--signal); background: var(--surface); }
+
+.rail-telemetry { line-height: 1.25; }
+.rail-telemetry #hud-mode { gap: 5px; font-weight: 700; }
+.rail-telemetry #hud-mode::before {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 0 2px var(--signal-soft);
+}
+
+/* ------------------------------------------------------------------ WIPE / COMPARE */
+.wipe::before {
+  width: 2px;
+  background: var(--signal);
+  box-shadow: 0 0 0 1px rgba(255, 253, 248, 0.9), 0 0 16px rgba(232, 69, 12, 0.55);
+}
+.wipe-tag {
+  padding: 6px 11px;
+  border-radius: 999px;
+  letter-spacing: 0.09em;
+  box-shadow: 0 2px 8px rgba(27, 25, 21, 0.22);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.wipe-tag.wl {
+  background: var(--pt-tag-paper);
+  color: var(--ink);
+  border-color: rgba(27, 25, 21, 0.22);
+}
+.wipe-tag.wr {
+  background: var(--signal);
+  border-color: var(--signal-hover);
+  color: #1B0E08;
+  box-shadow: 0 2px 10px rgba(232, 69, 12, 0.38);
+}
+.wipe-handle {
+  background: var(--surface);
+  border-color: var(--signal);
+  color: var(--signal-hover);
+  cursor: grab;
+  touch-action: none;
+  box-shadow: 0 0 0 1px rgba(255, 253, 248, 0.85), 0 4px 10px rgba(27, 25, 21, 0.28),
+    0 14px 34px rgba(27, 25, 21, 0.32);
+  transition: transform 140ms var(--ease), box-shadow 160ms var(--ease), background-color 160ms var(--ease);
+}
+.wipe-handle:hover {
+  background: var(--paper);
+  transform: translate(-50%, -50%) scale(1.07);
+  box-shadow: 0 0 0 1px rgba(255, 253, 248, 0.9), 0 0 0 6px var(--signal-soft),
+    0 16px 38px rgba(27, 25, 21, 0.36);
+}
+.wipe-handle:active {
+  cursor: grabbing;
+  background: var(--console);
+  transform: translate(-50%, -50%) scale(1.02);
+}
+.wipe-handle:focus-visible {
+  outline: none;
+  background: var(--paper);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--signal), 0 14px 34px rgba(27, 25, 21, 0.32);
+}
+.wipe-handle i { font-size: 17px; font-weight: 700; letter-spacing: -0.05em; }
+
+/* ------------------------------------------------------------------ FALLBACK (#twin-fallback)
+   JS injects light inline text (#F4F2ED) onto the light paper stage; the
+   !important overrides restore legible ink. Display is never touched here. */
+.stage-fallback {
+  background-color: var(--void);
+  background-image: radial-gradient(120% 90% at 50% 0%, rgba(250, 248, 244, 0.85), rgba(228, 223, 213, 0) 70%);
+}
+.stage-fallback > div {
+  max-width: 440px;
+  padding: 18px 22px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-top: 3px solid var(--amber);
+  border-radius: var(--radius);
+  box-shadow: 0 14px 36px rgba(27, 25, 21, 0.14);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: left;
+}
+.stage-fallback strong {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink) !important;
+}
+.stage-fallback span { color: var(--muted) !important; }
+
+/* ------------------------------------------------------------------ RESPONSIVE
+   Mirrors styles.css breakpoints so later-cascade rules never shrink tap
+   targets or push the dock wider than 390px. */
+@media (max-width: 860px) {
+  #btn-hud-fix {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 11.5px;
+    letter-spacing: 0.01em;
+  }
+  .wipe-tag { top: 10px; padding: 5px 9px; }
+  .wipe-tag.wl { left: 8px; }
+  .wipe-tag.wr { right: 8px; }
+}
+@media (max-width: 560px) {
+  #btn-hud-fix { padding: 0 11px; font-size: 12px; }
+  .wipe-tag { max-width: calc(50% - 14px); overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* ------------------------------------------------------------------ REDUCED MOTION */
+@media (prefers-reduced-motion: reduce) {
+  #btn-hud-fix,
+  #btn-hud-fix:not([disabled]) { animation: none !important; }
+  .play-btn:active,
+  #btn-hud-fix:hover:not([disabled]),
+  #btn-hud-fix:active:not([disabled]) { transform: none; }
+  .wipe-handle:hover,
+  .wipe-handle:active { transform: translate(-50%, -50%); }
+}

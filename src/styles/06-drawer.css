@@ -1,0 +1,287 @@
+/* ============================================================================
+   PAPER TWIN · 06-DRAWER.CSS — refinement layer for the Twin drawer
+   Loaded after styles.css + ui/ai-styles.css. Every selector is scoped to
+   .twin-drawer. Adds --pt-* helpers only; never redefines theme tokens and
+   never touches [hidden], .rtab-panel display state, drawer width/visibility,
+   or any id / JS-queried class.
+   ========================================================================== */
+
+/* Helpers + scrollbars ----------------------------------------------------- */
+.twin-drawer {
+  --pt-signal-soft: rgba(232, 69, 12, 0.09);
+  --pt-signal-line: rgba(232, 69, 12, 0.34);
+  --pt-amber-soft: rgba(169, 101, 0, 0.08);
+  --pt-amber-line: rgba(169, 101, 0, 0.34);
+  --pt-danger-soft: rgba(201, 50, 26, 0.08);
+  --pt-danger-line: rgba(201, 50, 26, 0.34);
+  --pt-ok-soft: rgba(16, 128, 79, 0.10);
+  --pt-ok-line: rgba(16, 128, 79, 0.34);
+  --pt-ink-soft: rgba(27, 25, 21, 0.06);
+  --pt-shadow-1: 0 1px 2px rgba(27, 25, 21, 0.08);
+  --pt-shadow-2: 0 2px 6px rgba(27, 25, 21, 0.11);
+  --pt-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+.twin-drawer .rtab-panels { scrollbar-color: rgba(27, 25, 21, 0.26) transparent; }
+.twin-drawer .rtab-panels::-webkit-scrollbar-thumb { background: rgba(27, 25, 21, 0.24); border-radius: 999px; }
+.twin-drawer .rtab-panels::-webkit-scrollbar-thumb:hover { background: rgba(27, 25, 21, 0.36); }
+
+/* Drawer masthead ---------------------------------------------------------- */
+.twin-drawer .drawer-head { background: linear-gradient(180deg, var(--surface), var(--surface-2)); }
+.twin-drawer .drawer-title { display: inline-flex; align-items: center; gap: 7px; letter-spacing: 0.13em; }
+.twin-drawer .drawer-title::before {
+  content: ''; flex: none; width: 6px; height: 6px; border-radius: 1px;
+  background: var(--signal); box-shadow: 0 0 0 2px var(--pt-signal-soft);
+}
+
+/* 1 · Tabs: pill lift, sliding underline, focus ring, optional count pill -- */
+.twin-drawer .rtabs {
+  position: relative; gap: 3px; padding: 8px 10px 9px;
+  background: linear-gradient(180deg, var(--surface-2), var(--console));
+  border-bottom: 1px solid var(--line-strong); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.twin-drawer .rtab {
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center;
+  gap: 5px; min-width: 0; padding: 0 8px; background: transparent;
+  border: 1px solid transparent; border-radius: var(--radius-sm); color: var(--muted);
+  font-family: var(--mono); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: 0.04em; line-height: 1;
+  white-space: nowrap; overflow-wrap: normal; word-break: keep-all; cursor: pointer;
+  transition: background 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease), box-shadow 220ms var(--ease), transform 220ms var(--ease);
+}
+.twin-drawer .rtab:hover { color: var(--ink); background: rgba(250, 248, 244, 0.58); border-color: var(--line); }
+.twin-drawer .rtab:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; z-index: 3; }
+.twin-drawer .rtab.active,
+.twin-drawer .rtab[aria-selected="true"] {
+  color: var(--ink); background: var(--surface); border-color: var(--line-strong);
+  box-shadow: var(--pt-shadow-2), var(--pt-highlight); transform: translateY(-1px);
+}
+.twin-drawer .rtab::before {
+  content: ''; position: absolute; left: 11px; right: 11px; bottom: 4px; height: 2px; border-radius: 2px;
+  background: var(--signal); opacity: 0; transform: scaleX(0.25); pointer-events: none;
+  transition: opacity 160ms var(--ease), transform 240ms var(--ease);
+}
+.twin-drawer .rtab.active::before,
+.twin-drawer .rtab[aria-selected="true"]::before { opacity: 1; transform: scaleX(1); }
+.twin-drawer .rtab:active { transform: translateY(1px); box-shadow: var(--pt-highlight); }
+.twin-drawer .rtab .count,
+.twin-drawer .rtab .badge,
+.twin-drawer .rtab[data-count]:not([data-rtab="xray"])::after {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 16px; height: 16px;
+  padding: 0 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); color: var(--muted);
+  font: 600 9.5px/1 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: 0;
+}
+.twin-drawer .rtab[data-count]:not([data-rtab="xray"])::after { content: attr(data-count); }
+.twin-drawer .rtab:is(.active, [aria-selected="true"]) :is(.count, .badge),
+.twin-drawer .rtab:is(.active, [aria-selected="true"])[data-count]:not([data-rtab="xray"])::after {
+  border-color: var(--pt-signal-line); background: var(--pt-signal-soft); color: var(--signal-hover);
+}
+
+/* 2 · Totals: one hairline-divided ledger strip with dot markers ----------- */
+.twin-drawer .totals {
+  gap: 0; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line-strong);
+  border-radius: var(--radius); box-shadow: var(--pt-shadow-1), var(--pt-highlight);
+}
+.twin-drawer .total { position: relative; min-width: 0; padding: 9px 8px 10px; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.twin-drawer .total + .total { border-left: 1px solid var(--line); }
+.twin-drawer .total.hot { background: linear-gradient(180deg, var(--pt-signal-soft), transparent 72%); box-shadow: inset 0 2px 0 var(--signal); }
+.twin-drawer .total.cool { background: linear-gradient(180deg, var(--pt-amber-soft), transparent 72%); box-shadow: inset 0 2px 0 var(--amber); }
+.twin-drawer .t-lbl { display: flex; align-items: center; gap: 5px; color: var(--muted); font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: 0.06em; line-height: 1.2; white-space: nowrap; }
+.twin-drawer .t-lbl::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); box-shadow: 0 0 0 2px var(--pt-ink-soft); }
+.twin-drawer .total.hot .t-lbl::before { background: var(--signal); box-shadow: 0 0 0 2px var(--pt-signal-soft); }
+.twin-drawer .total.cool .t-lbl::before { background: var(--amber); box-shadow: 0 0 0 2px var(--pt-amber-soft); }
+.twin-drawer .t-val {
+  margin-top: 4px; color: var(--ink); font-family: var(--mono); font-size: clamp(12px, 3.6vw, 14px); font-weight: 700;
+  font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; letter-spacing: -0.035em; line-height: 1.2; white-space: nowrap;
+}
+.twin-drawer .t-val small,
+.twin-drawer .t-val .unit { color: var(--faint); font-size: 0.72em; font-weight: 500; letter-spacing: 0.02em; }
+
+/* 3 · Worst offender: compact burn-breakdown rows with semantic dot markers - */
+.twin-drawer .worst {
+  position: relative; gap: 9px; padding: 12px 12px 11px; overflow: hidden;
+  background: linear-gradient(180deg, var(--surface-2), var(--console));
+  border: 1px solid var(--line-strong); border-left: 3px solid var(--danger); border-radius: var(--radius);
+  box-shadow: var(--pt-shadow-1), var(--pt-highlight);
+}
+.twin-drawer .w-top { flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.twin-drawer .w-tag {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; border: 1px solid var(--pt-danger-line);
+  border-radius: 999px; background: var(--pt-danger-soft); color: var(--danger-text);
+  font-family: var(--mono); font-size: 9.5px; font-weight: 600; letter-spacing: 0.06em; line-height: 1.2; white-space: nowrap;
+}
+.twin-drawer .w-tag::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--danger); }
+.twin-drawer .w-ptr { color: var(--faint); font-size: 9.5px; letter-spacing: 0.04em; white-space: nowrap; }
+.twin-drawer .w-main { align-items: flex-start; gap: 10px; padding-bottom: 9px; border-bottom: 1px solid var(--line); }
+.twin-drawer .w-name { font-size: 16px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+.twin-drawer .w-zone { margin-top: 3px; color: var(--faint); font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.03em; }
+.twin-drawer .w-burn { min-width: 0; text-align: right; flex: none; }
+.twin-drawer .w-burn .val { font-size: 21px; font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.twin-drawer .w-burn .val small { margin-right: 3px; color: var(--faint); font-size: 9.5px; font-weight: 500; letter-spacing: 0.06em; }
+.twin-drawer .w-burn .unit { margin-top: 3px; color: var(--faint); font-family: var(--mono); font-size: 9px; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
+.twin-drawer .w-bars { gap: 5px; padding: 8px 9px; background: rgba(250, 248, 244, 0.55); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.twin-drawer .wbar { position: relative; gap: 7px; min-height: 16px; padding-left: 10px; }
+.twin-drawer .wbar::before { content: ''; position: absolute; left: 0; top: 50%; width: 5px; height: 5px; border-radius: 50%; background: var(--muted); transform: translateY(-50%); }
+.twin-drawer .wbar:nth-child(1)::before { background: var(--signal); }
+.twin-drawer .wbar:nth-child(2)::before { background: var(--amber); }
+.twin-drawer .wbar:nth-child(3)::before { background: var(--vermilion); }
+.twin-drawer .wbar:nth-child(4)::before { background: var(--danger); }
+.twin-drawer .wbar .lbl { font-size: 9.5px; letter-spacing: 0.05em; color: var(--muted); }
+.twin-drawer .wbar .track { height: 4px; border-radius: 999px; background: var(--surface-3); box-shadow: inset 0 0 0 1px rgba(27, 25, 21, 0.05); }
+.twin-drawer .wbar .fill { border-radius: 999px; transition: width 260ms var(--ease); }
+.twin-drawer .wbar .num { font-size: 9.5px; color: var(--muted); }
+.twin-drawer .w-play p { margin: 0 0 9px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.twin-drawer .w-acts .btn { flex: 1 1 auto; }
+.twin-drawer .w-acts .btn.playbook { box-shadow: 0 2px 7px rgba(232, 69, 12, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+
+/* 4 · Diagnostic brief: status dot, segmented bar, hairline footer ---------- */
+.twin-drawer .db-head { align-items: center; gap: 4px 8px; margin-bottom: 8px; padding-bottom: 7px; border-bottom: 1px solid var(--line); }
+.twin-drawer .db-kicker { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--signal); font-size: 10px; letter-spacing: 0.08em; line-height: 1.3; }
+.twin-drawer .db-kicker::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 2px var(--pt-signal-soft); }
+.twin-drawer .db-kw { color: var(--muted); font-family: var(--mono); font-size: 10px; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; white-space: nowrap; }
+.twin-drawer .db-copy { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.twin-drawer .db-copy b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.twin-drawer .db-bars { height: 6px; margin: 9px 0 8px; border-radius: 999px; background: var(--console); box-shadow: inset 0 0 0 1px var(--line); }
+.twin-drawer .db-bars i + i { border-left: 2px solid var(--surface-2); }
+.twin-drawer .db-l { background: var(--amber); }
+.twin-drawer .db-t { background: var(--signal); }
+.twin-drawer .db-s { background: var(--faint); }
+.twin-drawer .db-foot { display: flex; align-items: flex-start; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--faint); font-size: 11.5px; line-height: 1.45; }
+.twin-drawer .db-foot::before { content: ''; flex: none; width: 5px; height: 5px; margin-top: 5px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 2px var(--pt-ok-soft); }
+.twin-drawer .db-foot b { color: var(--ok-text); font-family: var(--mono); font-weight: 600; font-variant-numeric: tabular-nums; }
+.twin-drawer .db-empty { padding: 2px 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+/* 5 · Machines: dense table rows, active rail, hover chevron, risk pill ----- */
+.twin-drawer .asset-list { gap: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.twin-drawer .asset-row {
+  position: relative; gap: 7px; padding: 7px 22px 7px 8px; background: transparent;
+  border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+  transition: background 160ms var(--ease), color 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+.twin-drawer .asset-row:last-child { border-bottom-color: transparent; }
+.twin-drawer .asset-row::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px; border-radius: 0 2px 2px 0; background: var(--signal); opacity: 0; transform: scaleY(0.35); pointer-events: none; transition: opacity 160ms var(--ease), transform 220ms var(--ease); }
+.twin-drawer .asset-row::after { content: '\203A'; position: absolute; right: 7px; top: 50%; color: var(--signal); font-family: var(--mono); font-size: 15px; font-weight: 600; line-height: 1; opacity: 0; transform: translate(-3px, -50%); pointer-events: none; transition: opacity 160ms var(--ease), transform 200ms var(--ease); }
+.twin-drawer .asset-row:hover { background: var(--surface-3); }
+.twin-drawer .asset-row:hover::after,
+.twin-drawer .asset-row:focus-visible::after { opacity: 1; transform: translate(0, -50%); }
+.twin-drawer .asset-row:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; z-index: 2; background: var(--surface-2); }
+.twin-drawer .asset-row.selected,
+.twin-drawer .asset-row[aria-selected="true"] { background: linear-gradient(90deg, var(--pt-signal-soft), rgba(232, 69, 12, 0.03)); box-shadow: inset 0 0 0 1px var(--pt-signal-line); }
+.twin-drawer .asset-row.selected::before,
+.twin-drawer .asset-row[aria-selected="true"]::before,
+.twin-drawer .asset-row:hover::before { opacity: 1; transform: scaleY(1); }
+.twin-drawer .asset-row.selected::after,
+.twin-drawer .asset-row[aria-selected="true"]::after { opacity: 1; transform: translate(0, -50%); }
+.twin-drawer .asset-row.offline { opacity: 0.58; }
+.twin-drawer .asset-row .rank { font-size: 10px; font-weight: 600; letter-spacing: 0.02em; color: var(--faint); font-variant-numeric: tabular-nums; }
+.twin-drawer .asset-row.rank-1 .rank { color: var(--signal); }
+.twin-drawer .asset-row .dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line); transition: box-shadow 160ms var(--ease); }
+.twin-drawer .asset-row.selected .dot,
+.twin-drawer .asset-row:hover .dot { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--pt-signal-line); }
+.twin-drawer .a-main { gap: 0; }
+.twin-drawer .a-name { font-size: 12.5px; font-weight: 600; line-height: 1.28; }
+.twin-drawer .a-zone { font-size: 9.5px; line-height: 1.3; letter-spacing: 0.04em; color: var(--faint); }
+.twin-drawer .a-right { gap: 3px; }
+.twin-drawer .a-burn { font-size: 10.5px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; }
+.twin-drawer .a-risk {
+  display: inline-flex; align-items: center; gap: 4px; height: 17px; padding: 0 5px; border: 1px solid var(--line);
+  border-radius: 999px; background: var(--surface); color: var(--muted); font-family: var(--mono);
+  font-size: 9.5px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap;
+}
+.twin-drawer .a-risk .mini { width: 24px; height: 3px; border-radius: 999px; background: var(--surface-3); }
+.twin-drawer .a-risk .mini i { border-radius: 999px; }
+/* JS currently sets .selected (not data-risk); rank-1 gets danger, hooks below are ready if risk levels are exposed. */
+.twin-drawer .asset-row.rank-1 .a-risk,
+.twin-drawer .asset-row[data-risk="danger"] .a-risk { border-color: var(--pt-danger-line); background: var(--pt-danger-soft); color: var(--danger-text); }
+.twin-drawer .asset-row[data-risk="ok"] .a-risk { border-color: var(--pt-ok-line); background: var(--pt-ok-soft); color: var(--ok-text); }
+.twin-drawer .asset-row[data-risk="amber"] .a-risk { border-color: var(--pt-amber-line); background: var(--pt-amber-soft); color: var(--amber); }
+.twin-drawer .asset-row[data-risk="signal"] .a-risk { border-color: var(--pt-signal-line); background: var(--pt-signal-soft); color: var(--signal-hover); }
+.twin-drawer .asset-row.offline .a-risk { border-color: var(--line); background: transparent; color: var(--faint); }
+.twin-drawer .asset-empty { padding: 14px 10px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+/* 6 · Inspector: hairline field groups, paper inputs, mono read-only burn ---- */
+.twin-drawer .inspector-panel .panel-head { align-items: flex-start; gap: 8px; }
+.twin-drawer .inspector-panel .panel-head h3 { flex: 1 1 auto; min-width: 0; }
+.twin-drawer .inspector-panel #insp-cam { flex: 0 1 54%; max-width: 54%; color: var(--faint); font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.03em; line-height: 1.35; text-align: right; white-space: normal; overflow-wrap: anywhere; }
+.twin-drawer .insp-head { gap: 8px; margin-bottom: 10px; padding: 8px 9px; background: var(--console); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: inset 0 1px 2px rgba(27, 25, 21, 0.04); }
+.twin-drawer .who { font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+.twin-drawer .who span { color: var(--signal); font-family: var(--mono); font-size: 11px; font-weight: 600; }
+.twin-drawer .insp-head .tag {
+  display: inline-flex; align-items: center; gap: 5px; flex: none; height: 20px; padding: 0 7px;
+  border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--muted);
+  font-family: var(--mono); font-size: 9.5px; font-weight: 600; letter-spacing: 0.05em; line-height: 1; text-transform: uppercase; white-space: nowrap;
+}
+.twin-drawer .insp-head .tag::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.twin-drawer .insp-head .tag.red { color: var(--danger-text); border-color: var(--pt-danger-line); background: var(--pt-danger-soft); }
+.twin-drawer .insp-head .tag.cool { color: var(--amber); border-color: var(--pt-amber-line); background: var(--pt-amber-soft); }
+.twin-drawer .insp-head .tag.manual { color: var(--muted); border-color: var(--line-strong); background: var(--surface); }
+.twin-drawer .insp-grid { row-gap: 0; column-gap: 10px; }
+.twin-drawer .insp-grid .field { gap: 4px; padding: 7px 0 8px; border-top: 1px solid var(--line); }
+.twin-drawer .insp-grid .field:nth-child(-n+2) { border-top: 0; padding-top: 0; }
+.twin-drawer .insp-grid .field:nth-child(7),
+.twin-drawer .insp-grid .field:nth-child(8) { grid-column: 1 / -1; }
+.twin-drawer .insp-grid .field label { color: var(--faint); font-family: var(--mono); font-size: 9.5px; font-weight: 500; letter-spacing: 0.07em; line-height: 1.2; }
+.twin-drawer .insp-grid .field input,
+.twin-drawer .insp-grid .field select {
+  padding: 0 8px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  color: var(--ink); font-family: var(--mono); font-weight: 500; font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 1px 2px rgba(27, 25, 21, 0.04);
+  transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease), background 160ms var(--ease);
+}
+.twin-drawer .insp-grid .field select { cursor: pointer; }
+.twin-drawer .insp-grid .field input:hover,
+.twin-drawer .insp-grid .field select:hover { border-color: var(--muted); }
+.twin-drawer .insp-grid .field input:focus,
+.twin-drawer .insp-grid .field select:focus { outline: none; border-color: var(--signal); background: var(--surface); box-shadow: 0 0 0 2px var(--pt-signal-soft), inset 0 1px 2px rgba(27, 25, 21, 0.04); }
+.twin-drawer .insp-grid .field input:disabled,
+.twin-drawer .insp-grid .field select:disabled { opacity: 0.45; cursor: not-allowed; }
+.twin-drawer .insp-grid #insp-burn {
+  border: 1px solid var(--line); background: var(--console); color: var(--ink); cursor: default;
+  font-family: var(--mono); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+  box-shadow: inset 0 1px 2px rgba(27, 25, 21, 0.05);
+}
+.twin-drawer .insp-grid #insp-burn:focus { border-color: var(--line); box-shadow: inset 0 1px 2px rgba(27, 25, 21, 0.05); }
+.twin-drawer input[type="range"] { accent-color: var(--signal); }
+
+/* 7 · Paint tools: inset tray, active swatch ring, hairline footer ----------- */
+.twin-drawer .tools { gap: 4px; padding: 4px; margin-bottom: 10px; background: var(--console); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: inset 0 1px 2px rgba(27, 25, 21, 0.05); }
+.twin-drawer .tool { gap: 6px; padding: 0 8px; background: transparent; border: 1px solid transparent; border-radius: calc(var(--radius-sm) + 1px); color: var(--muted); font-weight: 600; letter-spacing: 0.03em; transition: background 160ms var(--ease), border-color 160ms var(--ease), color 160ms var(--ease), box-shadow 180ms var(--ease); }
+.twin-drawer .tool:hover { background: var(--surface-2); border-color: var(--line); color: var(--ink); }
+.twin-drawer .tool:focus-visible { outline: 2px solid var(--signal); outline-offset: 1px; z-index: 2; }
+.twin-drawer .tool.active { background: var(--surface); border-color: var(--signal); color: var(--ink); box-shadow: var(--pt-shadow-1), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
+.twin-drawer .tool .swatch { width: 10px; height: 10px; border-radius: 3px; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line); transition: box-shadow 180ms var(--ease), transform 180ms var(--ease); }
+.twin-drawer .tool:hover .swatch { transform: scale(1.06); }
+.twin-drawer .tool.active .swatch { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--signal); transform: scale(1.08); }
+.twin-drawer .grid-frame { border-color: var(--line-strong); box-shadow: var(--pt-shadow-1), inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
+.twin-drawer .editor-foot { padding-top: 8px; border-top: 1px solid var(--line); }
+.twin-drawer .editor-foot .stat { color: var(--muted); letter-spacing: 0.02em; }
+.twin-drawer .editor-foot .stat b { color: var(--ink); font-weight: 600; }
+
+/* 8 · X-Ray: tactile X-Ray tab (LED + press), bezel, probe readout ---------- */
+.twin-drawer .rtab[data-rtab="xray"]::after {
+  content: ''; position: absolute; top: 6px; right: 6px; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line-strong); pointer-events: none;
+  transition: background 180ms var(--ease), box-shadow 180ms var(--ease), transform 180ms var(--ease);
+}
+.twin-drawer .rtab[data-rtab="xray"]:is(.active, [aria-selected="true"])::after { background: var(--signal); box-shadow: 0 0 0 2px var(--pt-signal-soft), 0 0 7px rgba(232, 69, 12, 0.5); transform: scale(1.1); }
+.twin-drawer .rtab[data-rtab="xray"]:active { transform: translateY(1px) scale(0.99); box-shadow: inset 0 2px 4px rgba(27, 25, 21, 0.14); }
+.twin-drawer .xray-panel .panel-head { margin-bottom: 10px; }
+.twin-drawer .xray-bezel { padding: 9px; background: linear-gradient(180deg, var(--surface-2), var(--console)); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--pt-shadow-1), var(--pt-highlight); }
+.twin-drawer .xray-head { margin-bottom: 7px; color: var(--muted); font-family: var(--mono); font-size: 9.5px; font-weight: 600; letter-spacing: 0.08em; line-height: 1.2; }
+.twin-drawer .xray-wrap { border: 1px solid rgba(27, 25, 21, 0.42); border-radius: var(--radius-sm); box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(250, 248, 244, 0.35); }
+.twin-drawer .xray-foot { margin-top: 8px; padding: 6px 7px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--muted); font-family: var(--mono); font-size: 10px; font-variant-numeric: tabular-nums; line-height: 1.4; overflow-wrap: anywhere; }
+.twin-drawer .xray-foot b { color: var(--amber); font-weight: 600; }
+.twin-drawer .xray-panel > .hint { padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; line-height: 1.55; }
+
+/* 9 · Quick export strip ---------------------------------------------------- */
+.twin-drawer .quick-export { background: linear-gradient(90deg, var(--pt-signal-soft), var(--surface-2) 55%); border-color: var(--line); border-left-color: var(--signal); box-shadow: var(--pt-shadow-1), var(--pt-highlight); }
+.twin-drawer .quick-export .btn.primary { box-shadow: 0 2px 7px rgba(232, 69, 12, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+
+/* Responsive + motion ------------------------------------------------------ */
+@media (max-width: 1366px) and (min-width: 861px) {
+  .twin-drawer .t-val { font-size: 13px; } /* 340px drawer: keep 11-char NPR values inside the strip */
+}
+@media (prefers-reduced-motion: reduce) {
+  .twin-drawer *, .twin-drawer *::before, .twin-drawer *::after {
+    animation-duration: 0.001ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important; scroll-behavior: auto !important;
+  }
+}

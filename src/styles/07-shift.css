@@ -1,0 +1,344 @@
+/* ============================================================================
+   07-shift.css — refinement layer for #stage-shift
+   Loaded after styles.css and ui/ai-styles.css. Owns: CSV dropzone/log, shift
+   log table hooks, parameters, stress, shocks, and judge sheet numbers (.cn-*).
+   Copilot / ROI / alerts / sensitivity / fix-compare / audit / triage are 08.
+   ========================================================================== */
+
+#stage-shift {
+  --pt-shift-hairline: rgba(27, 25, 21, 0.08);
+  --pt-shift-inset: inset 0 1px 2px rgba(27, 25, 21, 0.07);
+  --pt-shift-lift: 0 2px 0 rgba(27, 25, 21, 0.1);
+  --pt-shift-pill: 999px;
+}
+
+/* ------------------------------------------------------------------ CSV DROPZONE */
+#stage-shift .dropzone {
+  gap: 5px; padding: 17px 14px 15px;
+  background: radial-gradient(circle at 50% 0, rgba(232, 69, 12, 0.06), transparent 62%), var(--surface-2);
+  border: 1.5px dashed var(--line-strong); border-radius: var(--radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: background 180ms var(--ease), border-color 180ms var(--ease), box-shadow 180ms var(--ease), transform 140ms var(--ease);
+}
+#stage-shift .dropzone::before {
+  content: '↓'; display: grid; place-items: center; width: 28px; height: 28px; margin-bottom: 3px;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 50%;
+  color: var(--signal); font: 600 14px/1 var(--mono);
+  transition: background 180ms var(--ease), color 180ms var(--ease), border-color 180ms var(--ease), transform 180ms var(--ease);
+}
+#stage-shift .dropzone:hover {
+  background: radial-gradient(circle at 50% 0, rgba(232, 69, 12, 0.09), transparent 62%), var(--surface);
+  border-color: var(--signal); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 2px 0 rgba(232, 69, 12, 0.12);
+}
+#stage-shift .dropzone:hover::before { border-color: var(--signal); transform: translateY(1px); }
+#stage-shift .dropzone:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+#stage-shift .dropzone:active { transform: translateY(1px); }
+/* JS toggles .drag on #csv-drop (main.ts dragover / dragleave / drop). */
+#stage-shift .dropzone.drag {
+  background: var(--signal-soft); border-style: solid; border-color: var(--signal);
+  box-shadow: 0 0 0 3px rgba(232, 69, 12, 0.12), inset 0 0 0 1px rgba(232, 69, 12, 0.22); transform: translateY(-1px);
+}
+#stage-shift .dropzone.drag::before { background: var(--signal); border-color: var(--signal); color: var(--surface); transform: translateY(2px); }
+#stage-shift .dropzone.drag .dz-title { color: var(--signal-hover); }
+#stage-shift .dz-title { font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
+#stage-shift .dz-sub { max-width: 48ch; font-size: 11.5px; line-height: 1.5; color: var(--faint); }
+/* Optional selected-file chip inside the dropzone. */
+#stage-shift .dropzone :is(.file-chip, .dz-file, .csv-file-chip) {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin-top: 4px; padding: 4px 9px;
+  overflow: hidden; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--pt-shift-pill);
+  color: var(--ink); font: 500 10px/1.3 var(--mono); text-overflow: ellipsis; white-space: nowrap;
+}
+#stage-shift .dropzone :is(.file-chip, .dz-file, .csv-file-chip)::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--signal); }
+
+/* Sample-log chips ("PET log", "Cold chain", …). */
+#stage-shift #csv-chips { align-items: center; gap: 6px; margin-top: 10px; }
+#stage-shift #csv-chips .chip {
+  gap: 5px; min-height: 30px; height: auto; padding: 0 11px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--pt-shift-pill);
+  color: var(--muted); font-size: 10px; letter-spacing: 0.04em; touch-action: manipulation;
+  transition: background 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease), transform 120ms var(--ease);
+}
+#stage-shift #csv-chips .chip::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--faint); transition: background 180ms var(--ease); }
+#stage-shift #csv-chips .chip:hover { background: var(--surface); border-color: var(--signal); color: var(--ink); }
+#stage-shift #csv-chips .chip:hover::before, #stage-shift #csv-chips .chip.active::before { background: var(--signal); }
+#stage-shift #csv-chips .chip:active { transform: translateY(1px); background: var(--signal-soft); }
+#stage-shift #csv-chips .chip.active { background: var(--signal-soft); border-color: var(--signal); color: var(--ink); }
+
+/* ---------------------------------------------------------- PASTE CSV / XLSX */
+#stage-shift .paste-import {
+  margin-top: 10px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: var(--radius-sm); transition: border-color 180ms var(--ease), background 180ms var(--ease);
+}
+#stage-shift .paste-import:hover { border-color: var(--line-strong); }
+#stage-shift .paste-import[open] { background: var(--surface); border-color: var(--line-strong); }
+#stage-shift .paste-import > summary {
+  min-height: 38px; padding: 0 12px; color: var(--muted); font-size: 9.5px; font-weight: 600;
+  letter-spacing: 0.08em; touch-action: manipulation; transition: background 180ms var(--ease), color 180ms var(--ease);
+}
+#stage-shift .paste-import > summary:hover { background: rgba(27, 25, 21, 0.035); color: var(--ink); }
+#stage-shift .paste-import > summary::after {
+  content: '+'; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 50%; color: var(--signal); font: 600 12px/1 var(--mono);
+}
+#stage-shift .paste-import[open] > summary::after { content: '−'; border-color: var(--signal); }
+/* Code-like paste surface: mono, soft inner shadow, horizontal scroll inside. */
+#stage-shift #import-paste, #stage-shift .paste-import pre {
+  display: block; width: 100%; max-width: 100%; min-height: 96px; max-height: 42vh; padding: 10px 12px;
+  overflow: auto; background: var(--surface); border: 0; border-bottom: 1px solid var(--line); color: var(--ink);
+  font-family: var(--mono); font-size: 11.5px; font-weight: 500; line-height: 1.6; tab-size: 4; white-space: pre;
+  box-shadow: var(--pt-shift-inset); transition: box-shadow 180ms var(--ease);
+}
+#stage-shift #import-paste { resize: vertical; }
+#stage-shift #import-paste:focus { outline: none; background: var(--surface); box-shadow: inset 0 2px 5px rgba(27, 25, 21, 0.08), inset 0 0 0 1px var(--signal); }
+#stage-shift #import-paste::placeholder { color: var(--faint); opacity: 1; }
+#stage-shift .paste-actions { align-items: center; gap: 8px; padding: 9px 12px; background: var(--surface-2); }
+#stage-shift .paste-actions .btn:not(.ghost) { background: var(--surface); border-color: var(--line-strong); color: var(--ink); touch-action: manipulation; }
+#stage-shift .paste-actions .btn:not(.ghost):hover { background: var(--signal-soft); border-color: var(--signal); color: var(--ink); }
+
+/* CSV merge log (text lines). */
+#stage-shift #csv-log {
+  margin-top: 10px; max-height: 150px; padding: 9px 10px 9px 11px; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--console); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--pt-shift-inset);
+  color: var(--muted); font-family: var(--mono); font-size: 10.5px; font-weight: 500; line-height: 1.65;
+}
+#stage-shift #csv-log .line { position: relative; padding-left: 11px; border-radius: 2px; transition: color 140ms var(--ease); }
+#stage-shift #csv-log .line::before { content: ''; position: absolute; left: 0; top: 0.72em; width: 4px; height: 4px; border-radius: 50%; background: var(--faint); }
+#stage-shift #csv-log .line:hover { color: var(--ink); }
+#stage-shift #csv-log .line.warn { color: var(--amber); }
+#stage-shift #csv-log .line.warn::before { background: var(--amber); }
+#stage-shift #csv-log .line.err { color: var(--danger-text); }
+#stage-shift #csv-log .line.err::before { background: var(--danger); }
+
+/* --------------------------------------------------------------- SHIFT LOG TABLE
+   Hooks: a table placed in #csv-log, or table.shift-log-table / table.log-table
+   inside .shift-log-wrap / .shift-log-scroll / .log-table-wrap. Wide tables
+   scroll inside their own wrapper, never the page. */
+#stage-shift :is(.shift-log-wrap, .shift-log-scroll, .log-table-wrap) {
+  max-width: 100%; max-height: 280px; margin-top: 10px; overflow: auto; overscroll-behavior-x: contain;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); -webkit-overflow-scrolling: touch;
+}
+#stage-shift #csv-log:has(table) { max-height: 260px; padding: 0; overflow: auto; background: var(--surface); }
+#stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) :is(table, table.shift-log-table, table.log-table) {
+  width: 100%; min-width: 540px; border-collapse: separate; border-spacing: 0; color: var(--ink);
+  font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; line-height: 1.35;
+}
+#stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) :is(th, td) {
+  padding: 7px 9px; border-bottom: 1px solid var(--pt-shift-hairline); text-align: left; vertical-align: middle; white-space: nowrap;
+}
+#stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) thead th {
+  position: sticky; top: 0; z-index: 2; background: var(--surface-2); border-bottom: 1px solid var(--line-strong);
+  box-shadow: 0 1px 0 var(--line); color: var(--faint); font-size: 9px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+}
+#stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) tbody tr:nth-child(even) { background: rgba(27, 25, 21, 0.025); }
+#stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) tbody tr:hover { background: var(--signal-soft); }
+#stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) tbody tr:last-child td { border-bottom: 0; }
+#stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) :is(th, td):is(.num, .numeric, .n, [data-num], [align="right"]) { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Status pills: running / idle / fault / hot, using palette vars. */
+#stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) :is(.pill, .status-pill, .log-status, span[data-status]) {
+  display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px 0 6px; background: var(--console);
+  border: 1px solid var(--line-strong); border-radius: var(--pt-shift-pill); color: var(--muted);
+  font: 600 9px/1 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; vertical-align: middle; white-space: nowrap;
+}
+#stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) :is(.pill, .status-pill, .log-status, span[data-status])::before { content: ''; flex: none; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+#stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) :is(.pill, .status-pill, .log-status, span[data-status]):is(.running, [data-status="running"], [data-state="running"]) { background: rgba(16, 128, 79, 0.1); border-color: rgba(16, 128, 79, 0.35); color: var(--ok-text); }
+#stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) :is(.pill, .status-pill, .log-status, span[data-status]):is(.running, [data-status="running"], [data-state="running"])::before { background: var(--ok); }
+#stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) :is(.pill, .status-pill, .log-status, span[data-status]):is(.idle, [data-status="idle"], [data-state="idle"]) { background: var(--surface-2); border-color: var(--line-strong); color: var(--muted); }
+#stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) :is(.pill, .status-pill, .log-status, span[data-status]):is(.idle, [data-status="idle"], [data-state="idle"])::before { background: var(--faint); }
+#stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) :is(.pill, .status-pill, .log-status, span[data-status]):is(.fault, [data-status="fault"], [data-state="fault"]) { background: rgba(201, 50, 26, 0.1); border-color: rgba(201, 50, 26, 0.4); color: var(--danger-text); }
+#stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) :is(.pill, .status-pill, .log-status, span[data-status]):is(.fault, [data-status="fault"], [data-state="fault"])::before { background: var(--danger); }
+#stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) :is(.pill, .status-pill, .log-status, span[data-status]):is(.hot, [data-status="hot"], [data-state="hot"]) { background: var(--signal-soft); border-color: rgba(232, 69, 12, 0.4); color: var(--signal-hover); }
+#stage-shift :is(#csv-log, .shift-log-wrap, .shift-log-scroll, .log-table-wrap) :is(.pill, .status-pill, .log-status, span[data-status]):is(.hot, [data-status="hot"], [data-state="hot"])::before { background: var(--signal); }
+
+/* ------------------------------------------------------------------ PARAMETERS */
+#stage-shift .params-grid { gap: 10px; }
+#stage-shift .params-grid .field {
+  position: relative; gap: 6px; padding: 9px 10px 10px; background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: var(--radius-sm); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: background 180ms var(--ease), border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+}
+#stage-shift .params-grid .field:focus-within { background: var(--surface); border-color: var(--signal); box-shadow: 0 0 0 2px var(--signal-soft), inset 0 1px 0 rgba(255, 255, 255, 0.55); }
+#stage-shift .params-grid .field label { font-size: 9.5px; font-weight: 600; letter-spacing: 0.08em; line-height: 1.2; color: var(--muted); }
+#stage-shift .params-grid input[type="number"] {
+  height: 38px; padding: 0 64px 0 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px;
+  color: var(--ink); font-family: var(--mono); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+  box-shadow: var(--pt-shift-inset); appearance: textfield; -moz-appearance: textfield;
+  transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease), background 160ms var(--ease);
+}
+#stage-shift .params-grid input[type="number"]::-webkit-inner-spin-button, #stage-shift .params-grid input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+#stage-shift .params-grid input[type="number"]:hover { border-color: var(--line-strong); }
+#stage-shift .params-grid input[type="number"]:focus { outline: none; background: var(--surface); border-color: var(--signal); box-shadow: 0 0 0 2px var(--signal-soft), var(--pt-shift-inset); }
+#stage-shift .params-grid input[type="number"]:disabled { opacity: 0.45; cursor: not-allowed; }
+/* Unit suffixes sit inside the input, clear of the digits. */
+#stage-shift .params-grid .field::after {
+  position: absolute; right: 10px; bottom: 10px; height: 38px; display: flex; align-items: center; pointer-events: none;
+  color: var(--faint); font: 500 9px/1 var(--mono); letter-spacing: 0.03em; white-space: nowrap;
+}
+#stage-shift .params-grid .field:nth-child(1)::after { content: 'NPR/hr'; }
+#stage-shift .params-grid .field:nth-child(2)::after { content: 'NPR/kWh'; }
+#stage-shift .params-grid .field:nth-child(3)::after { content: 'units/hr'; }
+#stage-shift .params-grid .field:nth-child(4)::after { content: 'NPR/unit'; }
+#stage-shift .params-grid .field:nth-child(1) input { padding-right: 62px; }
+#stage-shift .params-grid .field:nth-child(2) input { padding-right: 68px; }
+#stage-shift .params-grid .field:nth-child(3) input { padding-right: 64px; }
+#stage-shift .params-grid .field:nth-child(4) input { padding-right: 72px; }
+#stage-shift .params-grid + .hint { margin: 12px 0 0; padding: 8px 10px 8px 12px; background: var(--surface-2); border-left: 2px solid var(--signal); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; font-size: 11.5px; line-height: 1.5; }
+/* Reset affordance hook for the parameters panel. */
+#stage-shift :is(.params-reset, #btn-params-reset, [data-param-reset]) {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; background: transparent;
+  border: 1px solid var(--line-strong); border-radius: var(--pt-shift-pill); color: var(--muted);
+  font: 600 9.5px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; touch-action: manipulation;
+  transition: background 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease), transform 120ms var(--ease);
+}
+#stage-shift :is(.params-reset, #btn-params-reset, [data-param-reset])::before { content: '↺'; color: var(--signal); font-size: 12px; line-height: 1; }
+#stage-shift :is(.params-reset, #btn-params-reset, [data-param-reset]):hover { background: var(--surface-2); border-color: var(--signal); color: var(--ink); }
+#stage-shift :is(.params-reset, #btn-params-reset, [data-param-reset]):active { transform: translateY(1px); }
+#stage-shift :is(.params-reset, #btn-params-reset, [data-param-reset]):disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+/* --------------------------------------------------------------- STRESS / SHOCKS */
+#stage-shift .stress-head { align-items: center; gap: 8px 10px; margin-bottom: 8px; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+#stage-shift .stress-head .hint { flex: 1 1 auto; min-width: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; color: var(--muted); }
+#stage-shift .s-val {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 66px; padding: 3px 8px;
+  background: var(--signal-soft); border: 1px solid rgba(232, 69, 12, 0.35); border-radius: 4px; color: var(--signal-hover);
+  font-family: var(--mono); font-size: 15px; font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums;
+}
+#stage-shift .s-note { flex: 1 1 100%; order: 3; min-width: 0; padding-top: 7px; border-top: 1px dashed var(--line); color: var(--faint); font-family: var(--mono); font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+#stage-shift #stress { margin: 2px 0 12px; }
+/* Range sliders — WebKit + Firefox, driven by the JS-set --fill variable. */
+#stage-shift input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; margin: 0; padding: 0; background: transparent; cursor: pointer; touch-action: manipulation; --fill: 50%; }
+#stage-shift input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: var(--pt-shift-pill); background: linear-gradient(to right, var(--signal) 0 var(--fill), var(--surface-3) var(--fill) 100%); box-shadow: inset 0 1px 1px rgba(27, 25, 21, 0.12), 0 0 0 1px var(--line); }
+#stage-shift input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin-top: -6px; background: var(--ink);
+  border: 2px solid var(--surface); border-radius: 50%; box-shadow: 0 0 0 1.5px var(--signal), 0 2px 5px rgba(27, 25, 21, 0.28);
+  transition: transform 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+#stage-shift input[type="range"]:hover::-webkit-slider-thumb { transform: scale(1.08); }
+#stage-shift input[type="range"]:active::-webkit-slider-thumb { transform: scale(0.94); }
+#stage-shift input[type="range"]:focus-visible { outline: none; }
+#stage-shift input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--signal); }
+#stage-shift input[type="range"]::-moz-range-track { height: 6px; border-radius: var(--pt-shift-pill); background: var(--surface-3); box-shadow: inset 0 1px 1px rgba(27, 25, 21, 0.12), 0 0 0 1px var(--line); }
+#stage-shift input[type="range"]::-moz-range-progress { height: 6px; border-radius: var(--pt-shift-pill); background: var(--signal); }
+#stage-shift input[type="range"]::-moz-range-thumb {
+  width: 18px; height: 18px; background: var(--ink); border: 2px solid var(--surface); border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--signal), 0 2px 5px rgba(27, 25, 21, 0.28); transition: transform 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+#stage-shift input[type="range"]:hover::-moz-range-thumb { transform: scale(1.08); }
+#stage-shift input[type="range"]:active::-moz-range-thumb { transform: scale(0.94); }
+#stage-shift input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--signal); }
+#stage-shift input[type="range"]:disabled { opacity: 0.45; cursor: not-allowed; }
+/* Segmented intensity control hook (if rendered inside the Shift stage). */
+#stage-shift .seg {
+  display: inline-flex; flex-wrap: wrap; align-items: stretch; gap: 2px; max-width: 100%; padding: 3px;
+  background: var(--console); border: 1px solid var(--line-strong); border-radius: var(--pt-shift-pill); box-shadow: inset 0 1px 2px rgba(27, 25, 21, 0.08);
+}
+#stage-shift .seg button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 28px; padding: 0 12px;
+  background: transparent; border: 0; border-radius: var(--pt-shift-pill); color: var(--muted); font-family: var(--sans);
+  font-size: 10px; font-weight: 600; letter-spacing: 0.04em; line-height: 1; text-transform: uppercase; white-space: nowrap;
+  cursor: pointer; touch-action: manipulation; transition: background 160ms var(--ease), color 160ms var(--ease), box-shadow 160ms var(--ease), transform 100ms var(--ease);
+}
+#stage-shift .seg button:hover { background: var(--surface-2); color: var(--ink); }
+#stage-shift .seg button.active, #stage-shift .seg button[aria-pressed="true"] { background: var(--signal); color: #0E0E10; box-shadow: 0 1px 2px rgba(27, 25, 21, 0.2); }
+#stage-shift .seg button:active { transform: translateY(1px); box-shadow: none; }
+#stage-shift .seg button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* Shock scenario cards. */
+#stage-shift .shock-chips { gap: 8px; }
+#stage-shift .shock {
+  position: relative; gap: 3px; padding: 11px 12px 11px 15px; overflow: hidden; background: var(--surface-2);
+  border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  touch-action: manipulation; transition: background 180ms var(--ease), border-color 180ms var(--ease), transform 120ms var(--ease), box-shadow 180ms var(--ease);
+}
+#stage-shift .shock::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--line-strong); transition: background 180ms var(--ease), width 180ms var(--ease); }
+#stage-shift .shock[data-shock="tariff"]::before { background: var(--amber); }
+#stage-shift .shock[data-shock="load"]::before { background: var(--signal); }
+#stage-shift .shock[data-shock="heat"]::before { background: var(--vermilion); }
+#stage-shift .shock[data-shock="scrap"]::before { background: var(--cold); }
+#stage-shift .shock b { font-size: 12px; font-weight: 600; line-height: 1.3; }
+#stage-shift .shock span { font-size: 10.5px; line-height: 1.4; color: var(--faint); }
+#stage-shift .shock:hover { background: var(--surface); border-color: var(--line-strong); box-shadow: var(--pt-shift-lift), inset 0 1px 0 rgba(255, 255, 255, 0.7); transform: translateY(-1px); }
+#stage-shift .shock[data-shock="tariff"]:hover { border-color: var(--amber); }
+#stage-shift .shock[data-shock="load"]:hover { border-color: var(--signal); }
+#stage-shift .shock[data-shock="heat"]:hover { border-color: var(--vermilion); }
+#stage-shift .shock[data-shock="scrap"]:hover { border-color: var(--cold); }
+#stage-shift .shock:active { transform: translateY(1px); box-shadow: none; }
+#stage-shift .shock.active, #stage-shift .shock[aria-pressed="true"] { background: var(--signal-soft); border-color: var(--signal); box-shadow: inset 0 1px 3px rgba(27, 25, 21, 0.1); transform: translateY(1px); }
+#stage-shift .shock.active::before, #stage-shift .shock[aria-pressed="true"]::before { width: 4px; }
+#stage-shift .shock.active b, #stage-shift .shock[aria-pressed="true"] b { color: var(--signal-hover); }
+#stage-shift .shock.active span, #stage-shift .shock[aria-pressed="true"] span { color: var(--muted); }
+#stage-shift .shock.active:hover, #stage-shift .shock[aria-pressed="true"]:hover { transform: translateY(1px); background: var(--signal-soft); border-color: var(--signal); }
+#stage-shift .shock:disabled, #stage-shift .shock[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+#stage-shift .shock:disabled::before, #stage-shift .shock[aria-disabled="true"]::before { opacity: 0.5; }
+#stage-shift .shock:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+#stage-shift .shock-readout {
+  margin-top: 12px; padding: 11px 12px 10px; background: var(--console); border: 1px solid var(--line); border-left: 2px solid var(--signal);
+  border-radius: var(--radius-sm); box-shadow: inset 0 1px 3px rgba(27, 25, 21, 0.06); color: var(--muted); font-size: 11.5px; line-height: 1.45;
+}
+#stage-shift .shock-idle { line-height: 1.55; }
+#stage-shift .shock-idle b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+#stage-shift .sr-tag { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 6px; padding: 3px 7px; background: var(--signal-soft); border: 1px solid rgba(232, 69, 12, 0.35); border-radius: 3px; color: var(--signal-hover); font: 600 9px/1.2 var(--mono); letter-spacing: 0.09em; text-transform: uppercase; }
+#stage-shift .sr-line { flex-wrap: wrap; gap: 2px 12px; padding: 5px 0; border-bottom-color: var(--pt-shift-hairline); font-size: 11px; }
+#stage-shift .sr-line > span:first-child { color: var(--faint); }
+#stage-shift .sr-line b, #stage-shift .sr-line .delta { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#stage-shift .shock-readout .delta.up { color: var(--danger-text); }
+#stage-shift .shock-readout .delta.down { color: var(--ok-text); }
+
+/* ------------------------------------------------------------- JUDGE SHEET NUMBERS (.cn-*) */
+#stage-shift #judge-numbers-mount > .hint { margin-bottom: 10px; font-size: 11.5px; line-height: 1.55; color: var(--muted); }
+#stage-shift .cn-wrap { max-width: 100%; margin-top: 10px; overflow-x: auto; overscroll-behavior-x: contain; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); -webkit-overflow-scrolling: touch; }
+#stage-shift .cn-table { display: grid; gap: 0; min-width: 430px; }
+#stage-shift .cn-head, #stage-shift .cn-row { grid-template-columns: minmax(92px, 1.5fr) repeat(4, minmax(54px, 0.8fr)) 52px; gap: 6px; padding: 7px 8px; }
+#stage-shift .cn-head { padding-top: 8px; padding-bottom: 7px; background: var(--surface-2); border-bottom: 1px solid var(--line-strong); }
+#stage-shift .cn-head span { font: 600 9px/1.2 var(--mono); letter-spacing: 0.08em; color: var(--faint); }
+#stage-shift .cn-head span:not(:first-child) { text-align: center; }
+#stage-shift .cn-row { border-bottom: 1px solid var(--pt-shift-hairline); transition: background 150ms var(--ease), box-shadow 150ms var(--ease); }
+#stage-shift .cn-row:nth-child(even) { background: rgba(27, 25, 21, 0.022); }
+#stage-shift .cn-row:hover { background: var(--signal-soft); }
+#stage-shift .cn-row:focus-within { background: var(--signal-soft); box-shadow: inset 2px 0 0 var(--signal); }
+#stage-shift .cn-row:last-child { border-bottom: 0; }
+#stage-shift .cn-name { font: 600 11.5px/1.3 var(--sans); color: var(--ink); overflow-wrap: anywhere; }
+#stage-shift .cn-row input, #stage-shift .cn-row select {
+  width: 100%; min-width: 0; height: 32px; padding: 0 6px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 4px; color: var(--ink); font-family: var(--mono); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 1px 1px rgba(27, 25, 21, 0.05); transition: border-color 150ms var(--ease), box-shadow 150ms var(--ease), background 150ms var(--ease);
+}
+#stage-shift .cn-row input[type="number"] { text-align: right; appearance: textfield; -moz-appearance: textfield; }
+#stage-shift .cn-row input[type="number"]::-webkit-inner-spin-button, #stage-shift .cn-row input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+#stage-shift .cn-row select { padding: 0 4px; text-align: center; text-align-last: center; cursor: pointer; }
+#stage-shift .cn-row input:hover, #stage-shift .cn-row select:hover { border-color: var(--line-strong); background: var(--surface); }
+#stage-shift .cn-row input:focus, #stage-shift .cn-row select:focus { outline: none; background: var(--surface); border-color: var(--signal); box-shadow: 0 0 0 2px var(--signal-soft), inset 0 1px 1px rgba(27, 25, 21, 0.05); }
+#stage-shift .cn-actions { align-items: center; gap: 8px 12px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+#stage-shift .cn-actions .hint { flex: 1 1 160px; min-width: 0; font-size: 11px; line-height: 1.45; color: var(--faint); }
+#stage-shift #btn-card-apply { touch-action: manipulation; }
+
+/* ------------------------------------------------------------------ MOBILE */
+@media (max-width: 860px) {
+  #stage-shift .dropzone { padding: 15px 12px 14px; }
+  #stage-shift #csv-chips .chip { height: 44px; padding: 0 13px; }
+  #stage-shift .paste-import > summary { min-height: 44px; }
+  #stage-shift .paste-actions .btn { min-height: 44px; }
+  #stage-shift .params-grid input[type="number"] { height: 44px; font-size: 14px; }
+  #stage-shift .params-grid .field::after { height: 44px; }
+  #stage-shift :is(.params-reset, #btn-params-reset, [data-param-reset]) { min-height: 44px; padding: 0 12px; }
+  #stage-shift input[type="range"] { height: 44px; }
+  #stage-shift .seg button { min-height: 44px; }
+  #stage-shift .shock { min-height: 44px; }
+  #stage-shift .cn-row input, #stage-shift .cn-row select { height: 44px; font-size: 13px; }
+  #stage-shift .cn-actions .btn { min-height: 44px; }
+}
+
+/* ------------------------------------------------------------ REDUCED MOTION */
+@media (prefers-reduced-motion: reduce) {
+  #stage-shift .dropzone, #stage-shift .dropzone::before, #stage-shift #csv-chips .chip, #stage-shift #csv-chips .chip::before,
+  #stage-shift .paste-import, #stage-shift .paste-import > summary, #stage-shift #import-paste, #stage-shift #csv-log .line,
+  #stage-shift .params-grid .field, #stage-shift .params-grid input[type="number"], #stage-shift :is(.params-reset, #btn-params-reset, [data-param-reset]),
+  #stage-shift input[type="range"]::-webkit-slider-thumb, #stage-shift input[type="range"]::-moz-range-thumb, #stage-shift .seg button,
+  #stage-shift .shock, #stage-shift .shock::before, #stage-shift .cn-row, #stage-shift .cn-row input, #stage-shift .cn-row select { transition: none; }
+  #stage-shift .dropzone:hover::before, #stage-shift .dropzone:active, #stage-shift .dropzone.drag, #stage-shift #csv-chips .chip:active,
+  #stage-shift .shock:hover, #stage-shift .shock:active, #stage-shift .shock.active, #stage-shift .shock[aria-pressed="true"],
+  #stage-shift .shock.active:hover, #stage-shift .shock[aria-pressed="true"]:hover, #stage-shift .seg button:active { transform: none; }
+  #stage-shift input[type="range"]:hover::-webkit-slider-thumb, #stage-shift input[type="range"]:active::-webkit-slider-thumb,
+  #stage-shift input[type="range"]:hover::-moz-range-thumb, #stage-shift input[type="range"]:active::-moz-range-thumb { transform: none; }
+}
