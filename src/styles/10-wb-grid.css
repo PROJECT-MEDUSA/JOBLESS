@@ -1,0 +1,309 @@
+/* ============================================================================
+   PAPER TWIN — 10 WORKBOOK REFINEMENT LAYER
+   Loaded after src/styles.css and src/ui/ai-styles.css.
+   Scope: sheet pills, Data grid + tracer, Read Me / Dashboard / Map / Path
+   previews, and the Twin View cutaway. Export hero, seal ring, checks, parity,
+   recalc and excel-* belong to the 09 layer and are intentionally untouched.
+   Warm-paper only; adds scoped --pt-* helpers without redefining tokens.
+   ========================================================================== */
+#stage-export {
+  --pt-ring-light: #FFF8F2;
+  --pt-cf-green: #DDEFE4; --pt-cf-amber: #F7E8C6; --pt-cf-red: #F6DAD3;
+  --pt-paper-shadow: 0 1px 0 rgba(255,255,255,.85) inset, 0 18px 34px -26px rgba(27,25,21,.5), 0 2px 4px -2px rgba(27,25,21,.08);
+}
+
+/* ------------------------------------------------------------------ SHEET PILLS */
+/* One swipeable segmented tab bar; pills never wrap onto a second row. */
+#stage-export .wb-strip { align-items: center; gap: 10px 14px; border-bottom: 0; padding-bottom: 2px; }
+#stage-export .wb-sheets {
+  flex: 0 1 auto; min-width: 0; max-width: 100%; display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; padding: 3px;
+  background: var(--console); border: 1px solid var(--line); border-radius: 10px; box-shadow: inset 0 1px 2px rgba(27,25,21,.08);
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+}
+#stage-export .wb-sheets::-webkit-scrollbar { height: 4px; }
+#stage-export .wb-sheets::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; }
+#stage-export .wb-sheets::-webkit-scrollbar-track { background: transparent; }
+#stage-export .wb-sheets .sheet-pill {
+  flex: 0 0 auto; height: 34px; padding: 0 13px; border-radius: 7px; color: var(--muted);
+  font-size: 10.5px; font-weight: 600; letter-spacing: .07em;
+  transition: color 160ms var(--ease), background 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+#stage-export .wb-sheets .sheet-pill:hover { color: var(--ink); background: rgba(250,248,244,.78); }
+#stage-export .wb-sheets .sheet-pill.active {
+  color: var(--pt-on-signal, #0E0E10); background: var(--signal);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 2px 6px -2px rgba(232,69,12,.5);
+}
+#stage-export .wb-sheets .sheet-pill.active:hover { color: var(--pt-on-signal, #0E0E10); background: var(--signal); filter: brightness(.96); }
+#stage-export .wb-sheets .sheet-pill.active::after { content: none; }
+#stage-export .wb-sheets .sheet-pill:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; position: relative; z-index: 2; }
+
+/* ------------------------------------------------------------------ DATA GRID + TRACER */
+#stage-export .wb-scroll {
+  border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 8px 20px -18px rgba(27,25,21,.45);
+}
+#stage-export .wb-grid th, #stage-export .wb-grid td { border-right: 1px solid var(--line); }
+#stage-export .wb-grid th:last-child, #stage-export .wb-grid td:last-child { border-right: 0; }
+#stage-export .wb-grid thead th {
+  background: var(--surface-2); color: var(--ink); border-bottom: 1px solid var(--line-strong);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.65); letter-spacing: .1em;
+}
+#stage-export .wb-grid thead th.col-idx, #stage-export .wb-grid thead th.sticky-col { background: var(--surface-2); }
+#stage-export .wb-grid th span { color: var(--muted); font-weight: 500; }
+#stage-export .wb-grid tbody td.col-idx {
+  background: var(--paper); color: var(--faint); font-family: var(--mono); font-size: 10px; font-weight: 500;
+  font-variant-numeric: tabular-nums; border-right-color: var(--line-strong);
+}
+#stage-export .wb-grid tbody tr:hover td { background: var(--surface-2); }
+#stage-export .wb-grid tbody tr:hover td.col-idx { background: var(--surface-3); color: var(--ink); }
+#stage-export .wb-grid tr.sel td { background: rgba(232,69,12,.065); }
+#stage-export .wb-grid tr.sel td.col-idx {
+  background: var(--signal-soft); color: var(--signal-hover); font-weight: 700; box-shadow: inset 3px 0 0 var(--signal);
+}
+#stage-export .wb-grid td.cell-prec { background: rgba(169,101,0,.11); color: var(--ink); box-shadow: inset 0 0 0 1px rgba(169,101,0,.22); }
+/* Optional conditional-format hooks; ink text stays readable on all three fills. */
+#stage-export .wb-grid td.cf-green, #stage-export .wb-grid td.cell-ok, #stage-export .wb-grid td.cell-good, #stage-export .wb-grid td.good { background: var(--pt-cf-green); color: var(--ink); }
+#stage-export .wb-grid td.cf-amber, #stage-export .wb-grid td.cell-warn, #stage-export .wb-grid td.warn { background: var(--pt-cf-amber); color: var(--ink); }
+#stage-export .wb-grid td.cf-red, #stage-export .wb-grid td.cell-bad, #stage-export .wb-grid td.bad { background: var(--pt-cf-red); color: var(--ink); }
+#stage-export .wb-grid td.cell-on {
+  background: var(--signal-soft); color: var(--ink); outline: 2px solid var(--signal); outline-offset: -2px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.65);
+}
+/* Keep selection, tracer and conditional fills legible while a row is hovered. */
+#stage-export .wb-grid tbody tr.sel:hover td { background: rgba(232,69,12,.085); }
+#stage-export .wb-grid tbody tr.sel:hover td.col-idx { background: var(--signal-soft); color: var(--signal-hover); box-shadow: inset 3px 0 0 var(--signal); }
+#stage-export .wb-grid tbody tr:hover td.cell-prec { background: rgba(169,101,0,.15); color: var(--ink); }
+#stage-export .wb-grid tbody tr:hover td.cell-on, #stage-export .wb-grid tbody tr.sel:hover td.cell-on { background: var(--signal-soft); color: var(--ink); }
+#stage-export .wb-grid tbody tr:hover td.cf-green, #stage-export .wb-grid tbody tr:hover td.cell-ok, #stage-export .wb-grid tbody tr:hover td.cell-good, #stage-export .wb-grid tbody tr:hover td.good { background: var(--pt-cf-green); color: var(--ink); }
+#stage-export .wb-grid tbody tr:hover td.cf-amber, #stage-export .wb-grid tbody tr:hover td.cell-warn, #stage-export .wb-grid tbody tr:hover td.warn { background: var(--pt-cf-amber); color: var(--ink); }
+#stage-export .wb-grid tbody tr:hover td.cf-red, #stage-export .wb-grid tbody tr:hover td.cell-bad, #stage-export .wb-grid tbody tr:hover td.bad { background: var(--pt-cf-red); color: var(--ink); }
+#stage-export .wb-tracer {
+  gap: 10px; padding: 11px 13px; background: linear-gradient(180deg, rgba(255,255,255,.45), transparent), var(--paper);
+  border: 1px solid var(--line); border-left: 3px solid var(--signal); border-radius: 8px;
+}
+#stage-export .wb-formula { align-items: baseline; gap: 8px; padding: 0; background: transparent; border: 0; }
+#stage-export .wb-ref {
+  color: var(--signal-hover); background: var(--surface); border-color: rgba(232,69,12,.4);
+  box-shadow: 0 1px 0 rgba(255,255,255,.8); font-variant-numeric: tabular-nums;
+}
+#stage-export .wb-ref::after { content: '\2192'; margin-left: 6px; color: var(--faint); font-weight: 400; }
+#stage-export #wb-formula { color: var(--ink); font-size: 12px; line-height: 1.55; }
+#stage-export #wb-chain { padding-top: 8px; border-top: 1px dashed var(--line-strong); color: var(--muted); font-size: 11.5px; line-height: 1.55; }
+#stage-export #wb-chain.fcam-live {
+  padding: 7px 10px; background: var(--signal-soft); border-top: 0; border-left: 3px solid var(--signal);
+  border-radius: 5px; color: var(--ink);
+}
+
+/* ------------------------------------------------------------------ WBO PREVIEWS */
+/* Paper sheet base for Read Me, Dashboard, Map, Path and Twin View. */
+#stage-export .wb-other .wbo {
+  position: relative; gap: 16px; padding: clamp(14px, 2.1vw, 24px);
+  background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,0) 120px), var(--surface);
+  border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--pt-paper-shadow);
+}
+#stage-export .wb-other .wbo h3 { font-size: clamp(19px, 2vw, 24px); letter-spacing: -.025em; }
+#stage-export .wb-other .wbo .wbo-chart-title {
+  padding-bottom: 8px; margin-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 13px; letter-spacing: -.005em;
+}
+#stage-export .wb-other .wbo-map-side .wbo-chart-title, #stage-export .wb-other .wbo-path-head .wbo-chart-title { margin-bottom: 0; }
+/* KPI tiles: warm cards, crisp hairline, signal top rule on the hot tile. */
+#stage-export .wb-other .wbo-kpis { gap: 12px; }
+#stage-export .wb-other .wbo-kpi {
+  gap: 4px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 9px;
+  background: linear-gradient(180deg, rgba(255,255,255,.65), rgba(255,255,255,0) 70%), var(--surface-2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 6px 14px -14px rgba(27,25,21,.4);
+}
+#stage-export .wb-other .wbo-kpi.hot { border-color: rgba(232,69,12,.38); border-top: 3px solid var(--signal); }
+#stage-export .wb-other .wbo-kpi b { font-size: clamp(15px, 1.4vw, 18px); font-variant-numeric: tabular-nums; }
+#stage-export .wb-other .wbo-chart, #stage-export .wb-other .wbo-rm-tablewrap, #stage-export .wb-other .wbo-path-scroll {
+  background: rgba(240,236,228,.72); border: 1px solid var(--line); border-radius: 9px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.65);
+}
+#stage-export .wb-other .wbo-chart { padding: 14px 15px; }
+#stage-export .wb-other .wbo-fix { border-radius: 9px; box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+#stage-export .wb-other .wbo-bar-track { height: 10px; border-radius: 4px; background: var(--surface-3); box-shadow: inset 0 1px 2px rgba(27,25,21,.12); }
+#stage-export .wb-other .wbo-bar-track .now { border-radius: 4px; background: linear-gradient(90deg, var(--signal-hover), var(--signal)); }
+#stage-export .wb-other .wbo-bar-row.fixed .wbo-bar-track .now { background: linear-gradient(90deg, var(--ok-text), var(--ok)); }
+#stage-export .wb-other .wbo-bar-row.fixed .wbo-bar-val { color: var(--ok-text); }
+#stage-export .wb-other .wbo-bar-val { font-variant-numeric: tabular-nums; }
+#stage-export .wb-other .wbo-stack { height: 12px; border-radius: 4px; box-shadow: inset 0 1px 2px rgba(27,25,21,.1); }
+/* Read Me: index cards + a stamped sheet-count badge. */
+#stage-export .wb-other .wbo-rm-badge {
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px;
+  box-shadow: 3px 3px 0 var(--surface-3), 0 8px 16px -14px rgba(27,25,21,.4); transform: rotate(-1.25deg);
+}
+#stage-export .wb-other .wbo-rm-cards { gap: 12px; }
+#stage-export .wb-other .wbo-rm-card {
+  background: linear-gradient(180deg, rgba(255,255,255,.55), transparent), var(--surface-2); border: 1px solid var(--line);
+  border-radius: 9px; box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 6px 14px -14px rgba(27,25,21,.35);
+}
+#stage-export .wb-other .wbo-rm-card.on {
+  border-color: rgba(232,69,12,.55); background: linear-gradient(180deg, rgba(255,255,255,.4), transparent), var(--signal-soft);
+  box-shadow: inset 0 3px 0 var(--signal), 0 8px 16px -14px rgba(232,69,12,.45);
+}
+#stage-export .wb-other .wbo-readme .wbo-table tbody tr:nth-child(even) td { background: rgba(240,236,228,.5); }
+#stage-export .wb-other .wbo-readme .wbo-table tbody tr:hover td { background: var(--signal-soft); }
+/* Map: coloured squares with hairline gaps inside a mounted chart frame. */
+#stage-export .wb-other .wbo-map { gap: 22px; align-items: start; }
+#stage-export .wb-other .wbo-map-grid {
+  width: min(100%, 460px); max-width: none; gap: 1px; padding: 8px; background: var(--surface-2);
+  border: 1px solid var(--line-strong); border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 10px 22px -20px rgba(27,25,21,.5);
+}
+#stage-export .wb-other .mg { border-radius: 2px; transition: filter 120ms var(--ease); }
+#stage-export .wb-other .mg:hover { outline: 2px solid var(--ink); outline-offset: -1px; filter: brightness(1.06); }
+#stage-export .wb-other .mg.floor { box-shadow: inset 0 0 0 1px rgba(27,25,21,.04); }
+#stage-export .wb-other .mg.mach { box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+/* Path: numbered rail nodes connected by a hairline spine. */
+#stage-export .wb-other .wbo-path { gap: 12px; }
+#stage-export .wb-other .wbo-path-head { gap: 6px; }
+#stage-export .wb-other .wbo-path-head p { max-width: 74ch; }
+#stage-export .wb-other .wbo-path-scroll .wbo-table thead th { background: var(--surface-2); border-bottom: 1px solid var(--line-strong); }
+#stage-export .wb-other .wbo-path .wbo-table th:first-child, #stage-export .wb-other .wbo-path .wbo-table td:first-child { width: 72px; padding-left: 28px; }
+#stage-export .wb-other .wbo-path .wbo-table tbody tr:hover td { background: rgba(255,255,255,.55); }
+#stage-export .wb-other .wbo-path .wbo-table tbody td:first-child {
+  position: relative; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; border-right: 1px solid var(--line);
+}
+#stage-export .wb-other .wbo-path .wbo-table tbody td:first-child::before {
+  content: ''; position: absolute; left: 11px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%;
+  background: var(--signal); box-shadow: 0 0 0 2px var(--surface-2), 0 0 0 3px rgba(232,69,12,.25);
+}
+#stage-export .wb-other .wbo-path .wbo-table tbody td:first-child::after {
+  content: ''; position: absolute; left: 14.5px; top: calc(50% + 5px); bottom: -50%; width: 1px; background: var(--line-strong);
+}
+#stage-export .wb-other .wbo-path .wbo-table tbody tr:last-child td:first-child::after { content: none; }
+#stage-export .wb-other .wbo-path .wbo-table tbody td:last-child {
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--faint);
+}
+
+/* ------------------------------------------------------------------ TWIN VIEW */
+/* Scoped under #stage-export [data-tv-root] to out-rank the panel's inline
+   <style id="tv-style">. Cell background colours are inline from JS: only
+   box-shadow / transition / filter are added on .tv-cell. */
+#stage-export [data-tv-root] .tv-panel { gap: 16px; min-width: 0; }
+#stage-export [data-tv-root] .tv-head { gap: 14px 20px; align-items: stretch; }
+#stage-export [data-tv-root] .tv-head-copy { flex: 1 1 320px; min-width: 0; }
+#stage-export [data-tv-root] .tv-head h3 { margin: 5px 0 6px; font-size: clamp(20px, 2.2vw, 26px); letter-spacing: -.025em; }
+#stage-export [data-tv-root] .tv-head p { max-width: 68ch; line-height: 1.55; }
+/* Plant burn readout: mono stat with tabular numerals. */
+#stage-export [data-tv-root] .wbo-kpi.tv-burn {
+  flex: 0 1 300px; min-width: 220px; gap: 4px; padding: 12px 14px 13px;
+  background: linear-gradient(180deg, rgba(232,69,12,.09), rgba(255,255,255,.35)), var(--surface);
+  border: 1px solid rgba(232,69,12,.34); border-top: 3px solid var(--signal); border-radius: 10px;
+  box-shadow: 0 10px 22px -18px rgba(27,25,21,.45), inset 0 1px 0 rgba(255,255,255,.75);
+}
+#stage-export [data-tv-root] .wbo-kpi.tv-burn span { font-family: var(--mono); font-size: 9.5px; letter-spacing: .12em; color: var(--signal-hover); }
+#stage-export [data-tv-root] .wbo-kpi.tv-burn b {
+  font-family: var(--mono); font-size: clamp(19px, 2vw, 24px); font-weight: 600; line-height: 1.2; letter-spacing: -.03em;
+  color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+#stage-export [data-tv-root] .wbo-kpi.tv-burn i {
+  font-family: var(--mono); font-size: 10px; line-height: 1.45; color: var(--muted); font-variant-numeric: tabular-nums;
+  white-space: normal; overflow-wrap: anywhere;
+}
+/* Compact control toolbar; active states use --signal with ink text. */
+#stage-export [data-tv-root] .tv-controls {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; padding: 10px 12px;
+  background: linear-gradient(180deg, var(--surface), var(--surface-2)); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.75), 0 8px 18px -16px rgba(27,25,21,.4);
+}
+#stage-export [data-tv-root] .tv-ctl { flex: 1 1 240px; gap: 5px; min-width: 0; }
+#stage-export [data-tv-root] .tv-ctl-lbl { font-size: 9px; letter-spacing: .1em; color: var(--faint); overflow-wrap: anywhere; }
+#stage-export [data-tv-root] .tv-seg {
+  display: inline-flex; flex-wrap: nowrap; gap: 2px; max-width: 100%; padding: 3px; overflow-x: auto; background: var(--console);
+  border: 1px solid var(--line); border-radius: 8px; box-shadow: inset 0 1px 2px rgba(27,25,21,.08);
+  scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+}
+#stage-export [data-tv-root] .tv-btn {
+  flex: 1 0 auto; min-width: 0; min-height: 30px; padding: 5px 9px; border: 1px solid transparent; border-radius: 6px;
+  background: transparent; color: var(--muted); font-family: var(--mono); font-size: 10.5px; font-weight: 600;
+  letter-spacing: .01em; line-height: 1.2; white-space: nowrap; cursor: pointer;
+  transition: background 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease), box-shadow 150ms var(--ease);
+}
+#stage-export [data-tv-root] .tv-btn:hover { color: var(--ink); background: var(--surface); border-color: var(--line); }
+#stage-export [data-tv-root] .tv-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+#stage-export [data-tv-root] .tv-btn.active {
+  color: var(--pt-on-signal, #0E0E10); background: var(--signal); border-color: var(--signal);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 2px 6px -2px rgba(232,69,12,.55);
+}
+#stage-export [data-tv-root] .tv-btn.active:hover { color: var(--pt-on-signal, #0E0E10); background: var(--signal); border-color: var(--signal); filter: brightness(.96); }
+/* [data-tv-fix] reads as an action even when "On" is not selected. */
+#stage-export [data-tv-root] .tv-btn[data-tv-fix] {
+  border-color: var(--signal); background: var(--surface); color: var(--signal-hover);
+  font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+}
+#stage-export [data-tv-root] .tv-btn[data-tv-fix]:hover { border-color: var(--signal-hover); background: var(--signal-soft); color: var(--ink); }
+#stage-export [data-tv-root] .tv-btn[data-tv-fix].active {
+  border-color: var(--signal); background: var(--signal); color: var(--pt-on-signal, #0E0E10);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 2px 8px -2px rgba(232,69,12,.65);
+}
+#stage-export [data-tv-root] .tv-btn[data-tv-fix].active:hover { border-color: var(--signal); background: var(--signal); color: var(--pt-on-signal, #0E0E10); }
+/* Centred square cutaway stage: min(100%, 560px) + aspect-ratio 1. */
+#stage-export [data-tv-root] .tv-body { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 22px; align-items: start; }
+#stage-export [data-tv-root] .tv-grid-wrap { width: 100%; min-width: 0; }
+#stage-export [data-tv-root] .tv-grid {
+  display: flex; flex-direction: column; gap: 1px; width: min(100%, 560px); max-width: none; aspect-ratio: 1; margin-inline: auto;
+  padding: 6px; overflow: hidden; background: var(--ink); border: 1px solid var(--ink); border-radius: 14px;
+  box-shadow: 0 22px 36px -26px rgba(27,25,21,.65), 0 2px 0 rgba(255,255,255,.65), inset 0 0 0 1px rgba(255,255,255,.08);
+}
+#stage-export [data-tv-root] .tv-row { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 1px; flex: 1 1 0; min-height: 0; }
+#stage-export [data-tv-root] .tv-cell {
+  display: block; min-width: 0; min-height: 0; border-radius: 2px; box-shadow: none; filter: none;
+  transition: filter 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+#stage-export [data-tv-root] .tv-cell:hover {
+  filter: brightness(1.12) saturate(1.16);
+  box-shadow: inset 0 0 0 2px var(--pt-ring-light), inset 0 0 0 3px var(--ink);
+}
+#stage-export [data-tv-root] .tv-row:first-child .tv-cell:first-child { border-top-left-radius: 7px; }
+#stage-export [data-tv-root] .tv-row:first-child .tv-cell:last-child { border-top-right-radius: 7px; }
+#stage-export [data-tv-root] .tv-row:last-child .tv-cell:first-child { border-bottom-left-radius: 7px; }
+#stage-export [data-tv-root] .tv-row:last-child .tv-cell:last-child { border-bottom-right-radius: 7px; }
+#stage-export [data-tv-root] .tv-side { gap: 12px; min-width: 0; padding-left: 20px; border-left: 1px solid var(--line); }
+#stage-export [data-tv-root] .tv-side p { font-size: 12px; line-height: 1.55; color: var(--muted); }
+#stage-export [data-tv-root] .tv-side .wbo-chart-title { margin-bottom: 0; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+#stage-export [data-tv-root] .tv-meta { gap: 6px; font-size: 9.5px; letter-spacing: .05em; color: var(--muted); }
+#stage-export [data-tv-root] .tv-meta span {
+  display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 8px; background: var(--surface-2);
+  border: 1px solid var(--line); border-radius: 999px;
+}
+#stage-export [data-tv-root] .tv-meta b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+#stage-export [data-tv-root] .tv-legend {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin-top: 0; padding: 10px 12px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 9px; box-shadow: inset 0 1px 0 rgba(255,255,255,.65);
+}
+#stage-export [data-tv-root] .tv-legend span { min-width: 0; font-size: 10.5px; line-height: 1.3; color: var(--muted); }
+#stage-export [data-tv-root] .tv-legend i {
+  width: 11px; height: 11px; border-radius: 3px; border: 1px solid rgba(27,25,21,.18); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25);
+}
+#stage-export [data-tv-root] .tv-note { border-top: 1px solid var(--line); padding-top: 12px; }
+
+/* ------------------------------------------------------------------ RESPONSIVE */
+@media (max-width: 1080px) {
+  #stage-export [data-tv-root] .tv-body { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  #stage-export [data-tv-root] .tv-side { padding-left: 0; padding-top: 16px; border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 860px) {
+  #stage-export .wb-sheets .sheet-pill { height: 44px; padding-inline: 14px; }
+  #stage-export .wb-strip { gap: 8px 10px; }
+  #stage-export .wb-tools { width: 100%; justify-content: space-between; padding-bottom: 0; }
+  #stage-export [data-tv-root] .tv-btn { min-height: 44px; padding-inline: 10px; }
+}
+@media (max-width: 560px) {
+  #stage-export .wb-other .wbo { gap: 14px; padding: 14px; border-radius: 10px; }
+  #stage-export .wb-other .wbo-kpi { padding: 11px 12px; }
+  #stage-export .wb-other .wbo-kpi b { font-size: 13.5px; }
+  #stage-export [data-tv-root] .tv-head { gap: 12px; }
+  #stage-export [data-tv-root] .tv-head-copy { flex-basis: 100%; }
+  #stage-export [data-tv-root] .wbo-kpi.tv-burn { flex: 1 1 100%; width: 100%; min-width: 0; }
+  #stage-export [data-tv-root] .tv-controls { gap: 8px; padding: 8px 10px; }
+  #stage-export [data-tv-root] .tv-ctl { flex: 1 1 100%; }
+  #stage-export [data-tv-root] .tv-seg { width: 100%; }
+  #stage-export [data-tv-root] .tv-btn { min-height: 44px; padding: 0 8px; }
+  #stage-export [data-tv-root] .tv-grid { padding: 5px; border-radius: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #stage-export [data-tv-root] .tv-cell, #stage-export [data-tv-root] .tv-btn, #stage-export .wb-other .mg { transition: none; }
+  #stage-export [data-tv-root] .tv-btn.active:hover, #stage-export .wb-sheets .sheet-pill.active:hover { filter: none; }
+}

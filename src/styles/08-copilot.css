@@ -1,0 +1,379 @@
+/* ============================================================================
+   08 · COPILOT & AI TRIAGE — refinement layer (Paper Twin, light paper theme)
+   Loaded AFTER src/styles.css and src/ui/ai-styles.css.
+   Adds --pt-* helpers only; redefines no tokens, never touches [hidden], ids
+   or JS copy. Every selector is scoped to #copilot, #ai-triage-panel /
+   .triage-panel, .alerts-panel, #sens-panel, #fix-compare, #assumptions-panel
+   or #audit-panel.
+   Apply system (one rule for the demo):
+     #btn-hud-fix        solid orange (untouched — the stage's single CTA)
+     #btn-ai-triage-run  outlined orange + AI sparkle mark
+     every "Apply …"     solid ink on paper, orange hover
+     verified / savings  calm --ok green
+   ========================================================================== */
+:root {
+  --pt-triage-ok-bg: rgba(16, 128, 79, 0.075);
+  --pt-triage-ok-line: rgba(16, 128, 79, 0.36);
+  --pt-triage-lift: 0 10px 20px -16px rgba(27, 25, 21, 0.55);
+  --pt-sparkle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E8450C' stroke-width='1.9' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M10.5 3.2 12.4 8.1 17.3 10 12.4 11.9 10.5 16.8 8.6 11.9 3.7 10 8.6 8.1Z'/%3E%3Cpath d='M18.2 14.2 19.2 16.6 21.6 17.6 19.2 18.6 18.2 21 17.2 18.6 14.8 17.6 17.2 16.6Z'/%3E%3C/svg%3E");
+  --pt-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2310804F' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9' stroke-width='1.7'/%3E%3Cpath d='m8 12.4 2.7 2.7 5.3-5.8'/%3E%3C/svg%3E");
+}
+
+/* ============================================================================
+   1 · AI TRIAGE AGENT — reads as a ranked decision queue
+   ========================================================================== */
+/* Panel frame: faint warm wash marks the agent without competing with cards. */
+#ai-triage-panel {
+  background: linear-gradient(180deg, rgba(232, 69, 12, 0.05), rgba(232, 69, 12, 0) 132px), var(--surface);
+  border-color: rgba(27, 25, 21, 0.17);
+}
+.triage-panel { gap: 10px; }
+
+/* Head: eyebrow tick + sentence-case status pill (distinct from .ai-status) */
+.triage-panel .triage-head { align-items: flex-start; gap: 8px 12px; padding: 2px 0 10px; }
+.triage-panel .triage-head .ai-eyebrow { display: inline-flex; align-items: center; gap: 6px; padding-top: 4px; color: var(--muted); }
+.triage-panel .triage-head .ai-eyebrow::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 1px; background: var(--signal); }
+.triage-panel .triage-status {
+  max-width: 100%; padding: 5px 10px 5px 9px;
+  background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 999px;
+  color: var(--muted); font: 600 var(--fs-2xs)/1.35 var(--mono);
+  letter-spacing: 0.01em; text-transform: none; white-space: normal; overflow-wrap: anywhere;
+}
+.triage-panel .triage-status::before { width: 6px; height: 6px; border-radius: 50%; }
+.triage-panel .triage-status[data-state='ready'] { color: var(--ok-text); border-color: var(--pt-triage-ok-line); background: var(--pt-triage-ok-bg); }
+.triage-panel .triage-status[data-state='ready']::before { background: var(--ok); }
+.triage-panel .triage-status[data-state='error'] { color: var(--danger-text); border-color: rgba(201, 50, 26, 0.4); background: rgba(201, 50, 26, 0.07); }
+.triage-panel .triage-status[data-state='error']::before { background: var(--danger); }
+
+/* Primary action: outlined orange + sparkle — never competes with #btn-hud-fix */
+.triage-panel .triage-controls { gap: 10px 12px; }
+.triage-panel .triage-controls .ai-note { flex: 1 1 200px; min-width: 0; font-size: var(--fs-xs); color: var(--muted); }
+#btn-ai-triage-run {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 0 16px 0 13px;
+  background: var(--surface); border: 1.5px solid var(--signal); border-radius: var(--radius-sm);
+  color: var(--ink); font-size: var(--fs-sm); font-weight: 700; letter-spacing: 0.05em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 6px 14px -12px rgba(232, 69, 12, 0.8);
+  transition: background 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease), box-shadow 180ms var(--ease);
+}
+#btn-ai-triage-run::before { content: ''; flex: none; width: 16px; height: 16px; background: var(--pt-sparkle) center / contain no-repeat; }
+#btn-ai-triage-run:hover:not(:disabled) {
+  background: var(--signal-soft); border-color: var(--signal-hover); color: var(--ink);
+  box-shadow: 0 0 0 3px rgba(232, 69, 12, 0.12);
+}
+#btn-ai-triage-run:active:not(:disabled) { transform: translateY(1px); }
+#btn-ai-triage-run:disabled { opacity: 0.55; box-shadow: none; }
+
+/* Loading row + cancel (never sets display on [hidden]) */
+.triage-panel .loading-row {
+  align-items: center; justify-content: space-between; gap: 8px 12px;
+  padding: 10px 11px 10px 12px;
+  background: var(--paper); border: 1px solid var(--line); border-left: 3px solid var(--signal);
+  border-radius: var(--radius-sm);
+}
+.triage-panel .loading-text { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: var(--fs-xs); line-height: 1.4; }
+.triage-panel .loading-text::before {
+  content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--signal); animation: pt-triage-pulse 1.05s ease-in-out infinite;
+}
+@keyframes pt-triage-pulse {
+  0%, 100% { opacity: 0.25; transform: scale(0.75); }
+  50% { opacity: 1; transform: scale(1); }
+}
+.triage-panel .cancel-btn {
+  min-height: 32px; padding: 0 12px;
+  background: var(--surface); border: 1px solid var(--line-strong); color: var(--ink);
+  font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.02em; text-transform: none;
+}
+.triage-panel .cancel-btn:hover:not(:disabled) { background: var(--signal-soft); border-color: var(--signal); color: var(--ink); }
+
+/* Empty states: before first run (#ai-triage-cards is empty) and after a dry run */
+.triage-panel .triage-cards:empty::before {
+  content: 'Ready — run AI triage to queue engine-priced patches for this plant.';
+  display: block; padding: 16px 14px;
+  background: var(--paper); border: 1px dashed var(--line-strong); border-radius: var(--radius);
+  color: var(--muted); font: 500 var(--fs-xs)/1.5 var(--mono); text-align: center;
+}
+#ai-triage-mount:has(.loading-row:not([hidden])) .triage-cards:empty::before { content: none; }
+.triage-panel .triage-empty {
+  padding: 14px 12px; background: var(--paper); border: 1px dashed var(--line-strong);
+  border-radius: var(--radius); color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; text-align: center;
+}
+.triage-panel .triage-mode-note {
+  padding: 7px 10px; background: var(--paper); border: 1px solid var(--line);
+  border-left: 3px solid var(--amber); border-radius: var(--radius-sm);
+  color: var(--muted); font: 600 var(--fs-2xs)/1.45 var(--mono); letter-spacing: 0.03em;
+}
+
+/* Queue cards */
+.triage-panel .triage-cards { gap: 10px; }
+.triage-panel .triage-card {
+  position: relative; gap: 8px; padding: 12px 13px 12px 14px;
+  background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 8px 18px -18px rgba(27, 25, 21, 0.5);
+  transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), border-color 180ms var(--ease);
+}
+.triage-panel .triage-card:hover {
+  transform: translateY(-1px); border-color: var(--line-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), var(--pt-triage-lift);
+}
+.triage-panel .triage-card.verified { border-left-color: var(--ok); }
+.triage-panel .triage-card.unverified { background: var(--surface-2); border-left-color: var(--danger); opacity: 1; }
+
+/* TOP VERIFIED CARD — JS marks it by putting #btn-ai-apply-top on its Apply button */
+.triage-panel .triage-card:has(#btn-ai-apply-top) {
+  background: linear-gradient(180deg, var(--pt-triage-ok-bg), rgba(16, 128, 79, 0) 58%), var(--surface);
+  border-color: var(--pt-triage-ok-line); border-left: 4px solid var(--ok);
+  box-shadow: 0 0 0 1px rgba(16, 128, 79, 0.1), 0 16px 28px -22px rgba(27, 25, 21, 0.6);
+}
+.triage-panel .triage-card:has(#btn-ai-apply-top):hover { border-color: var(--ok); }
+
+/* Rank numeral, title, asset meta */
+.triage-panel .triage-card-head { align-items: flex-start; gap: 10px; }
+.triage-panel .triage-rank {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 34px; height: 28px; padding: 0 7px;
+  background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  color: var(--muted); font: 700 var(--fs-xs)/1 var(--mono);
+  letter-spacing: 0.01em; font-variant-numeric: tabular-nums;
+}
+.triage-panel #ai-triage-card-0 .triage-rank {
+  min-width: 40px; height: 32px;
+  background: var(--signal); border-color: var(--signal); color: #0E0E10;
+  font-size: var(--fs-md); box-shadow: 0 5px 10px -6px rgba(232, 69, 12, 0.75);
+}
+.triage-panel .triage-titles { flex: 1 1 auto; gap: 3px; }
+.triage-panel .triage-title { color: var(--ink); font-size: var(--fs-lg); font-weight: 700; letter-spacing: -0.012em; line-height: 1.28; }
+.triage-panel .triage-asset {
+  color: var(--faint); font-size: var(--fs-2xs); letter-spacing: 0.05em;
+  line-height: 1.35; text-transform: uppercase; overflow-wrap: anywhere;
+}
+.triage-panel .triage-root {
+  margin-top: 1px; padding-left: 10px; border-left: 2px solid var(--line-strong);
+  color: var(--muted); font-size: var(--fs-sm); line-height: 1.5;
+}
+
+/* Action steps — numbered chips via counter (no DOM change) */
+.triage-panel .triage-steps { margin: 0; padding: 0; list-style: none; counter-reset: pt-step; display: flex; flex-direction: column; gap: 5px; }
+.triage-panel .triage-steps li {
+  counter-increment: pt-step; position: relative; padding-left: 26px;
+  color: var(--ink); font-size: var(--fs-xs); line-height: 1.45; overflow-wrap: anywhere;
+}
+.triage-panel .triage-steps li::before {
+  content: counter(pt-step); position: absolute; left: 0; top: 0;
+  display: grid; place-items: center; width: 18px; height: 18px;
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 3px;
+  color: var(--signal-hover); font: 700 var(--fs-2xs)/1 var(--mono); font-variant-numeric: tabular-nums;
+}
+
+/* Nepali summary — tinted --paper inset block */
+.triage-panel .triage-nepali {
+  padding: 9px 12px; background: var(--paper); border: 1px solid var(--line);
+  border-left: 3px solid var(--signal); border-radius: var(--radius-sm);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  color: var(--ink); font-size: var(--fs-sm); line-height: 1.65;
+}
+
+/* Parameter patch chips — "Load: 84 % → 68 %" */
+.triage-panel .triage-patch { gap: 6px; }
+.triage-panel .patch-chip {
+  max-width: 100%; padding: 3px 9px;
+  background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 999px;
+  color: var(--ink); font-family: var(--mono); font-size: var(--fs-2xs); font-weight: 500;
+  font-variant-numeric: tabular-nums; line-height: 1.45; white-space: normal; overflow-wrap: anywhere;
+}
+
+/* VERIFIED BY ENGINE — calm --ok ribbon (unverified keeps a danger tint) */
+.triage-panel .verified-badge {
+  align-self: stretch; display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 10px;
+  background: var(--pt-triage-ok-bg); border: 1px solid var(--pt-triage-ok-line);
+  border-left: 3px solid var(--ok); border-radius: var(--radius-sm);
+  color: var(--ok-text); font-family: var(--mono); font-size: var(--fs-2xs); font-weight: 700;
+  letter-spacing: 0.035em; line-height: 1.4; white-space: normal; overflow-wrap: anywhere;
+}
+.triage-panel .verified-badge::before { content: ''; flex: none; width: 15px; height: 15px; background: var(--pt-check) center / contain no-repeat; }
+.triage-panel .verified-badge.unverified {
+  background: rgba(201, 50, 26, 0.06); border-color: rgba(201, 50, 26, 0.36);
+  border-left-color: var(--danger); color: var(--danger-text);
+}
+.triage-panel .verified-badge.unverified::before { width: 7px; height: 7px; margin: 0 4px; border-radius: 50%; background: var(--danger); }
+.triage-panel .triage-reason { color: var(--faint); font-size: var(--fs-2xs); line-height: 1.5; letter-spacing: 0.005em; }
+
+/* Apply = solid ink on paper, orange hover (high contrast, one system) */
+.triage-panel .triage-actions { gap: 8px; padding-top: 2px; }
+.triage-panel .triage-actions .ai-btn.primary {
+  min-height: 34px; padding: 0 15px;
+  background: var(--ink); border: 1px solid var(--ink); border-radius: var(--radius-sm);
+  color: var(--paper); font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.06em;
+  box-shadow: 0 5px 12px -9px rgba(27, 25, 21, 0.8);
+  transition: background 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease), box-shadow 180ms var(--ease), transform 120ms var(--ease);
+}
+.triage-panel .triage-actions .ai-btn.primary:hover:not(:disabled) {
+  background: var(--signal-hover); border-color: var(--signal-hover); color: #FFFFFF;
+  box-shadow: 0 6px 14px -8px rgba(201, 58, 7, 0.75);
+}
+.triage-panel .triage-actions .ai-btn.primary:active:not(:disabled) { transform: translateY(1px); }
+.triage-panel .triage-actions .ai-btn.primary:disabled { background: var(--surface-2); border-color: var(--line-strong); color: var(--muted); opacity: 1; box-shadow: none; }
+.triage-panel #btn-ai-apply-top { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px rgba(16, 128, 79, 0.45), 0 6px 12px -8px rgba(27, 25, 21, 0.8); }
+
+/* ============================================================================
+   2 · COPILOT — cost model & playbook (#copilot)
+   ========================================================================== */
+#copilot { gap: 16px; }
+/* Verdict tile: label + big number + delta/note chip + ink apply-plan button */
+#copilot #roi-total {
+  gap: 7px; padding: 14px 16px;
+  background: linear-gradient(180deg, rgba(16, 128, 79, 0.085), rgba(16, 128, 79, 0.015)), var(--surface);
+  border: 1px solid var(--pt-triage-ok-line); border-left: 4px solid var(--ok); border-radius: var(--radius);
+}
+#copilot #roi-total > div:first-child { align-items: baseline; gap: 4px 12px; }
+#copilot #roi-total > div:first-child > span { color: var(--muted); letter-spacing: 0.09em; }
+#copilot #roi-total b, #copilot #roi-total strong { color: var(--ok-text); font-size: clamp(24px, 2.1vw, 30px); font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; }
+#copilot #roi-total .roi-total-note {
+  align-self: flex-start; padding: 2px 9px;
+  background: var(--surface); border: 1px solid rgba(16, 128, 79, 0.28); border-radius: 999px;
+  color: var(--muted); font-size: var(--fs-2xs); letter-spacing: 0.015em; line-height: 1.5;
+}
+#copilot #roi-total .roi-apply-plan {
+  background: var(--ink); border: 1px solid var(--ink); color: var(--paper);
+  font-weight: 700; letter-spacing: 0.04em; box-shadow: 0 8px 16px -12px rgba(27, 25, 21, 0.8);
+  transition: background 180ms var(--ease), border-color 180ms var(--ease), color 180ms var(--ease), transform 120ms var(--ease);
+}
+#copilot #roi-total .roi-apply-plan:hover:not(:disabled) { background: var(--signal-hover); border-color: var(--signal-hover); color: #FFFFFF; }
+#copilot #roi-total .roi-apply-plan:active:not(:disabled) { transform: translateY(1px); }
+/* Provenance: calm badge + fine-print assumption chips + waste strip */
+#copilot .roi-badge {
+  height: auto; min-height: 24px; padding: 4px 9px;
+  background: var(--pt-triage-ok-bg); border: 1px solid var(--pt-triage-ok-line);
+  color: var(--ok-text); font-size: var(--fs-2xs); letter-spacing: 0.06em; line-height: 1.4;
+}
+#copilot .roi-assume { padding: 3px 8px; background: var(--paper); border-color: var(--line); color: var(--muted); font-size: var(--fs-2xs); line-height: 1.4; }
+#copilot .roi-assume b, #copilot .roi-assume strong { color: var(--ink); }
+#copilot #roi-why footer { align-items: center; padding: 9px 11px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+#copilot #roi-why footer b { color: var(--danger-text); font-size: var(--fs-md); }
+/* Ranked ROI rows — tile hover lift; Apply joins the ink system.
+   Layout is untouched so the <=860px flex rules in styles.css still apply. */
+#copilot #roi-list .roi-row {
+  border-radius: var(--radius-sm);
+  transition: background 180ms var(--ease), border-color 180ms var(--ease), box-shadow 180ms var(--ease), transform 180ms var(--ease);
+}
+#copilot #roi-list .roi-row:hover { transform: translateY(-1px); border-color: var(--line-strong); box-shadow: 0 8px 16px -15px rgba(27, 25, 21, 0.55); }
+#copilot #roi-list .roi-row:hover .roi-name { text-decoration: underline; text-decoration-color: var(--signal); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+#copilot #roi-list .roi-apply { background: var(--ink); border: 1px solid var(--ink); color: var(--paper); font-weight: 700; }
+#copilot #roi-list .roi-apply:hover { background: var(--signal-hover); border-color: var(--signal-hover); color: #FFFFFF; }
+
+/* ============================================================================
+   3 · PLANT ALERTS & SENSITIVITY
+   ========================================================================== */
+.alerts-panel .alert-row {
+  padding: 11px 12px; background: var(--surface-2); border-radius: var(--radius-sm);
+  transition: background 180ms var(--ease), border-color 180ms var(--ease), box-shadow 180ms var(--ease), transform 180ms var(--ease);
+}
+.alerts-panel .alert-row .alert-dot { width: 8px; height: 8px; margin-top: 6px; background: var(--amber); box-shadow: 0 0 0 3px rgba(169, 101, 0, 0.16); }
+.alerts-panel .alert-row.critical { border-left-color: var(--signal); }
+.alerts-panel .alert-row.critical .alert-dot { background: var(--signal); box-shadow: 0 0 0 3px rgba(232, 69, 12, 0.18); }
+.alerts-panel .alert-row.info { border-left-color: var(--faint); }
+.alerts-panel .alert-row.info .alert-dot { background: var(--faint); box-shadow: 0 0 0 3px rgba(116, 109, 97, 0.15); }
+.alerts-panel button.alert-row:hover { transform: translateY(-1px); background: var(--surface); border-color: var(--line-strong); box-shadow: var(--pt-triage-lift); }
+.alerts-panel button.alert-row.warn:hover { border-left-color: var(--amber); }
+.alerts-panel button.alert-row.critical:hover { border-left-color: var(--signal); }
+.alerts-panel button.alert-row.info:hover { border-left-color: var(--faint); }
+.alerts-panel .alert-go { letter-spacing: 0.04em; }
+
+#sens-panel .sens-rows { gap: 8px; }
+#sens-panel .sens-row {
+  padding: 9px 11px; background: var(--paper); border: 1px solid var(--line);
+  border-radius: var(--radius-sm); transition: border-color 180ms var(--ease), background 180ms var(--ease);
+}
+#sens-panel .sens-row:hover { background: var(--surface); border-color: var(--line-strong); }
+#sens-panel .sens-bar { height: 7px; background: var(--surface-3); border-radius: 4px; }
+#sens-panel .sens-bar i { opacity: 1; border-radius: 4px; background: var(--signal); }
+#sens-panel .sens-bar.down i { background: var(--ok); }
+#sens-panel .sens-stack { margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--line-strong); line-height: 1.55; }
+
+/* ============================================================================
+   4 · FIX & COMPARE — before (struck, muted) → after (signal chip)
+   ========================================================================== */
+#fix-compare .fc-status.applied { color: var(--ok-text); border-color: var(--pt-triage-ok-line); background: var(--pt-triage-ok-bg); }
+#fix-compare .fc-status.pending { color: var(--amber); border-color: rgba(169, 101, 0, 0.4); background: rgba(169, 101, 0, 0.08); }
+#fix-compare .fc-status.safe { color: var(--ok-text); border-color: rgba(16, 128, 79, 0.28); }
+#fix-compare .fc-grid { gap: 11px; }
+#fix-compare .fc-row-head { align-items: center; }
+#fix-compare .fc-vals { display: inline-flex; align-items: center; font-size: var(--fs-xs); font-weight: 600; }
+#fix-compare .fc-vals s {
+  position: relative; margin-right: 24px; color: var(--faint); font-weight: 500;
+  text-decoration: line-through; text-decoration-thickness: 1.5px; text-decoration-color: rgba(27, 25, 21, 0.45);
+}
+/* arrow sits out of flow so the strikethrough never crosses it */
+#fix-compare .fc-vals s::after {
+  content: '→'; position: absolute; left: 100%; top: 50%; margin-left: 6px;
+  transform: translateY(-50%); color: var(--signal); font-weight: 700; line-height: 1; text-decoration: none;
+}
+#fix-compare .fc-vals b {
+  margin-left: 0; padding: 2px 7px; background: var(--signal); border-radius: 3px;
+  color: #0E0E10; font-weight: 700; line-height: 1.35; box-shadow: 0 3px 8px -6px rgba(232, 69, 12, 0.8);
+}
+#fix-compare .fc-track { height: 6px; background: var(--paper); border-radius: 3px; }
+#fix-compare .fc-fill.before { background: var(--muted); opacity: 0.35; }
+#fix-compare .fc-fill.after { background: var(--signal); }
+#fix-compare .fc-savings { margin-top: 14px; }
+#fix-compare .fc-sav-cell {
+  background: var(--paper); border-color: var(--line); border-radius: var(--radius-sm);
+  transition: transform 180ms var(--ease), border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+}
+#fix-compare .fc-sav-cell:hover { transform: translateY(-1px); border-color: var(--pt-triage-ok-line); box-shadow: var(--pt-triage-lift); }
+#fix-compare .fc-sav-cell b { font-size: var(--fs-md); letter-spacing: -0.01em; }
+
+/* ============================================================================
+   5 · ASSUMPTIONS (fine print) & AUDIT TRAIL (mono timeline)
+   ========================================================================== */
+#assumptions-panel .assume-rows { background: var(--paper); border-color: var(--line); }
+#assumptions-panel .assume-row { padding: 8px 11px; }
+#assumptions-panel .assume-label, #assumptions-panel .assume-val { font-size: var(--fs-xs); }
+#assumptions-panel .assume-src { color: var(--amber); font-size: var(--fs-2xs); text-decoration-color: rgba(169, 101, 0, 0.45); }
+#assumptions-panel a.assume-src:hover { color: var(--signal-hover); text-decoration-color: var(--signal-hover); }
+#assumptions-panel span.assume-src { color: var(--faint); }
+#assumptions-panel .assume-foot { padding: 8px 2px 0; border-top: 1px dashed var(--line-strong); font-size: var(--fs-2xs); line-height: 1.55; }
+
+#audit-panel #audit-list { padding: 4px 0; background: var(--paper); border-color: var(--line); }
+#audit-panel .audit-row { position: relative; padding: 9px 12px 9px 26px; }
+#audit-panel .audit-row::before {
+  content: ''; position: absolute; left: 12px; top: 14px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--signal); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--line-strong);
+}
+#audit-panel .audit-row::after { content: ''; position: absolute; left: 15px; top: 24px; bottom: -14px; width: 1px; background: var(--line-strong); }
+#audit-panel .audit-row:last-child::after { content: none; }
+#audit-panel .audit-row[data-kind='correct']::before { background: var(--amber); }
+#audit-panel .audit-row[data-kind='export']::before, #audit-panel .audit-row[data-kind='import']::before { background: var(--ok); }
+#audit-panel .audit-row[data-kind='param']::before, #audit-panel .audit-row[data-kind='reset']::before { background: var(--faint); }
+#audit-panel .audit-kind { font-size: var(--fs-2xs); letter-spacing: 0.06em; }
+#audit-panel .audit-main b { font-family: var(--mono); font-size: var(--fs-xs); font-weight: 600; line-height: 1.45; }
+#audit-panel .audit-time { color: var(--muted); }
+
+/* ============================================================================
+   6 · RESPONSIVE (tap targets >= 44px) & REDUCED MOTION
+   ========================================================================== */
+@media (max-width: 860px) {
+  #btn-ai-triage-run { min-height: 44px; }
+  .triage-panel .ai-btn { min-height: 44px; }
+  .triage-panel .cancel-btn { min-height: 44px; width: 100%; }
+  .triage-panel .triage-actions .ai-btn.primary { min-height: 44px; width: 100%; }
+  .triage-panel .loading-row { align-items: stretch; }
+}
+@media (max-width: 560px) {
+  #btn-ai-triage-run { width: 100%; }
+  .triage-panel .triage-controls .ai-note { flex-basis: 100%; }
+  .triage-panel .triage-card { padding: 11px 11px 11px 12px; }
+  .triage-panel .triage-title { font-size: var(--fs-md); }
+  #copilot #roi-total { padding: 12px 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .triage-panel .triage-card, .triage-panel .triage-card:hover,
+  #copilot #roi-list .roi-row:hover, .alerts-panel button.alert-row:hover,
+  #fix-compare .fc-sav-cell:hover, #btn-ai-triage-run:active:not(:disabled),
+  .triage-panel .triage-actions .ai-btn.primary:active:not(:disabled),
+  #copilot #roi-total .roi-apply-plan:active:not(:disabled) { transform: none; }
+  .triage-panel .loading-text::before { animation: none; }
+}
