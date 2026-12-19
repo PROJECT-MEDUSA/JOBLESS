@@ -46,10 +46,9 @@ import {
 } from './samples';
 import { auditAdd, auditClear, auditList } from './audit';
 import { setPlantProvider, aiState, resetAiState } from './state/plant';
-import type { Doc, CapturedLogDiff, VerifiedIntervention } from './state/types';
+import type { Doc, VerifiedIntervention } from './state/types';
 import { renderJudgeSteps, removeJudgeSteps } from './judge/overlay';
 import { bindTwinView } from './ui/twin-view';
-import type { LogCaptureHandle } from './ui/log-capture';
 import type { TriageHandle } from './ui/triage-card';
 import type { DetectiveHandle } from './ui/detective';
 import { looksLikeXlsx, pastedTableToCsv, xlsxToCsv } from './import';
@@ -66,7 +65,6 @@ const aiLoaders = {
   report: () => import('./ai/report'),
   voice: () => import('./ai/voice'),
   panel: () => import('./ui/ai-panel'),
-  logCapture: () => import('./ui/log-capture'),
   triage: () => import('./ui/triage-card'),
 };
 import { ANNUAL_HOURS_NOTE, FIELD_SAMPLE_NOTE, PARAM_META, SOURCES, sourceById, sourcesFor } from './sources';
@@ -200,7 +198,6 @@ let judgeBuiltAt = '';
 let judgeNext: 'fix' | 'export' = 'fix';
 const judgeDone = { capture: false, fix: false, export: false };
 let judgeCollapsed = false;
-let logCaptureHandle: LogCaptureHandle | null = null;
 let triageHandle: TriageHandle | null = null;
 let detectiveHandle: DetectiveHandle | null = null;
 let twinBinding: { destroy(): void } | null = null;
@@ -936,40 +933,6 @@ async function mountAiLayer(): Promise<void> {
   if (isAiEnabled() && typeof window !== 'undefined' && window.__PT_AI_ENDPOINT__) void probeAiHealth();
 }
 
-/** 01 Capture AI reader: apply accepted diffs (whitelisted fields only) and re-price. */
-function applySlipDiffs(diffs: CapturedLogDiff[]): void {
-  const applied: CapturedLogDiff[] = [];
-  for (const d of diffs) {
-    if (d.applied === false) continue;
-    const a = doc.assets.find((x) => x.id === d.machineId);
-    if (!a) continue;
-    if (d.field === 'active') a.active = d.after >= 0.5 ? 1 : 0;
-    else if (d.field === 'load') a.load = clamp(d.after, 0, 100);
-    else if (d.field === 'temp') a.temp = clamp(d.after, -25, 140);
-    else if (d.field === 'scrap') a.scrap = clamp(d.after, 0, 100);
-    else if (d.field === 'kw') a.kw = clamp(d.after, 0, 500);
-    applied.push({ ...d, applied: true });
-  }
-  if (!applied.length) {
-    toast('No fields applied — nothing changed.', 'warn');
-    return;
-  }
-  lastFixApplied = null;
-  aiState.captures = [...aiState.captures, ...applied];
-  selectedId = applied[0].machineId;
-  recompile();
-  logAudit(
-    'correct',
-    `AI paper slip applied · ${applied.length} field${applied.length === 1 ? '' : 's'}`,
-    applied.slice(0, 4).map((d) => `${d.label} ${d.before}→${d.after}`).join(' · '),
-  );
-  toast(`Applied ${applied.length} AI-read field${applied.length === 1 ? '' : 's'} to the 3D Twin`);
-  if (judgeActive) {
-    judgeDone.capture = true;
-    syncJudgeSteps();
-  }
-}
-
 /** Apply an engine-verified AI intervention patch to the live plant. */
 function applyVerifiedIntervention(iv: VerifiedIntervention): void {
   if (!iv.verified) {
@@ -1040,20 +1003,6 @@ async function mountDetectivePanel(): Promise<void> {
 
 /** Mount the workbench panels lazily (keeps the initial bundle small). */
 async function mountAiWorkbench(): Promise<void> {
-  const slipHost = document.querySelector<HTMLElement>('#cap-slip-panel');
-  if (slipHost && !logCaptureHandle) {
-    try {
-      const { mountLogCapture } = await aiLoaders.logCapture();
-      logCaptureHandle = mountLogCapture(slipHost, {
-        getCart: () => cart ?? null,
-        onApply: (diffs) => applySlipDiffs(diffs),
-        toast: (msg, kind) => toast(msg, kind),
-        logAudit: (kind, label, detail) => logAudit(kind, label, detail),
-      });
-    } catch {
-      logCaptureHandle = null;
-    }
-  }
   const triageHost = document.querySelector<HTMLElement>('#ai-triage-mount');
   if (triageHost && !triageHandle) {
     try {
@@ -2077,7 +2026,6 @@ function loadPreset(id: string, opts: { silent?: boolean; stayOnStage?: boolean 
   shockKind = null;
   lastFixApplied = null;
   resetAiState();
-  logCaptureHandle?.reset();
   triageHandle?.reset();
   detectiveHandle?.refresh();
   stress = 100;
@@ -2129,7 +2077,6 @@ async function applyCsvText(text: string, name: string, presetId?: string): Prom
   doc.assets = merged.assets;
   lastFixApplied = null;
   resetAiState();
-  logCaptureHandle?.reset();
   triageHandle?.reset();
   detectiveHandle?.refresh();
   recompile();
@@ -2968,7 +2915,6 @@ $('#btn-clear').addEventListener('click', () => {
   paintActive = null;
   lastFixApplied = null;
   resetAiState();
-  logCaptureHandle?.reset();
   triageHandle?.reset();
   detectiveHandle?.refresh();
   logAudit('reset', 'Floor cleared to baseline', doc.title);
@@ -3028,6 +2974,22 @@ $('#csv-chips').addEventListener('click', (e) => {
 
 $('#btn-capture').addEventListener('click', () => void openCapture());
 $('#cap-back').addEventListener('click', () => setStep('twin'));
+
+/** Toggle 01 Capture between the Shift Loss Detective (default) and the floor-sketch scanner. */
+function setCapTab(tab: 'detective' | 'sketch'): void {
+  $$('.cap-tab').forEach((btn) => {
+    const on = btn.dataset.capTab === tab;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-selected', String(on));
+  });
+  $$('.cap-panel').forEach((panel) => {
+    panel.hidden = panel.dataset.capPanel !== tab;
+  });
+  if (tab === 'sketch' && cap.raster) startCapScan();
+}
+$$('.cap-tab').forEach((btn) => {
+  btn.addEventListener('click', () => setCapTab((btn.dataset.capTab as 'detective' | 'sketch') ?? 'detective'));
+});
 $('#btn-help').addEventListener('click', () => openHelp());
 
 $('#btn-parity').addEventListener('click', () => void runParity());
@@ -3825,7 +3787,6 @@ $('#cap-build').addEventListener('click', () => {
     paintActive = null;
     lastFixApplied = null;
     resetAiState();
-    logCaptureHandle?.reset();
     triageHandle?.reset();
     detectiveHandle?.refresh();
     stress = 100;
@@ -4364,7 +4325,8 @@ if (twin && twin.webgl) {
 setExploded(false);
 syncGhostUi();
 syncShotUi('hero');
-setStep('twin');
+// Cold load lands on 01 Capture → Shift Loss Detective (the hero workflow).
+void openCapture();
 syncTime(0);
 renderAudit();
 initPwaUi();

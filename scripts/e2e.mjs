@@ -53,11 +53,34 @@ const switchStep = async (step) => {
 
 try {
   await page.goto(base, { waitUntil: 'domcontentloaded' });
+  // Cold load lands on 01 Capture → Shift Loss Detective (the default tab).
+  await page.waitForSelector('#stage-capture:not([hidden])', { timeout: 90000 });
+  await page.waitForSelector('.det-panel', { state: 'visible', timeout: 90000 });
+  await page.waitForTimeout(600);
+  const bootCap = await page.evaluate(() => ({
+    mode: document.querySelector('.studio')?.getAttribute('data-mode'),
+    step: document.querySelector('#steps li.active')?.getAttribute('data-step'),
+    captureShown: !document.querySelector('#stage-capture')?.hasAttribute('hidden'),
+    detPanel: !!document.querySelector('.det-panel'),
+    detSample: !!document.querySelector('#det-slip-sample'),
+    activeTab: document.querySelector('.cap-tab.active')?.getAttribute('data-cap-tab'),
+    sketchHidden: document.querySelector('.cap-panel[data-cap-panel="sketch"]')?.hasAttribute('hidden'),
+    noSlipPanel: !document.querySelector('#cap-slip-wrap'),
+  }));
+  check(
+    'boot lands on 01 Capture → Shift Loss Detective',
+    bootCap.mode === 'capture' && bootCap.step === 'capture' && bootCap.captureShown && bootCap.detPanel && bootCap.detSample && bootCap.activeTab === 'detective' && bootCap.sketchHidden === true && bootCap.noSlipPanel,
+    `mode=${bootCap.mode} tab=${bootCap.activeTab} det=${bootCap.detPanel} sample=${bootCap.detSample} sketchHidden=${bootCap.sketchHidden}`,
+  );
+  await shot('00-boot-capture.png');
+
+  // Switch to the 3D Twin for the diorama / chrome / HUD checks below.
+  await switchStep('twin');
   await page.waitForSelector('.asset-row', { state: 'attached', timeout: 90000 });
   await page.waitForSelector('#hud-worst', { timeout: 90000 });
   await page.waitForTimeout(1600);
 
-  // 01 — boot at 1440x900: full-bleed 3D stage (>=90%), drawer collapsed, HUD worst & burn badge live
+  // 01 — twin at 1440x900: full-bleed 3D stage (>=90%), drawer collapsed, HUD worst & burn badge live
   const boot = await page.evaluate(() => {
     const stageRect = document.querySelector('#stage')?.getBoundingClientRect();
     const twinCanvas = document.querySelector('#twin')?.getBoundingClientRect();
@@ -551,9 +574,11 @@ try {
   await page.waitForFunction(() => !document.querySelector('#btn-fcam')?.classList.contains('cam-on'), null, { timeout: 30000, polling: 100 });
   await page.waitForTimeout(150);
 
-  // 06 — 01 Capture Theatre: sample PET sketch, corner drag, campus sketch, Build twin
+  // 06 — 01 Capture Theatre: open the floor-sketch tab, sample PET sketch, corner drag, campus sketch, Build twin
   await switchStep('twin');
   await page.click('#btn-capture');
+  await page.waitForSelector('#stage-capture:not([hidden])', { timeout: 40000 });
+  await page.click('.cap-tab[data-cap-tab="sketch"]');
   await page.waitForFunction(() => !document.querySelector('#stage-capture')?.hasAttribute('hidden') && document.querySelector('#cap-seeds')?.textContent !== '0', null, { timeout: 40000 });
   await page.waitForTimeout(450);
   await shot('06-capture.png');

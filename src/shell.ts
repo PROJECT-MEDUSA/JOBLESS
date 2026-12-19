@@ -43,16 +43,27 @@ export const SHELL_HTML = /* html */ `
 
   <main class="studio drawer-collapsed" data-mode="twin">
     <!-- ============================================================ 01 CAPTURE -->
-    <section class="mode-stage stage-capture" id="stage-capture" data-stage="capture" aria-label="Capture a sketch" hidden>
+    <section class="mode-stage stage-capture" id="stage-capture" data-stage="capture" aria-label="Shift loss check" hidden>
       <div class="stage-container">
         <div class="stage-head">
           <div>
-            <div class="eyebrow">01 · OFFLINE DRAFTING VISION · 4-CORNER RECTIFY · 16×16 READ</div>
-            <h2>Capture a floor sketch</h2>
+            <div class="eyebrow">01 · PAPER IN, DECISION OUT</div>
+            <h2>Shift loss check</h2>
+          </div>
+          <div class="cap-tabs" role="tablist" aria-label="Capture mode">
+            <button type="button" class="cap-tab active" data-cap-tab="detective" role="tab" aria-selected="true">Shift loss check</button>
+            <button type="button" class="cap-tab" data-cap-tab="sketch" role="tab" aria-selected="false">Floor sketch → 3D twin</button>
           </div>
           <button class="btn ghost" id="cap-back" type="button">Return to 3D Twin</button>
         </div>
 
+        <div class="cap-panel" data-cap-panel="detective">
+          <section class="detective-wrap" id="detective-wrap" aria-label="Shift Loss Detective">
+            <div id="detective-root"></div>
+          </section>
+        </div>
+
+        <div class="cap-panel" data-cap-panel="sketch" hidden>
         <div class="cap-theatre">
           <div class="cap-bay">
             <div class="cap-bezel">
@@ -118,11 +129,6 @@ export const SHELL_HTML = /* html */ `
               <button class="btn small ghost" id="ai-grid-accept" type="button" hidden>Use AI grid</button>
             </div>
 
-            <div class="slip-ai-wrap" id="cap-slip-wrap">
-              <div class="panel-head"><h3>Read a paper slip · AI</h3><span class="meta">PHOTO → JSON → DIFF</span></div>
-              <div id="cap-slip-panel"></div>
-            </div>
-
             <div class="cap-warn" id="cap-warn"></div>
 
             <div class="field">
@@ -141,10 +147,7 @@ export const SHELL_HTML = /* html */ `
             </div>
           </aside>
         </div>
-
-        <section class="detective-wrap" id="detective-wrap" aria-label="Shift Loss Detective">
-          <div id="detective-root"></div>
-        </section>
+        </div>
       </div>
     </section>
 

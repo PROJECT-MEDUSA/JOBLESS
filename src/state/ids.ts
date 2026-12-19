@@ -1,20 +1,5 @@
 /** DOM ids shared between the shell markup and the UI modules. */
 export const IDS = {
-  // 01 Capture — paper-slip AI reader panel
-  capSlipPanel: 'cap-slip-panel',
-  capSlipDrop: 'cap-slip-drop',
-  capSlipFile: 'cap-slip-file',
-  capSlipCamera: 'cap-slip-camera',
-  capSlipPreview: 'cap-slip-preview',
-  capSlipSampleMorning: 'cap-slip-sample-morning',
-  capSlipSampleNight: 'cap-slip-sample-night',
-  capSlipStatus: 'cap-slip-status',
-  capSlipJson: 'cap-slip-json',
-  capSlipFields: 'cap-slip-fields',
-  capSlipDiff: 'cap-slip-diff',
-  capSlipApply: 'cap-slip-apply',
-  capSlipReset: 'cap-slip-reset',
-
   // 03 Shift & What-If — AI triage panel
   aiTriagePanel: 'ai-triage-panel',
   aiTriageMount: 'ai-triage-mount',
