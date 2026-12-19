@@ -1,0 +1,27 @@
+# Local secrets — never commit; commit only *.example templates instead.
+.env
+server/.env
+*.pem
+*.key
+
+# Local overrides and OS noise.
+*.local
+.DS_Store
+Thumbs.db
+
+# Dependencies, builds and generated output (regenerate with npm install / npm run build).
+node_modules/
+dist/
+out/
+coverage/
+*.log
+
+# Large regenerable binary exports (rebuild with blender/SOURCES.md). Stills stay tracked.
+blender/out/glb/
+blender/out/preview/
+
+# Local planning notes — never part of the repo.
+HANDOVER.md
+docs/WIN_PLAN.md
+docs/JURY_LOG.md
+docs/SIMPLIFICATION_PLAN.md

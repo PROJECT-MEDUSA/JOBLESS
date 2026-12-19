@@ -1,0 +1,6 @@
+{
+  "team_id": "JOBLESS",
+  "install_command": "npm ci",
+  "build_command": "npm run build",
+  "run_command": "npm run demo"
+}
